@@ -17,13 +17,6 @@
 | Questão já respondida não pode perder alternativa (antes a decisão era deixar) | a revisão provou que invertia o histórico | a pessoa cria uma questão nova |
 | `PASTA_DADOS` dentro do projeto precisa começar com `.dados` para ficar protegida | outro nome só é usado em teste | cópia exposta no próprio computador |
 
-## Resolver na etapa 2, antes de publicar
-
-- Limite de tentativas de login guardado no banco.
-- Remover e acrescentar alternativa na mesma edição, ou reordenar os textos, ainda troca o sentido das respostas antigas.
-- Reenviar uma resposta depois de queda de rede pode gravar duas tentativas.
-- Erro 500 lançado pela própria biblioteca de login pode não aparecer no log.
-
 ## Pendências menores
 
 - `scripts/conta.ts`: Ctrl+D e pasta de dados inválida mostram um erro técnico; a mensagem de erro de banco não tem teste.

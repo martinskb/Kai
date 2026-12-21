@@ -50,3 +50,11 @@ foram cortados; dentro de um Durable Object, 40 de 40 passaram. Com 1 hash por p
 - 30 logins seguidos no ar passam sem corte, e o limite de tentativas segura senhas erradas.
 - Quem não é administrador recebe "não encontrado" em todas as rotas de administração.
 - Uma revisão de segurança foi feita antes de publicar.
+
+## Resultado (2026-12-21)
+
+- No ar em https://kai.jeitinho.workers.dev, banco no Neon em São Paulo.
+- 30 logins seguidos passaram (mediana de 440 ms). O limite cortou na 10ª tentativa errada.
+- Conferido no ar: primeiro acesso, isolamento entre pessoas, bloqueio, reenvio, foto e recusa de origem estranha.
+- Risco aceito: quem souber um usuário pode errar a senha de propósito e atrasar o login dele em 5 minutos por vez.
+- Não hospedar código de terceiros em outros Workers da conta: eles dividem o domínio `jeitinho.workers.dev`.
