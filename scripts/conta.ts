@@ -1,0 +1,67 @@
+import { connect } from 'node:net'
+import { createInterface } from 'node:readline/promises'
+import { Writable } from 'node:stream'
+import { criarAuth } from '../src/server/auth'
+import { criarConta, trocarSenha } from '../src/server/contas'
+import { abrirBanco } from '../src/server/db/local'
+
+function sair(mensagem: string, codigo = 1): never {
+  console.error(mensagem)
+  process.exit(codigo)
+}
+
+// dois processos no mesmo banco PGlite podem corromper os dados
+async function recusarComAppAberto() {
+  const aberto = await new Promise<boolean>((resolver) => {
+    const conexao = connect({ host: 'localhost', port: 8787 })
+    conexao.on('connect', () => { conexao.destroy(); resolver(true) })
+    conexao.on('error', () => resolver(false))
+  })
+  if (aberto) sair('Feche o app (npm run dev) antes de mexer nas contas.')
+}
+
+async function pedirSenha(): Promise<string> {
+  const mudo = new Writable({ write: (_parte, _codificacao, pronto) => pronto() })
+  // sem histórico: a seta para cima repetiria a primeira senha na confirmação
+  const terminal = createInterface({ input: process.stdin, output: mudo, terminal: true, historySize: 0 })
+  const cancelar = () => {
+    terminal.close() // devolve o terminal ao modo normal
+    sair('\nCancelado.', 130)
+  }
+  terminal.on('SIGINT', cancelar)
+  const perguntar = async (rotulo: string) => {
+    process.stdout.write(rotulo)
+    const resposta = await terminal.question('')
+    process.stdout.write('\n')
+    return resposta
+  }
+  const senha = await perguntar('Senha: ')
+  const repetida = await perguntar('Repita a senha: ')
+  terminal.close()
+  if (senha !== repetida) sair('As senhas não conferem.')
+  return senha
+}
+
+const [acao, usuario, ...resto] = process.argv.slice(2)
+if ((acao !== 'criar' && acao !== 'senha') || !usuario || resto.length) {
+  sair('Uso: npm run conta -- criar <usuario>  ou  npm run conta -- senha <usuario>')
+}
+const segredo = process.env.BETTER_AUTH_SECRET
+if (!segredo) sair('Falta BETTER_AUTH_SECRET no arquivo .env.')
+
+await recusarComAppAberto()
+if (!process.stdin.isTTY) sair('Rode este comando em um terminal interativo: a senha é digitada nele.')
+const senha = await pedirSenha()
+await recusarComAppAberto()
+
+const db = await abrirBanco(process.env.PASTA_DADOS || '.dados')
+try {
+  const auth = criarAuth(db, { segredo, baseURL: 'http://localhost:8787' })
+  await (acao === 'criar' ? criarConta : trocarSenha)(auth, usuario, senha)
+  console.log(acao === 'criar' ? 'Conta criada.' : 'Senha trocada.')
+} catch (erro) {
+  console.error((erro as Error).message)
+  process.exitCode = 1
+} finally {
+  await (db as unknown as { $client: { close(): Promise<void> } }).$client.close()
+}
