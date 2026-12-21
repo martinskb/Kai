@@ -21,7 +21,7 @@ Não há cadastro pela tela. Com o app fechado:
 npm run conta -- criar <usuario>
 ```
 
-A senha precisa ter pelo menos 10 caracteres. Para trocar: `npm run conta -- senha <usuario>`.
+A senha precisa ter pelo menos 8 caracteres. Para trocar: `npm run conta -- senha <usuario>`.
 
 ## Abrir
 

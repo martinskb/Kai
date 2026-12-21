@@ -1,8 +1,8 @@
 import type { Auth } from './auth'
 
 // Passa por fora do cadastro (que é fechado), então a validação é feita aqui.
-function validarSenha(senha: string) {
-  if (senha.length < 10 || senha.length > 128) throw new Error('A senha precisa ter de 10 a 128 caracteres.')
+export function validarSenha(senha: string) {
+  if (senha.length < 8 || senha.length > 128) throw new Error('A senha precisa ter de 8 a 128 caracteres.')
 }
 
 const buscar = (ctx: Awaited<Auth['$context']>, username: string) =>

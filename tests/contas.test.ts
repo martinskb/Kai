@@ -79,16 +79,21 @@ test('trocar a senha conserta conta que ficou sem senha', async () => {
 
 test('trocar a senha recusa usuário inexistente e senha curta', async () => {
   await expect(trocarSenha(auth, 'ninguem', 'senha-nova-222')).rejects.toThrow('não existe')
-  await expect(trocarSenha(auth, 'kaio', 'curta')).rejects.toThrow('10 a 128')
+  await expect(trocarSenha(auth, 'kaio', 'curta')).rejects.toThrow('8 a 128')
 })
 
 test.each([
   ['kaio', 'senha-de-teste-1', 'npm run conta -- senha kaio'],
   ['ab', 'senha-de-teste-1', 'Usuário inválido'],
   ['com espaço', 'senha-de-teste-1', 'Usuário inválido'],
-  ['maria', 'curta', '10 a 128'],
+  ['maria', '1234567', '8 a 128'],
 ])('recusa conta repetida, usuário inválido ou senha curta: %s', async (u, s, erro) => {
   const antes = await db.select().from(user)
   await expect(criarConta(auth, u, s)).rejects.toThrow(erro)
   expect(await db.select().from(user)).toEqual(antes)
+})
+
+test('aceita senha de 8 caracteres', async () => {
+  await criarConta(auth, 'joana', '12345678')
+  expect((await entrar(auth, 'joana', '12345678')).status).toBe(200)
 })

@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline/promises'
 import { Writable } from 'node:stream'
 import { DrizzleQueryError } from 'drizzle-orm'
 import { criarAuth } from '../src/server/auth'
-import { criarConta, trocarSenha } from '../src/server/contas'
+import { criarConta, trocarSenha, validarSenha } from '../src/server/contas'
 import { abrirBanco } from '../src/server/db/local'
 
 function sair(mensagem: string, codigo = 1): never {
@@ -38,7 +38,17 @@ async function pedirSenha(): Promise<string> {
     process.stdout.write('\n')
     return resposta
   }
-  const senha = await perguntar('Senha: ')
+  let senha = await perguntar('Senha (mínimo de 8 caracteres): ')
+  // avisa antes de pedir a confirmação
+  for (;;) {
+    try {
+      validarSenha(senha)
+      break
+    } catch (erro) {
+      console.error((erro as Error).message)
+      senha = await perguntar('Senha: ')
+    }
+  }
   const repetida = await perguntar('Repita a senha: ')
   terminal.close()
   if (senha !== repetida) sair('As senhas não conferem.')
