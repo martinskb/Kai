@@ -49,6 +49,29 @@ test('tipo da questão não muda', async () => {
   const q = (await criarQuestao(db, kaio, m.id, ce))!
   await expect(atualizarQuestao(db, kaio, q.id, multi)).rejects.toThrow(RegraInvalida)
 })
+test('questão respondida não perde alternativas e o placar fica intacto', async () => {
+  const q = (await criarQuestao(db, kaio, m.id, multi))!
+  await registrarTentativa(db, kaio, q.id, 'B')
+  await registrarTentativa(db, kaio, q.id, 'C')
+  const menor: NovaQuestao = { ...multi, alternativas: ['b', 'c'], gabarito: 'A' }
+  await expect(atualizarQuestao(db, kaio, q.id, menor)).rejects.toThrow(
+    new RegraInvalida('Esta questão já foi respondida e não pode perder alternativas. Crie uma questão nova.'),
+  )
+  expect(await atualizarQuestao(db, maria, q.id, menor)).toBeNull()
+  expect(await listarQuestoes(db, kaio, m.id)).toEqual([q])
+  expect(await resumo(db, kaio, m.id)).toEqual({ acertos: 1, erros: 1, emBranco: 0 })
+})
+test('questão sem tentativas pode perder alternativas', async () => {
+  const q = (await criarQuestao(db, kaio, m.id, multi))!
+  expect(await atualizarQuestao(db, kaio, q.id, { ...multi, alternativas: ['a', 'b'] })).toMatchObject({ alternativas: ['a', 'b'] })
+})
+test('questão respondida aceita alternativa no fim, outros textos e outro gabarito', async () => {
+  const q = (await criarQuestao(db, kaio, m.id, multi))!
+  await registrarTentativa(db, kaio, q.id, 'C')
+  const maior: NovaQuestao = { ...multi, alternativas: ['x', 'y', 'z', 'w'], gabarito: 'C' }
+  expect(await atualizarQuestao(db, kaio, q.id, maior)).toMatchObject({ alternativas: ['x', 'y', 'z', 'w'], gabarito: 'C' })
+  expect(await resumo(db, kaio, m.id)).toEqual({ acertos: 1, erros: 0, emBranco: 0 })
+})
 test('resposta que não existe na questão é recusada e não é gravada', async () => {
   const q = (await criarQuestao(db, kaio, m.id, multi))!
   await expect(registrarTentativa(db, kaio, q.id, 'D')).rejects.toThrow(RegraInvalida)

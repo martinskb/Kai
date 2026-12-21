@@ -18,7 +18,7 @@ export async function criarConta(auth: Auth, usuario: string, senha: string): Pr
   }
   validarSenha(senha)
   const ctx = await auth.$context
-  if (await buscar(ctx, nome)) throw new Error(`O usuário "${nome}" já existe.`)
+  if (await buscar(ctx, nome)) throw new Error(`O usuário "${nome}" já existe. Para definir a senha dele: npm run conta -- senha ${nome}`)
   const hash = await ctx.password.hash(senha)
   const { id } = await ctx.internalAdapter.createUser({
     name: usuario,

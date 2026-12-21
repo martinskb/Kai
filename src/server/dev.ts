@@ -40,7 +40,7 @@ for (const sinal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
   process.on(sinal, async () => {
     if (encerrando) return
     encerrando = true
-    servidor.close()
+    // a porta continua ocupada até o processo sair: solta antes, outro abriria o banco ainda em uso
     if (pronto) await (((await pronto).db) as unknown as { $client: { close(): Promise<void> } }).$client.close()
     console.log('Banco fechado.')
     process.exit(0)

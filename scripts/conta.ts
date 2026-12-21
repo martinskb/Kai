@@ -1,4 +1,4 @@
-import { connect } from 'node:net'
+import { createServer } from 'node:net'
 import { createInterface } from 'node:readline/promises'
 import { Writable } from 'node:stream'
 import { DrizzleQueryError } from 'drizzle-orm'
@@ -11,14 +11,16 @@ function sair(mensagem: string, codigo = 1): never {
   process.exit(codigo)
 }
 
-// dois processos no mesmo banco PGlite podem corromper os dados
-async function recusarComAppAberto() {
-  const aberto = await new Promise<boolean>((resolver) => {
-    const conexao = connect({ host: 'localhost', port: 8787 })
-    conexao.on('connect', () => { conexao.destroy(); resolver(true) })
-    conexao.on('error', () => resolver(false))
+// dois processos no mesmo banco PGlite perdem gravações: a porta do app fica ocupada até este processo sair
+async function ocuparPortaDoApp() {
+  const porta = createServer((conexao) => conexao.destroy())
+  await new Promise<void>((resolver) => {
+    porta.once('error', (erro: NodeJS.ErrnoException) => sair(erro.code === 'EADDRINUSE'
+      ? 'Feche o app (npm run dev) antes de mexer nas contas.'
+      : `Não foi possível abrir a porta 8787: ${erro.message}`))
+    porta.listen(8787, '127.0.0.1', resolver)
   })
-  if (aberto) sair('Feche o app (npm run dev) antes de mexer nas contas.')
+  porta.unref() // não impede o comando de terminar; o sistema solta a porta na saída
 }
 
 async function pedirSenha(): Promise<string> {
@@ -50,10 +52,9 @@ if ((acao !== 'criar' && acao !== 'senha') || !usuario || resto.length) {
 const segredo = process.env.BETTER_AUTH_SECRET
 if (!segredo) sair('Falta BETTER_AUTH_SECRET no arquivo .env.')
 
-await recusarComAppAberto()
+await ocuparPortaDoApp()
 if (!process.stdin.isTTY) sair('Rode este comando em um terminal interativo: a senha é digitada nele.')
 const senha = await pedirSenha()
-await recusarComAppAberto()
 
 const db = await abrirBanco(process.env.PASTA_DADOS || '.dados')
 try {

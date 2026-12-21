@@ -1,6 +1,6 @@
-import { and, asc, eq, getTableColumns, inArray } from 'drizzle-orm'
+import { and, asc, eq, getTableColumns } from 'drizzle-orm'
 import { z } from 'zod'
-import { materia, questao, type Db } from '../db/schema'
+import { materia, questao, tentativa, type Db } from '../db/schema'
 import { daPessoa, materiaExiste } from './materias'
 
 export type Questao = typeof questao.$inferSelect
@@ -51,9 +51,6 @@ function colunas(dados: NovaQuestao) {
   }
 }
 
-const idsDasMaterias = (db: Db, userId: string) =>
-  db.select({ id: materia.id }).from(materia).where(eq(materia.userId, userId))
-
 export async function questaoDaPessoa(db: Db, userId: string, questaoId: string): Promise<Questao | null> {
   const [q] = await db
     .select(getTableColumns(questao))
@@ -82,18 +79,14 @@ export async function listarQuestoes(db: Db, userId: string, materiaId: string):
 
 export async function atualizarQuestao(db: Db, userId: string, questaoId: string, dados: NovaQuestao): Promise<Questao | null> {
   const valores = colunas(dados)
-  const [atualizada] = await db
-    .update(questao)
-    .set(valores)
-    .where(and(
-      eq(questao.id, questaoId),
-      eq(questao.tipo, valores.tipo),
-      inArray(questao.materiaId, idsDasMaterias(db, userId)),
-    ))
-    .returning()
-  if (atualizada) return atualizada
-  if (await questaoDaPessoa(db, userId, questaoId)) {
-    throw new RegraInvalida('O tipo da questão não pode mudar. Crie uma questão nova.')
+  const atual = await questaoDaPessoa(db, userId, questaoId)
+  if (!atual) return null
+  if (atual.tipo !== valores.tipo) throw new RegraInvalida('O tipo da questão não pode mudar. Crie uma questão nova.')
+  // as respostas guardam a letra: remover uma alternativa trocaria o que a pessoa marcou
+  if ((valores.alternativas?.length ?? 0) < (atual.alternativas?.length ?? 0)) {
+    const [respondida] = await db.select({ id: tentativa.id }).from(tentativa).where(eq(tentativa.questaoId, questaoId)).limit(1)
+    if (respondida) throw new RegraInvalida('Esta questão já foi respondida e não pode perder alternativas. Crie uma questão nova.')
   }
-  return null
+  const [atualizada] = await db.update(questao).set(valores).where(eq(questao.id, questaoId)).returning()
+  return atualizada
 }

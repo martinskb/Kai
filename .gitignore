@@ -1,5 +1,6 @@
 node_modules
 dist
-.env
-.dados
+.env*
+!.env.example
+.dados*
 .superpowers/

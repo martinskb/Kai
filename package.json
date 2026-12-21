@@ -6,7 +6,7 @@
     "dev": "exec node scripts/dev.mjs",
     "conta": "tsx --env-file=.env scripts/conta.ts",
     "db:gerar": "drizzle-kit generate",
-    "test": "vitest run --testTimeout=20000",
+    "test": "vitest run",
     "tipos": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
@@ -8,5 +8,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: { '/api': 'http://127.0.0.1:8787' },
+    // substitui a lista padrão do Vite, por isso repete os itens dela; .dados tem os hashes de senha
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/.dados*/**'] },
   },
+  // o PGlite demora a subir com a máquina carregada
+  test: { testTimeout: 60_000, hookTimeout: 60_000 },
 })
