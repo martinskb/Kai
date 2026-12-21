@@ -45,3 +45,13 @@ Serve para livro de estudo e para novel ou ficção. O arquivo do livro nunca é
 - Cadastrar um livro com capa pelo celular, ler no foco, dizer onde parou e ver a capa ganhar cor.
 - Outra pessoa não vê nem abre esse livro nem a capa.
 - Está publicado e testado no ar.
+
+## O que mudou ao construir (2026-12-21)
+
+- A busca de dados entrou já na entrega 1, a pedido do Kaio. O Gemini (`gemini-3.5-flash-lite`) responde de memória, porque a
+  busca na web dele não é grátis (429 com a chave atual). O que ele não reconhece é descartado. A editora pode vir errada, e a tela avisa.
+- A capa sugerida vem do Open Library, que pode trazer outro volume da mesma série. Por isso dados e capa pedem confirmação separada.
+- Foco: livro deitado no meio dos anéis, visto em ângulo (ideia do Lume), relógio no topo ao sair da tela e aviso ao bater a meta.
+- Cache só na memória da página; gravar qualquer coisa o limpa. Formulários não usam cache.
+- App instalável sem service worker, de propósito: cópia guardada no aparelho é o que atrasa atualizações. Ao voltar ao app ou trocar
+  de tela, ele confere a versão publicada e recarrega quando não há nada digitado. Em troca, o app não abre sem internet.
