@@ -36,11 +36,16 @@ test('senha errada e usuário inexistente dão a mesma resposta', async () => {
   expect(a.status).toBe(401)
 })
 
-test('cadastro aberto é recusado', async () => {
-  const resposta = await chamar('/sign-up/email', {
-    name: 'Intruso', email: 'intruso@estudos.invalid', password: 'senha-de-teste-1', username: 'intruso',
-  })
-  expect(resposta.status).toBe(400)
+test('cadastro aberto é recusado sem revelar quem existe', async () => {
+  const cadastrar = async (nome: string) => {
+    const r = await chamar('/sign-up/email', {
+      name: nome, email: `${nome}@estudos.invalid`, password: 'senha-de-teste-1', username: nome,
+    })
+    return [r.status, await r.text()]
+  }
+  const novo = await cadastrar('intruso')
+  expect(await cadastrar('kaio')).toEqual(novo)
+  expect(novo[0]).toBe(404)
   expect(await db.select().from(user).where(eq(user.username, 'intruso'))).toEqual([])
 })
 

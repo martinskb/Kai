@@ -9,8 +9,8 @@ export function criarAuth(db: schema.Db, opcoes: { segredo: string; baseURL: str
     baseURL: opcoes.baseURL,
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 10 },
-    // a primeira revela quais usuários existem; a segunda separaria o usuário do e-mail interno
-    disabledPaths: ['/is-username-available', '/update-user'],
+    // as duas primeiras revelam quais usuários existem; a última separaria o usuário do e-mail interno
+    disabledPaths: ['/sign-up/email', '/is-username-available', '/update-user'],
     plugins: [username()],
   })
 }

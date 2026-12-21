@@ -1,6 +1,7 @@
 import { connect } from 'node:net'
 import { createInterface } from 'node:readline/promises'
 import { Writable } from 'node:stream'
+import { DrizzleQueryError } from 'drizzle-orm'
 import { criarAuth } from '../src/server/auth'
 import { criarConta, trocarSenha } from '../src/server/contas'
 import { abrirBanco } from '../src/server/db/local'
@@ -60,7 +61,10 @@ try {
   await (acao === 'criar' ? criarConta : trocarSenha)(auth, usuario, senha)
   console.log(acao === 'criar' ? 'Conta criada.' : 'Senha trocada.')
 } catch (erro) {
-  console.error((erro as Error).message)
+  // a mensagem do Drizzle traz os parâmetros da consulta, inclusive o hash da senha
+  console.error(erro instanceof DrizzleQueryError
+    ? `Erro no banco de dados: ${erro.cause?.message ?? 'causa desconhecida'}`
+    : (erro as Error).message)
   process.exitCode = 1
 } finally {
   await (db as unknown as { $client: { close(): Promise<void> } }).$client.close()
