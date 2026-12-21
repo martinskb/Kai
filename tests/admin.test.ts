@@ -5,6 +5,7 @@ import { criarAuth, type Auth } from '../src/server/auth'
 import { criarConta } from '../src/server/contas'
 import { abrirBanco } from '../src/server/db/local'
 import type { Db } from '../src/server/db/schema'
+import { chaveDaConexao } from '../src/server/limite'
 import { tornarAdmin } from '../src/server/regras/pessoas'
 
 const baseURL = 'http://localhost:5173'
@@ -69,13 +70,12 @@ test('primeiro acesso: a senha provisória só serve para criar a definitiva', a
   expect((await pedir('GET', '/api/materias', cookie)).status).toBe(403)
   const trocar = (corpo: unknown) => pedir('PUT', '/api/senha', cookie, corpo)
   for (const ruim of [
-    { atual: 'errada-errada', nova: senha }, { atual: provisoria, nova: provisoria }, { atual: provisoria, nova: 'curta' }, {},
+    { atual: 'errada-errada', nova: senha }, { atual: provisoria, nova: provisoria }, { atual: provisoria, nova: provisoria.replace('-', '\uff0d') }, { atual: provisoria, nova: 'curta' }, {},
   ]) expect((await trocar(ruim)).status).toBe(400)
   expect((await pedir('GET', '/api/materias', cookie)).status).toBe(403)
 
-  const trocada = await trocar({ atual: provisoria, nova: senha })
-  expect(trocada.status).toBe(200)
-  expect((await pedir('GET', '/api/materias', cookies(trocada))).status).toBe(200)
+  expect((await trocar({ atual: provisoria, nova: senha })).status).toBe(200)
+  expect((await pedir('GET', '/api/materias', cookie)).status).toBe(200)
   expect((await pedir('GET', '/api/materias', outra)).status).toBe(401)
   expect((await tentar('novata', provisoria)).status).toBe(401)
 })
@@ -119,6 +119,31 @@ test('a lista traz só o combinado, com os totais certos', async () => {
     id: expect.any(String), usuario: 'chefe', admin: true, bloqueado: false, trocarSenha: false,
     criadaEm: expect.any(String), ultimoAcesso: expect.any(String), materias: 2, questoes: 2, respostas: 2, acertos: 1,
   })
+})
+
+test('gerar senha durante a troca da pessoa: a provisória vence e continua obrigando a troca', async () => {
+  const { senha: primeira } = await (await pedir('POST', '/api/pessoas', chefe, { usuario: 'corrida' })).json()
+  const { id } = await achar('corrida')
+  const cookie = await entrar('corrida', primeira)
+  const { password } = await auth.$context
+  const hash = password.hash
+  let gerada = ''
+  // a senha nova do administrador entra depois da conferência e antes da gravação da pessoa
+  password.hash = async (s) => {
+    password.hash = hash
+    gerada = (await (await pedir('PUT', `/api/pessoas/${id}/senha`, chefe, {})).json()).senha
+    return hash(s)
+  }
+  expect((await pedir('PUT', '/api/senha', cookie, { atual: primeira, nova: senha })).status).toBe(400)
+  expect((await tentar('corrida', senha)).status).toBe(401)
+  expect((await pedir('GET', '/api/materias', await entrar('corrida', gerada))).status).toBe(403)
+})
+
+test('conexões IPv6 da mesma casa contam juntas', () => {
+  expect(chaveDaConexao('2001:db8:1:2:aaaa::1')).toBe(chaveDaConexao('2001:db8:1:2:b:c:d:e'))
+  expect(chaveDaConexao('2001:db8:1:2::1')).not.toBe(chaveDaConexao('2001:db8:1:3::1'))
+  expect(chaveDaConexao('2001:db8::1')).toBe(chaveDaConexao('2001:db8::2'))
+  expect(chaveDaConexao('10.0.0.1')).not.toBe(chaveDaConexao('10.0.0.2'))
 })
 
 test('só as rotas de login usadas pelo app ficam abertas', async () => {

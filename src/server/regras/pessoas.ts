@@ -47,13 +47,16 @@ export async function gerarSenha(db: Db, auth: Auth, id: string): Promise<{ usua
   if (!pessoa?.usuario) return null
   const senha = sortearSenha()
   await trocarSenha(auth, pessoa.usuario, senha)
+  // uma troca que a pessoa fazia neste instante pode ter tirado a marca
+  await db.update(user).set({ trocarSenha: true }).where(alvo(id))
   return { usuario: pessoa.usuario, senha }
 }
 
 export async function bloquear(db: Db, id: string, bloqueado: boolean): Promise<{ bloqueado: boolean } | null> {
   const [pessoa] = await db.update(user).set({ bloqueado }).where(alvo(id)).returning({ bloqueado: user.bloqueado })
   if (!pessoa) return null
-  if (bloqueado) await db.delete(session).where(eq(session.userId, id))
+  // também ao desbloquear: uma sessão aberta no instante do bloqueio não volta a valer
+  await db.delete(session).where(eq(session.userId, id))
   return pessoa
 }
 

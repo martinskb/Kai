@@ -1,4 +1,6 @@
+import { and, eq, exists, ne } from 'drizzle-orm'
 import type { Auth } from './auth'
+import { account, session, user, type Db } from './db/schema'
 import { RegraInvalida } from './regras/questoes'
 
 // Passa por fora do cadastro (que é fechado), então a validação é feita aqui.
@@ -44,4 +46,27 @@ export async function trocarSenha(auth: Auth, usuario: string, senha: string): P
   if (contas.some((c) => c.providerId === 'credential')) await ctx.internalAdapter.updatePassword(pessoa.id, hash)
   else await ctx.internalAdapter.linkAccount(credencial(pessoa.id, hash))
   await ctx.internalAdapter.deleteUserSessions(pessoa.id)
+}
+
+/** Troca feita pela própria pessoa; a sessão em uso continua e as outras caem. */
+export async function mudarPropriaSenha(
+  db: Db, auth: Auth, { userId, sessaoId }: { userId: string; sessaoId: string }, atual: string, nova: string,
+): Promise<void> {
+  validarSenha(nova)
+  // o hash ignora diferenças de largura e composição dos caracteres
+  if (nova.normalize('NFKC') === atual.normalize('NFKC')) throw new RegraInvalida('A senha nova precisa ser diferente da atual.')
+  const { password } = await auth.$context
+  const daPessoa = and(eq(account.userId, userId), eq(account.providerId, 'credential'))
+  const [conta] = await db.select({ hash: account.password }).from(account).where(daPessoa)
+  const incorreta = new RegraInvalida('A senha atual está incorreta.')
+  if (!conta?.hash || !(await password.verify({ hash: conta.hash, password: atual }))) throw incorreta
+  const hash = await password.hash(nova)
+  // só vale sobre a senha conferida: quem administra pode ter gerado outra neste meio-tempo
+  const trocadas = await db.update(account).set({ password: hash }).where(and(daPessoa, eq(account.password, conta.hash))).returning({ id: account.id })
+  if (trocadas.length === 0) throw incorreta
+  await db.update(user).set({ trocarSenha: false }).where(and(
+    eq(user.id, userId),
+    exists(db.select({ id: account.id }).from(account).where(and(daPessoa, eq(account.password, hash)))),
+  ))
+  await db.delete(session).where(and(eq(session.userId, userId), ne(session.id, sessaoId)))
 }

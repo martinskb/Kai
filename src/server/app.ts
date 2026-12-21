@@ -3,9 +3,9 @@ import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z, ZodError } from 'zod'
 import type { Auth } from './auth'
-import { validarSenha } from './contas'
+import { mudarPropriaSenha } from './contas'
 import { user, type Db } from './db/schema'
-import { podeTentar, zerarTentativas } from './limite'
+import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
 import { textoDoErro } from './log'
 import { criarMateria, listarMaterias } from './regras/materias'
 import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
@@ -36,7 +36,7 @@ async function corpo(c: Context): Promise<unknown> {
 }
 
 export function criarApp(db: Db, auth: Auth) {
-  const app = new Hono<{ Variables: { userId: string; admin: boolean } }>()
+  const app = new Hono<{ Variables: { userId: string; sessaoId: string; admin: boolean } }>()
 
   app.notFound((c) => c.json({ erro: 'Não encontrado.' }, 404))
   app.onError((erro, c) => {
@@ -63,7 +63,7 @@ export function criarApp(db: Db, auth: Auth) {
     const { username } = z.object({ username: z.string() }).catch({ username: '' }).parse(await corpo(c))
     const chave = `usuario:${username.toLowerCase().slice(0, 40)}`
     // a Cloudflare sobrescreve este cabeçalho; fora dela todos contam juntos
-    const conexao = `conexao:${c.req.header('cf-connecting-ip') ?? 'local'}`
+    const conexao = chaveDaConexao(c.req.header('cf-connecting-ip'))
     if (!(await podeTentar(db, conexao, 30)) || !(await podeTentar(db, chave, 10))) return c.json(muitas, 429)
     const resposta = await login(c, pedido)
     if (resposta.ok) await zerarTentativas(db, chave)
@@ -76,6 +76,7 @@ export function criarApp(db: Db, auth: Auth) {
     if (!sessao || sessao.user.bloqueado) return c.json({ erro: 'Entre com seu usuário e senha.' }, 401)
     const { id, admin, ultimoAcesso } = sessao.user
     c.set('userId', id)
+    c.set('sessaoId', sessao.session.id)
     c.set('admin', admin === true)
     if (sessao.user.trocarSenha && c.req.path !== '/api/senha') return c.json({ erro: 'Troque a senha inicial para continuar.' }, 403)
     if (!ultimoAcesso || Date.now() - ultimoAcesso.getTime() > UMA_HORA) {
@@ -86,21 +87,8 @@ export function criarApp(db: Db, auth: Auth) {
 
   app.put('/api/senha', async (c) => {
     const { atual, nova } = senhas.parse(await corpo(c))
-    validarSenha(nova)
-    if (nova === atual) throw new RegraInvalida('A senha nova precisa ser diferente da atual.')
     if (!(await podeTentar(db, `troca:${c.get('userId')}`, 10))) return c.json(muitas, 429)
-    const resposta = await auth.api.changePassword({
-      body: { currentPassword: atual, newPassword: nova, revokeOtherSessions: true },
-      headers: c.req.raw.headers,
-      asResponse: true,
-    })
-    if (resposta.status >= 500) {
-      console.error(`Erro ${resposta.status} na troca de senha`)
-      return c.json(falha, 500)
-    }
-    if (!resposta.ok) return c.json({ erro: 'A senha atual está incorreta.' }, 400)
-    await db.update(user).set({ trocarSenha: false }).where(eq(user.id, c.get('userId')))
-    for (const cookie of resposta.headers.getSetCookie()) c.header('set-cookie', cookie, { append: true })
+    await mudarPropriaSenha(db, auth, { userId: c.get('userId'), sessaoId: c.get('sessaoId') }, atual, nova)
     return c.json({ trocada: true })
   })
 
