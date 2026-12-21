@@ -41,20 +41,19 @@ async function pedirSenha(): Promise<string> {
     process.stdout.write('\n')
     return resposta
   }
-  let senha = await perguntar('Senha (mínimo de 8 caracteres): ')
-  // avisa antes de pedir a confirmação
+  let senha = ''
   for (;;) {
+    senha = await perguntar('Senha (mínimo de 8 caracteres): ')
     try {
-      validarSenha(senha)
-      break
+      validarSenha(senha) // avisa antes de pedir a confirmação
     } catch (erro) {
       console.error((erro as Error).message)
-      senha = await perguntar('Senha: ')
+      continue
     }
+    if (senha === await perguntar('Repita a senha: ')) break
+    console.error('As senhas não conferem. Digite as duas de novo.')
   }
-  const repetida = await perguntar('Repita a senha: ')
   terminal.close()
-  if (senha !== repetida) sair('As senhas não conferem.')
   return senha
 }
 
