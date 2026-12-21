@@ -8,6 +8,7 @@
     "db:gerar": "drizzle-kit generate",
     "test": "vitest run",
     "tipos": "tsc --noEmit",
+    "segredos": "tsx --env-file=.env scripts/segredos.ts",
     "publicar": "npm run tipos && npm test && vite build && tsx --env-file=.env scripts/migrar.ts && wrangler deploy"
   },
   "dependencies": {

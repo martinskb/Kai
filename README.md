@@ -21,7 +21,7 @@ Não há cadastro pela tela. Com o app fechado:
 npm run conta -- criar <usuario>
 ```
 
-A senha precisa ter pelo menos 8 caracteres. Para trocar: `npm run conta -- senha <usuario>`.
+A senha precisa ter pelo menos 8 caracteres. Para trocar: `npm run conta -- senha <usuario>`. Para escolher quem administra: `npm run conta -- admin <usuario>`.
 
 ## Abrir
 
@@ -30,6 +30,17 @@ npm run dev
 ```
 
 Depois abra http://localhost:5173. Para encerrar, `Ctrl+C`.
+
+## Publicar
+
+O app publicado usa a Cloudflare e um banco no Neon, separado do banco deste computador. Coloque o endereço do banco no `.env`, em `DATABASE_URL`.
+
+```sh
+npm run segredos                        # uma vez: envia os segredos (rodar de novo desconecta todo mundo)
+npm run publicar                        # testa, atualiza o banco e publica
+npm run conta -- nuvem criar <usuario>  # cria conta no app publicado
+npm run conta -- nuvem admin <usuario>  # escolhe quem administra
+```
 
 ## Testar
 
