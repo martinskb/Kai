@@ -1,14 +1,15 @@
-import { DrizzleQueryError } from 'drizzle-orm'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z, ZodError } from 'zod'
 import type { Auth } from './auth'
 import type { Db } from './db/schema'
+import { textoDoErro } from './log'
 import { criarMateria, listarMaterias } from './regras/materias'
 import { atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
 
 const nomeDeMateria = z.object({ nome: z.string('Informe o nome da matéria.') }, 'Informe o nome da matéria.')
+const falha = { erro: 'Algo deu errado. Tente de novo.' }
 const semResposta = 'Informe a resposta, ou null para deixar em branco.'
 const respostaDada = z.object({ resposta: z.string(semResposta).nullable() }, semResposta)
 
@@ -27,13 +28,16 @@ export function criarApp(db: Db, auth: Auth) {
   app.onError((erro, c) => {
     if (erro instanceof ZodError) return c.json({ erro: erro.issues[0].message }, 400)
     if (erro instanceof RegraInvalida) return c.json({ erro: erro.message }, 400)
-    // o erro do Drizzle e o do banco carregam os parâmetros da consulta: só a pilha da causa vai para o log
-    console.error(erro instanceof DrizzleQueryError ? (erro.cause?.stack ?? 'Erro no banco de dados') : erro)
-    return c.json({ erro: 'Algo deu errado. Tente de novo.' }, 500)
+    console.error(textoDoErro(erro))
+    return c.json(falha, 500)
   })
 
   app.use('/api/*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ erro: 'Envio grande demais.' }, 413) }))
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw))
+  app.on(['GET', 'POST'], '/api/auth/*', async (c) => {
+    const resposta = await auth.handler(c.req.raw)
+    // a biblioteca responde 500 sem corpo
+    return resposta.status >= 500 ? c.json(falha, 500) : resposta
+  })
 
   app.use('/api/*', async (c, next) => {
     const sessao = await auth.api.getSession({ headers: c.req.raw.headers })
