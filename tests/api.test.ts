@@ -42,7 +42,7 @@ beforeAll(async () => {
 })
 afterAll(() => { vi.restoreAllMocks() })
 
-test.each(['/api/materias', `/api/materias/${uuid}/resumo`])('sem login: 401 em %s', async (rota) => {
+test.each(['/api/perfil', '/api/perfil/foto', '/api/materias', `/api/materias/${uuid}/resumo`])('sem login: 401 em %s', async (rota) => {
   const r = await app.request(rota)
   expect([r.status, await r.json()]).toEqual([401, { erro: expect.any(String) }])
 })
@@ -60,7 +60,7 @@ test('fluxo completo', async () => {
 
   const lista = await get('/api/materias', kaio)
   expect(lista.status).toBe(200)
-  expect(await lista.json()).toContainEqual({ id: nova.id, nome: 'Química', totalQuestoes: 1 })
+  expect(await lista.json()).toContainEqual({ id: nova.id, nome: 'Química', totalQuestoes: 1, respondidas: 1, certas: 1 })
 
   const editada = await enviar('PUT', `/api/questoes/${id}`, JSON.stringify({ ...ce, enunciado: 'Novo' }), kaio)
   expect(editada.status).toBe(200)
@@ -137,4 +137,34 @@ test('erro inesperado: mensagem genérica, e o log não leva os valores da consu
   expect([r.status, await r.json()]).toEqual([500, { erro: 'Algo deu errado. Tente de novo.' }])
   expect(log).toHaveBeenCalled()
   expect(log.mock.calls.flat().map(String).join(' ')).not.toContain('valor-sigiloso')
+})
+
+test('perfil: foto e resumo são só da própria pessoa', async () => {
+  const ana = await entrar('ana'), bia = await entrar('bia')
+  const imagem = 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
+  const mandar = (corpo: unknown) => enviar('PUT', '/api/perfil/foto', JSON.stringify(corpo), ana)
+  const foto = async (cookie: string) => (await (await get('/api/perfil/foto', cookie)).json()).imagem
+  expect(await foto(ana)).toBeNull()
+  for (const ruim of [{}, { imagem: 'data:image/svg+xml;base64,/9j/AAAA' }, { imagem: 'data:text/html,<script>' }, { imagem: `${imagem}"` }, { imagem: `data:image/jpeg;base64,/9j/${'A'.repeat(140_000)}` }]) {
+    expect((await mandar(ruim)).status).toBe(400)
+  }
+  expect((await mandar({ imagem })).status).toBe(200)
+  expect((await mandar({ imagem: imagem.replace('4AAQ', '5AAQ') })).status).toBe(200)
+  expect([await foto(ana), await foto(bia)]).toEqual([imagem.replace('4AAQ', '5AAQ'), null])
+
+  const materia = await (await post('/api/materias', { nome: 'História' }, ana)).json()
+  const questao = await (await post(`/api/materias/${materia.id}/questoes`, ce, ana)).json()
+  const placar = async () => {
+    const [x] = await (await get('/api/materias', ana)).json()
+    return [x.respondidas, x.certas]
+  }
+  for (const [resposta, esperado] of [[null, [0, 0]], ['C', [1, 1]], ['E', [1, 0]], [null, [1, 0]]] as const) {
+    await post(`/api/questoes/${questao.id}/tentativas`, { resposta }, ana)
+    expect(await placar()).toEqual(esperado)
+  }
+  expect(await (await get('/api/perfil', ana)).json()).toEqual({ respostas: 2, acertos: 1, dias: 1 })
+  expect(await (await get('/api/perfil', bia)).json()).toEqual({ respostas: 0, acertos: 0, dias: 0 })
+
+  expect((await app.request('/api/perfil/foto', { method: 'DELETE', headers: { cookie: ana } })).status).toBe(200)
+  expect(await foto(ana)).toBeNull()
 })

@@ -1,9 +1,9 @@
 import { Link, useParams } from 'react-router'
-import type { listarMaterias } from '../../server/regras/materias'
 import type { Questao } from '../../server/regras/questoes'
 import type { resumo } from '../../server/regras/tentativas'
 import { api } from '../api'
 import { Carregando, Erro, useDados } from '../comum'
+import type { ListaDeMaterias } from './Materias'
 
 export type Placar = NonNullable<Awaited<ReturnType<typeof resumo>>>
 
@@ -22,7 +22,7 @@ export function Materia() {
   const { dados, erro, recarregar } = useDados(() => Promise.all([
     api<Placar>(`/api/materias/${id}/resumo`),
     api<Questao[]>(`/api/materias/${id}/questoes`),
-    api<Awaited<ReturnType<typeof listarMaterias>>>('/api/materias'),
+    api<ListaDeMaterias>('/api/materias'),
   ]))
 
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
@@ -31,11 +31,12 @@ export function Materia() {
 
   return (
     <>
-      <nav><Link to="/">← Matérias</Link></nav>
-      <h1>{materias.find((m) => m.id === id)?.nome}</h1>
+      <nav><Link to="/">Matérias</Link></nav>
+      <h1 className="nome">{materias.find((m) => m.id === id)?.nome}</h1>
       <Totais {...placar} />
       <p className="acoes">
-        <Link className="botao principal" to={`/materias/${id}/responder`}>Responder</Link>
+        {questoes.some((q) => q.tipo === 'certo_errado') && <Link className="botao treino" to={`/materias/${id}/treino`}>Treino rápido</Link>}
+        {questoes.length > 0 && <Link className="botao completas" to={`/materias/${id}/responder`}>Questões completas</Link>}
         <Link className="botao" to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
       </p>
       <h2>Questões</h2>

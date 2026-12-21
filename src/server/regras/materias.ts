@@ -1,5 +1,5 @@
-import { and, count, eq } from 'drizzle-orm'
-import { materia, questao, type Db } from '../db/schema'
+import { and, count, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { materia, questao, tentativa, type Db } from '../db/schema'
 import { RegraInvalida } from './questoes'
 
 export type Materia = typeof materia.$inferSelect
@@ -19,11 +19,24 @@ export async function criarMateria(db: Db, userId: string, nome: string): Promis
   return nova
 }
 
-export async function listarMaterias(db: Db, userId: string): Promise<{ id: string; nome: string; totalQuestoes: number }[]> {
+/** `respondidas` e `certas` olham só a última resposta de cada questão, sem contar as em branco. */
+export async function listarMaterias(
+  db: Db, userId: string,
+): Promise<{ id: string; nome: string; totalQuestoes: number; respondidas: number; certas: number }[]> {
+  const ultima = db
+    .selectDistinctOn([tentativa.questaoId], { questaoId: tentativa.questaoId, resposta: tentativa.resposta })
+    .from(tentativa)
+    .where(and(eq(tentativa.userId, userId), isNotNull(tentativa.resposta)))
+    .orderBy(tentativa.questaoId, desc(tentativa.respondidaEm))
+    .as('ultima')
   const linhas = await db
-    .select({ id: materia.id, nome: materia.nome, totalQuestoes: count(questao.id) })
+    .select({
+      id: materia.id, nome: materia.nome, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
+      certas: sql`count(*) filter (where ${ultima.resposta} = ${questao.gabarito})`.mapWith(Number),
+    })
     .from(materia)
     .leftJoin(questao, eq(questao.materiaId, materia.id))
+    .leftJoin(ultima, eq(ultima.questaoId, questao.id))
     .where(eq(materia.userId, userId))
     .groupBy(materia.id)
   // ordenado aqui porque a ordenação do banco depende do collation e erra os acentos

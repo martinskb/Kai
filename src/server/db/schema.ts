@@ -28,6 +28,12 @@ export const questao = pgTable('questao', {
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.materiaId)])
 
+// separada de "user" para a imagem não viajar em toda leitura da sessão
+export const foto = pgTable('foto', {
+  userId: userId().primaryKey(),
+  imagem: text().notNull(),
+})
+
 export const tentativa = pgTable('tentativa', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),

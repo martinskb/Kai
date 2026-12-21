@@ -5,6 +5,7 @@ import type { Auth } from './auth'
 import type { Db } from './db/schema'
 import { textoDoErro } from './log'
 import { criarMateria, listarMaterias } from './regras/materias'
+import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
 import { atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
 
@@ -51,6 +52,18 @@ export function criarApp(db: Db, auth: Auth) {
       await next()
     })
   }
+
+  app.get('/api/perfil', async (c) => c.json(await resumoDaPessoa(db, c.get('userId'))))
+  app.get('/api/perfil/foto', async (c) => c.json({ imagem: await buscarFoto(db, c.get('userId')) }))
+  app.put('/api/perfil/foto', async (c) => {
+    const { imagem } = novaFoto.parse(await corpo(c))
+    await guardarFoto(db, c.get('userId'), imagem)
+    return c.json({ imagem })
+  })
+  app.delete('/api/perfil/foto', async (c) => {
+    await apagarFoto(db, c.get('userId'))
+    return c.json({ imagem: null })
+  })
 
   app.get('/api/materias', async (c) => c.json(await listarMaterias(db, c.get('userId'))))
 

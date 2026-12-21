@@ -13,9 +13,19 @@ const opcoesDe = (q: Questao): [string, string][] =>
     ? [['C', 'Certo'], ['E', 'Errado']]
     : (q.alternativas ?? []).map((texto, i) => ['ABCDE'[i], texto])
 
-export function Responder() {
+const POR_TREINO = 10
+
+function sortear(questoes: Questao[]): Questao[] {
+  const resto = questoes.filter((q) => q.tipo === 'certo_errado')
+  const sorteadas: Questao[] = []
+  while (resto.length && sorteadas.length < POR_TREINO) sorteadas.push(...resto.splice(Math.floor(Math.random() * resto.length), 1))
+  return sorteadas
+}
+
+/** `rapido`: só certo ou errado, até dez sorteadas, e o toque já responde. */
+export function Responder({ rapido = false }) {
   const { id } = useParams()
-  const { dados, erro, recarregar } = useDados(() => api<Questao[]>(`/api/materias/${id}/questoes`))
+  const { dados, erro, recarregar } = useDados(() => api<Questao[]>(`/api/materias/${id}/questoes`).then((q) => rapido ? sortear(q) : q))
 
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Carregando />
@@ -23,7 +33,9 @@ export function Responder() {
     return (
       <>
         <h1>Nada para responder ainda</h1>
-        <p>Esta matéria não tem questões. Crie a primeira para começar a responder.</p>
+        <p>{rapido
+          ? 'O treino rápido usa questões de certo ou errado, e esta matéria ainda não tem nenhuma.'
+          : 'Esta matéria não tem questões. Crie a primeira para começar a responder.'}</p>
         <p className="acoes">
           <Link className="botao principal" to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
           <Link className="botao" to={`/materias/${id}`}>Voltar</Link>
@@ -31,10 +43,10 @@ export function Responder() {
       </>
     )
   }
-  return <Rodada questoes={dados} materiaId={id!} />
+  return <Rodada questoes={dados} materiaId={id!} rapido={rapido} />
 }
 
-function Rodada({ questoes, materiaId }: { questoes: Questao[]; materiaId: string }) {
+function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaId: string; rapido: boolean }) {
   const [indice, setIndice] = useState(0)
   const [escolha, setEscolha] = useState<string | null>(null)
   const [correcao, setCorrecao] = useState<Correcao & { resposta: string | null }>()
@@ -91,7 +103,7 @@ function Rodada({ questoes, materiaId }: { questoes: Questao[]; materiaId: strin
   if (!questao) {
     return (
       <>
-        <h1 ref={foco} tabIndex={-1}>Fim da rodada</h1>
+        <h1 ref={foco} tabIndex={-1}>{rapido ? 'Fim do treino' : 'Fim da rodada'}</h1>
         <Totais {...placar} />
         <Link className="botao principal" to={`/materias/${materiaId}`}>Voltar à matéria</Link>
       </>
@@ -102,13 +114,24 @@ function Rodada({ questoes, materiaId }: { questoes: Questao[]; materiaId: strin
   const nomeDe = (letra: string) => questao.tipo === 'certo_errado' ? opcoes.find(([l]) => l === letra)![1] : letra
 
   return (
-    <div onClickCapture={ignorarRepetido}>
-      <nav><Link to={`/materias/${materiaId}`}>← Sair da rodada</Link></nav>
+    <div className={rapido ? 'rodada rapida' : 'rodada'} onClickCapture={ignorarRepetido}>
+      <nav><Link to={`/materias/${materiaId}`}>{rapido ? 'Sair do treino' : 'Sair da rodada'}</Link></nav>
+      <div className="trilha" aria-hidden="true">
+        {questoes.map((q, i) => <span key={q.id} className={i < indice || (i === indice && correcao) ? 'feita' : i === indice ? 'atual' : ''} />)}
+      </div>
       <h1 ref={indice > 0 && !correcao ? foco : undefined} tabIndex={-1}>Questão {indice + 1} de {questoes.length}</h1>
       <p className="enunciado" id="enunciado">{questao.enunciado}</p>
       {questao.fonte && <p><small>Fonte: {questao.fonte}</small></p>}
 
-      <form onSubmit={enviar} key={questao.id}>
+      {rapido && !correcao && (
+        <div className="duelo">
+          {opcoes.map(([letra, texto]) => (
+            <button key={letra} type="button" disabled={enviando} onClick={() => void gravar(letra)}>{texto}</button>
+          ))}
+          <button type="button" className="nao-sei" disabled={enviando} onClick={() => void gravar(null)}>Não sei</button>
+        </div>
+      )}
+      {!rapido && <form onSubmit={enviar} key={questao.id}>
         <fieldset aria-describedby="enunciado" disabled={enviando || !!correcao}>
           <legend>Sua resposta</legend>
           {opcoes.map(([letra, texto]) => (
@@ -129,7 +152,7 @@ function Rodada({ questoes, materiaId }: { questoes: Questao[]; materiaId: strin
             <button type="button" disabled={enviando} onClick={() => void gravar(null)}>Deixar em branco</button>
           </p>
         )}
-      </form>
+      </form>}
       {erro && <p role="alert" className="erro" ref={alerta} tabIndex={-1}>{erro}</p>}
 
       {/* sempre no HTML para o leitor de tela anunciar o que entrar aqui */}
@@ -137,7 +160,7 @@ function Rodada({ questoes, materiaId }: { questoes: Questao[]; materiaId: strin
         {correcao && (
           <>
             <h2 ref={foco} tabIndex={-1} className={correcao.acertou ? 'certa' : correcao.acertou === false ? 'errada' : ''}>
-              {correcao.acertou === null ? 'Deixada em branco' : correcao.acertou ? 'Você acertou' : 'Você errou'}. Gabarito: {nomeDe(correcao.gabarito)}.
+              <strong>{correcao.acertou === null ? 'Em branco' : correcao.acertou ? 'Acertou' : 'Errou'}</strong> Gabarito: {nomeDe(correcao.gabarito)}.
             </h2>
             {correcao.explicacao && <p className="enunciado">{correcao.explicacao}</p>}
           </>

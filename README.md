@@ -1,4 +1,4 @@
-# Estudos
+# Kai
 
 Plataforma pessoal de estudos que roda no próprio computador: matérias, questões (certo/errado ou múltipla escolha) e resumo de acertos, erros e em branco.
 

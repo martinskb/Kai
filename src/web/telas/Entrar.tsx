@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Logo } from '../marca'
 
 export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) => Promise<number | null> }) {
   const [usuario, setUsuario] = useState('')
@@ -20,6 +21,7 @@ export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) =>
 
   return (
     <form onSubmit={enviar}>
+      <Logo />
       <h1>Entrar</h1>
       <label htmlFor="usuario">Usuário</label>
       <input id="usuario" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false}

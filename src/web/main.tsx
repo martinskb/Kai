@@ -1,15 +1,19 @@
 /// <reference types="vite/client" />
 import { usernameClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
-import { StrictMode, useRef, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Carregando, Erro, NaoEncontrado } from './comum'
+import '@fontsource-variable/golos-text'
 import './estilo.css'
+import { api } from './api'
+import { Avatar, Logo } from './marca'
 import { EditarQuestao } from './telas/EditarQuestao'
 import { Entrar } from './telas/Entrar'
 import { Materia } from './telas/Materia'
 import { Materias } from './telas/Materias'
+import { Perfil } from './telas/Perfil'
 import { Responder } from './telas/Responder'
 
 const auth = createAuthClient({ plugins: [usernameClient()] })
@@ -19,21 +23,31 @@ function App() {
   const { data: sessao, isPending, error, refetch } = auth.useSession()
   const carregou = useRef(false)
   const [erroAoSair, setErroAoSair] = useState('')
+  const [foto, setFoto] = useState<string | null>(null)
+  const pessoa = sessao?.user.id
+  useEffect(() => {
+    let vivo = true
+    // sem a foto, o topo mostra a inicial
+    if (pessoa) api<{ imagem: string | null }>('/api/perfil/foto').then((r) => { if (vivo) setFoto(r.imagem) }, () => {})
+    return () => { vivo = false }
+  }, [pessoa])
 
   // sem sessão a biblioteca volta a "pendente" a cada nova consulta; só a primeira troca a tela
   if (!isPending) carregou.current = true
-  if (!carregou.current) return <Carregando />
-  if (!sessao && error) return <Erro mensagem="Não foi possível falar com o servidor." tentar={() => void refetch()} />
+  if (!carregou.current) return <main className="pagina"><Carregando /></main>
+  if (!sessao && error) return <main className="pagina"><Erro mensagem="Não foi possível falar com o servidor." tentar={() => void refetch()} /></main>
 
   if (!sessao) {
     return (
-      <Routes>
-        <Route path="/entrar" element={<Entrar entrar={async (usuario, senha) => {
-          const { error: erro } = await auth.signIn.username({ username: usuario, password: senha })
-          return erro ? erro.status : null
-        }} />} />
-        <Route path="*" element={<Navigate to="/entrar" replace />} />
-      </Routes>
+      <main className="entrada">
+        <Routes>
+          <Route path="/entrar" element={<Entrar entrar={async (usuario, senha) => {
+            const { error: erro } = await auth.signIn.username({ username: usuario, password: senha })
+            return erro ? erro.status : null
+          }} />} />
+          <Route path="*" element={<Navigate to="/entrar" replace />} />
+        </Routes>
+      </main>
     )
   }
 
@@ -45,26 +59,35 @@ function App() {
     else location.assign('/entrar')
   }
 
+  const usuario = sessao.user.username ?? ''
   return (
-    // remonta a tela ao trocar de endereço ou de conta, para não sobrar dado do anterior
-    <Routes key={`${sessao.user.id} ${pathname}`}>
-      <Route path="/entrar" element={<Navigate to="/" replace />} />
-      <Route path="/" element={<Materias usuario={sessao.user.username ?? ''} sair={sair} erroAoSair={erroAoSair} />} />
-      <Route path="/materias/:id" element={<Materia />} />
-      <Route path="/materias/:id/questoes/nova" element={<EditarQuestao />} />
-      <Route path="/materias/:id/questoes/:questaoId" element={<EditarQuestao />} />
-      <Route path="/materias/:id/responder" element={<Responder />} />
-      <Route path="*" element={<NaoEncontrado />} />
-    </Routes>
+    <>
+      <header className="topo">
+        <Link to="/" aria-label="Kai, ir para as matérias"><Logo /></Link>
+        <Link to="/perfil" aria-label="Seu perfil"><Avatar foto={foto} usuario={usuario} /></Link>
+      </header>
+      <main className={pathname === '/' ? 'inicio' : 'pagina'}>
+        {/* remonta a tela ao trocar de endereço ou de conta, para não sobrar dado do anterior */}
+        <Routes key={`${pessoa} ${pathname}`}>
+          <Route path="/entrar" element={<Navigate to="/" replace />} />
+          <Route path="/" element={<Materias />} />
+          <Route path="/perfil" element={<Perfil usuario={usuario} foto={foto} trocarFoto={setFoto} sair={sair} erroAoSair={erroAoSair} />} />
+          <Route path="/materias/:id" element={<Materia />} />
+          <Route path="/materias/:id/questoes/nova" element={<EditarQuestao />} />
+          <Route path="/materias/:id/questoes/:questaoId" element={<EditarQuestao />} />
+          <Route path="/materias/:id/responder" element={<Responder />} />
+          <Route path="/materias/:id/treino" element={<Responder rapido />} />
+          <Route path="*" element={<NaoEncontrado />} />
+        </Routes>
+      </main>
+    </>
   )
 }
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
     <BrowserRouter>
-      <main>
-        <App />
-      </main>
+      <App />
     </BrowserRouter>
   </StrictMode>,
 )
