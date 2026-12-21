@@ -31,14 +31,18 @@ servidor.on('error', (erro) => {
   process.exit(1)
 })
 
+// com o terminal fechado, escrever nele falha e derrubaria o processo antes de o banco fechar
+for (const saida of [process.stdout, process.stderr]) saida.on('error', () => {})
+
 let encerrando = false
-for (const sinal of ['SIGINT', 'SIGTERM'] as const) {
+for (const sinal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
   // "on", não "once": um segundo sinal não pode matar o processo no meio do fechamento
   process.on(sinal, async () => {
     if (encerrando) return
     encerrando = true
     servidor.close()
     if (pronto) await (((await pronto).db) as unknown as { $client: { close(): Promise<void> } }).$client.close()
+    console.log('Banco fechado.')
     process.exit(0)
   })
 }

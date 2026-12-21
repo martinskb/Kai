@@ -3,7 +3,7 @@ import { usernameClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
 import { StrictMode, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Carregando, Erro, NaoEncontrado } from './comum'
 import './estilo.css'
 import { EditarQuestao } from './telas/EditarQuestao'
@@ -15,6 +15,7 @@ import { Responder } from './telas/Responder'
 const auth = createAuthClient({ plugins: [usernameClient()] })
 
 function App() {
+  const { pathname } = useLocation()
   const { data: sessao, isPending, error, refetch } = auth.useSession()
   const carregou = useRef(false)
   const [erroAoSair, setErroAoSair] = useState('')
@@ -45,7 +46,8 @@ function App() {
   }
 
   return (
-    <Routes>
+    // remonta a tela ao trocar de endereço ou de conta, para não sobrar dado do anterior
+    <Routes key={`${sessao.user.id} ${pathname}`}>
       <Route path="/entrar" element={<Navigate to="/" replace />} />
       <Route path="/" element={<Materias usuario={sessao.user.username ?? ''} sair={sair} erroAoSair={erroAoSair} />} />
       <Route path="/materias/:id" element={<Materia />} />

@@ -11,9 +11,10 @@ export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) =>
     setErro('')
     setEnviando(true)
     // 0: o pedido nem chegou ao servidor
-    const status = await entrar(usuario, senha).catch(() => 0)
+    const status = await entrar(usuario.trim(), senha).catch(() => 0)
     setEnviando(false)
-    if (status === 401) setErro('Usuário ou senha incorretos.')
+    // 422: usuário em formato que o plugin recusa, o que para a pessoa é o mesmo erro
+    if (status === 401 || status === 422) setErro('Usuário ou senha incorretos.')
     else if (status !== null) setErro('Não foi possível entrar. Tente de novo.')
   }
 

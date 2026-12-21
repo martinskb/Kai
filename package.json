@@ -3,7 +3,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "trap 'kill 0' EXIT; tsx watch --env-file=.env src/server/dev.ts & vite",
+    "dev": "exec node scripts/dev.mjs",
     "conta": "tsx --env-file=.env scripts/conta.ts",
     "db:gerar": "drizzle-kit generate",
     "test": "vitest run --testTimeout=20000",
