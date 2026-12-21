@@ -13,7 +13,7 @@ const baseURL = process.env.BASE_URL || 'http://localhost:5173'
 
 async function abrir(segredo: string) {
   const db = await abrirBanco(process.env.PASTA_DADOS || '.dados')
-  return { db, app: criarApp(db, criarAuth(db, { segredo, baseURL })) }
+  return { db, app: criarApp(db, criarAuth(db, { segredo, baseURL }), process.env.GEMINI_API_KEY) }
 }
 
 let pronto: ReturnType<typeof abrir> | undefined

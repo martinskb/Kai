@@ -3,27 +3,46 @@ import { inferAdditionalFields, usernameClient } from 'better-auth/client/plugin
 import { createAuthClient } from 'better-auth/react'
 import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router'
-import { Carregando, Erro, NaoEncontrado } from './comum'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
+import { Erro, Esqueleto, NaoEncontrado } from './comum'
 import '@fontsource-variable/golos-text'
 import './estilo.css'
 import type { Auth } from '../server/auth'
 import { api } from './api'
+import { Convite, useConvite } from './instalar'
 import { Avatar, Logo } from './marca'
+import { decorrido, relogio, useSessao } from './sessao'
 import { EditarQuestao } from './telas/EditarQuestao'
 import { Entrar } from './telas/Entrar'
+import { Estante } from './telas/Estante'
+import { Foco } from './telas/Foco'
+import { Livro } from './telas/Livro'
 import { Materia } from './telas/Materia'
 import { Materias } from './telas/Materias'
 import { Perfil } from './telas/Perfil'
 import { Pessoas } from './telas/Pessoas'
 import { Responder } from './telas/Responder'
 import { TrocarSenha } from './telas/TrocarSenha'
+import { useVersaoNova } from './versao'
 
 const auth = createAuthClient({ plugins: [usernameClient(), inferAdditionalFields<Auth>()] })
+
+/** Leitura em andamento, visível nas outras telas. */
+function Relogio({ pessoa }: { pessoa: string }) {
+  const { sessao, agora } = useSessao(pessoa)
+  if (!sessao) return null
+  return (
+    <Link className="mini" to={`/estante/${sessao.livro}/ler`} aria-label={`Voltar à leitura de ${sessao.nome}`}>
+      {relogio(decorrido(sessao, agora))}
+    </Link>
+  )
+}
 
 function App() {
   const { pathname } = useLocation()
   const { data: sessao, isPending, error, refetch } = auth.useSession()
+  const convite = useConvite()
+  useVersaoNova(pathname)
   const carregou = useRef(false)
   const [erroAoSair, setErroAoSair] = useState('')
   const [foto, setFoto] = useState<string | null>(null)
@@ -37,12 +56,12 @@ function App() {
 
   // sem sessão a biblioteca volta a "pendente" a cada nova consulta; só a primeira troca a tela
   if (!isPending) carregou.current = true
-  if (!carregou.current) return <main className="pagina"><Carregando /></main>
+  if (!carregou.current) return <><header className="topo"><Logo /></header><main className="pagina"><Esqueleto /></main></>
   if (!sessao && error) return <main className="pagina"><Erro mensagem="Não foi possível falar com o servidor." tentar={() => void refetch()} /></main>
 
   if (!sessao) {
     return (
-      <main className="entrada">
+      <main>
         <Routes>
           <Route path="/entrar" element={<Entrar entrar={async (usuario, senha) => {
             const { error: erro } = await auth.signIn.username({ username: usuario, password: senha })
@@ -71,17 +90,28 @@ function App() {
       </main>
     )
   }
+  if (convite.mostrar && pathname === '/') return <Convite {...convite} />
+  const lendo = pathname.endsWith('/ler')
   return (
     <>
-      <header className="topo">
+      <header className="topo" hidden={lendo}>
         <Link to="/" aria-label="Kai, ir para as matérias"><Logo /></Link>
+        <nav className="menu" aria-label="Principal">
+          <NavLink to="/" end>Hoje</NavLink>
+          <NavLink to="/estante">Estante</NavLink>
+        </nav>
+        {/* a chave relê o relógio a cada troca de tela */}
+        {!lendo && <Relogio key={`${pessoa} ${pathname}`} pessoa={pessoa!} />}
         <Link to="/perfil" aria-label="Seu perfil"><Avatar foto={foto} usuario={usuario} /></Link>
       </header>
-      <main className={pathname === '/' ? 'inicio' : 'pagina'}>
+      <main className={pathname === '/' || pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
         {/* remonta a tela ao trocar de endereço ou de conta, para não sobrar dado do anterior */}
         <Routes key={`${pessoa} ${pathname}`}>
           <Route path="/entrar" element={<Navigate to="/" replace />} />
           <Route path="/" element={<Materias />} />
+          <Route path="/estante" element={<Estante />} />
+          <Route path="/estante/:id" element={<Livro />} />
+          <Route path="/estante/:id/ler" element={<Foco pessoa={pessoa!} />} />
           <Route path="/perfil" element={<Perfil usuario={usuario} admin={sessao.user.admin === true} foto={foto} trocarFoto={setFoto} sair={sair} erroAoSair={erroAoSair} />} />
           <Route path="/senha" element={<TrocarSenha usuario={usuario} />} />
           {sessao.user.admin && <Route path="/pessoas" element={<Pessoas />} />}

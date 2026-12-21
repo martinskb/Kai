@@ -23,7 +23,7 @@ export default {
           hash: (senha) => env.SENHAS.getByName('unico').hash(senha),
           verify: (dados) => env.SENHAS.getByName('unico').verify(dados),
         },
-      }))
+      }), env.GEMINI_API_KEY)
     }
     return app.fetch(pedido)
   },

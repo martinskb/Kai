@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { NovaQuestao, Questao } from '../../server/regras/questoes'
 import { api } from '../api'
-import { Carregando, Erro, NaoEncontrado, useDados } from '../comum'
+import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E']
 
@@ -11,7 +11,7 @@ export function EditarQuestao() {
   const { dados, erro, recarregar } = useDados(() => api<Questao[]>(`/api/materias/${id}/questoes`))
 
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
-  if (!dados) return <Carregando />
+  if (!dados) return <Esqueleto />
   const questao = dados.find((q) => q.id === questaoId)
   if (questaoId && !questao) return <NaoEncontrado texto="Questão não encontrada." />
   return <Formulario materiaId={id!} questao={questao} />

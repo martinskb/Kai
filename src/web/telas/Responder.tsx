@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import type { Questao } from '../../server/regras/questoes'
 import type { registrarTentativa } from '../../server/regras/tentativas'
 import { api } from '../api'
-import { Carregando, Erro, useDados } from '../comum'
+import { Erro, Esqueleto, useDados } from '../comum'
 import { Totais, type Placar } from './Materia'
 
 type Correcao = NonNullable<Awaited<ReturnType<typeof registrarTentativa>>>
@@ -28,7 +28,7 @@ export function Responder({ rapido = false }) {
   const { dados, erro, recarregar } = useDados(() => api<Questao[]>(`/api/materias/${id}/questoes`).then((q) => rapido ? sortear(q) : q))
 
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
-  if (!dados) return <Carregando />
+  if (!dados) return <Esqueleto />
   if (dados.length === 0) {
     return (
       <>

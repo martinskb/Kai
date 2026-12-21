@@ -2,23 +2,12 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router'
 import type { resumoDaPessoa } from '../../server/regras/perfil'
 import { api } from '../api'
-import { Carregando, Erro, useDados } from '../comum'
+import { Erro, Esqueleto, useDados } from '../comum'
+import { reduzir } from '../imagem'
+import { ComoInstalar, useInstalar } from '../instalar'
+import { Capa, progresso, tempo, type Livro } from '../livro'
 import { Avatar, Quadrado } from '../marca'
 import type { ListaDeMaterias } from './Materias'
-
-/** Recorta o centro e reduz: a foto ocupa poucos KB e perde dados embutidos, como o local em que foi tirada. */
-async function reduzir(arquivo: File): Promise<string> {
-  const imagem = await createImageBitmap(arquivo)
-  const lado = Math.min(imagem.width, imagem.height)
-  const tela = document.createElement('canvas')
-  tela.width = tela.height = 256
-  const pincel = tela.getContext('2d')!
-  pincel.fillStyle = '#fff' // o JPEG não tem transparência
-  pincel.fillRect(0, 0, 256, 256)
-  pincel.drawImage(imagem, (imagem.width - lado) / 2, (imagem.height - lado) / 2, lado, lado, 0, 0, 256, 256)
-  imagem.close()
-  return tela.toDataURL('image/jpeg', 0.85)
-}
 
 export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
   usuario: string; admin: boolean; foto: string | null; trocarFoto: (foto: string | null) => void; sair: () => void; erroAoSair: string
@@ -26,9 +15,12 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
   const { dados, erro, recarregar } = useDados(() => Promise.all([
     api<Awaited<ReturnType<typeof resumoDaPessoa>>>('/api/perfil'),
     api<ListaDeMaterias>('/api/materias'),
-  ]))
+    api<Livro[]>('/api/livros'),
+  ]), 'perfil')
   const [erroDaFoto, setErroDaFoto] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const { modo, instalar } = useInstalar()
+  const [ajuda, setAjuda] = useState(false)
   const seletor = useRef<HTMLInputElement>(null)
 
   async function gravar(pedido: () => Promise<{ imagem: string | null }>) {
@@ -47,7 +39,7 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
     evento.target.value = '' // permite escolher o mesmo arquivo de novo
     if (!arquivo) return
     void gravar(async () => {
-      const imagem = await reduzir(arquivo).catch(() => { throw new Error('Não foi possível abrir essa imagem. Tente uma foto JPG ou PNG.') })
+      const imagem = await reduzir(arquivo, 256, 256)
       return api('/api/perfil/foto', { metodo: 'PUT', corpo: { imagem } })
     })
   }
@@ -67,14 +59,16 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
         </div>
       </section>
 
-      {erro ? <Erro mensagem={erro} tentar={recarregar} /> : !dados ? <Carregando /> : <Progresso resumo={dados[0]} materias={dados[1]} />}
+      {erro ? <Erro mensagem={erro} tentar={recarregar} /> : !dados ? <Esqueleto /> : <><Progresso resumo={dados[0]} materias={dados[1]} /><Leituras livros={dados[2]} /></>}
 
       {erroAoSair && <p role="alert" className="erro">{erroAoSair}</p>}
       <p className="acoes">
         {admin && <Link className="botao" to="/pessoas">Pessoas</Link>}
         <Link className="botao" to="/senha">Trocar senha</Link>
+        {modo !== 'nada' && <button type="button" onClick={() => modo === 'botao' ? void instalar() : setAjuda(true)}>Instalar o app</button>}
         <button type="button" onClick={sair}>Sair da conta</button>
       </p>
+      {ajuda && <ComoInstalar modo={modo} />}
     </>
   )
 }
@@ -106,4 +100,23 @@ function Progresso({ resumo, materias }: { resumo: Awaited<ReturnType<typeof res
       ))}
     </>
   )
+}
+
+function Leituras({ livros }: { livros: Livro[] }) {
+  const minutos = livros.reduce((n, l) => n + l.minutos, 0)
+  const grupos = [['Lendo', livros.filter((l) => l.situacao === 'lendo')], ['Livros terminados', livros.filter((l) => l.situacao === 'terminado')]] as const
+  return grupos.map(([titulo, lista], i) => lista.length > 0 && (
+    <section key={titulo}>
+      <h2>{titulo}</h2>
+      {minutos > 0 && (i === 0 || grupos[0][1].length === 0) && <p>{tempo(minutos)} de leitura no total</p>}
+      <ul className="lista">
+        {lista.map((l) => (
+          <li key={l.id}>
+            <Capa livro={l} />
+            <span><Link to={`/estante/${l.id}`}>{l.nome}</Link><br /><small>{l.situacao === 'lendo' ? progresso(l) : l.minutos > 0 ? tempo(l.minutos) : ''}</small></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))
 }

@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router'
 import type { Questao } from '../../server/regras/questoes'
 import type { resumo } from '../../server/regras/tentativas'
 import { api } from '../api'
-import { Carregando, Erro, useDados } from '../comum'
+import { Erro, Esqueleto, useDados } from '../comum'
 import type { ListaDeMaterias } from './Materias'
 
 export type Placar = NonNullable<Awaited<ReturnType<typeof resumo>>>
@@ -23,10 +23,10 @@ export function Materia() {
     api<Placar>(`/api/materias/${id}/resumo`),
     api<Questao[]>(`/api/materias/${id}/questoes`),
     api<ListaDeMaterias>('/api/materias'),
-  ]))
+  ]), `materia ${id}`)
 
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
-  if (!dados) return <Carregando />
+  if (!dados) return <Esqueleto />
   const [placar, questoes, materias] = dados
 
   return (
