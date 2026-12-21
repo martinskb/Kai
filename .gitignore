@@ -5,3 +5,5 @@ dist
 .dados*
 .superpowers/
 *.kate-swp
+.wrangler/
+.dev.vars*

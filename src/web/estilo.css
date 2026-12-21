@@ -73,7 +73,7 @@ button:disabled { opacity: .5; }
 .entrada { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem; background: var(--vermelho); }
 .entrada form { width: min(100%, 25rem); margin: 0; padding: 2rem 1.75rem; background: var(--fundo); }
 .entrada .logo { height: 4.5rem; align-self: flex-start; margin-bottom: 1.5rem; }
-.entrada .principal { margin-top: 1rem; }
+.entrada form > .principal { margin-top: 1rem; }
 
 /* início */
 .hoje { display: grid; }

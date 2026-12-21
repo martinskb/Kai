@@ -5,6 +5,9 @@ import { DrizzleQueryError } from 'drizzle-orm'
 import { criarAuth } from '../src/server/auth'
 import { criarConta, trocarSenha, validarSenha } from '../src/server/contas'
 import { abrirBanco } from '../src/server/db/local'
+import { abrirNuvem } from '../src/server/db/nuvem'
+import type { Db } from '../src/server/db/schema'
+import { tornarAdmin } from '../src/server/regras/pessoas'
 
 function sair(mensagem: string, codigo = 1): never {
   console.error(mensagem)
@@ -55,22 +58,28 @@ async function pedirSenha(): Promise<string> {
   return senha
 }
 
-const [acao, usuario, ...resto] = process.argv.slice(2)
-if ((acao !== 'criar' && acao !== 'senha') || !usuario || resto.length) {
-  sair('Uso: npm run conta -- criar <usuario>  ou  npm run conta -- senha <usuario>')
+const argumentos = process.argv.slice(2)
+const nuvem = argumentos[0] === 'nuvem' // o banco publicado, em vez do deste computador
+const [acao, usuario, ...resto] = nuvem ? argumentos.slice(1) : argumentos
+if (!['criar', 'senha', 'admin'].includes(acao) || !usuario || resto.length) {
+  sair('Uso: npm run conta -- criar|senha|admin <usuario>\nNo banco publicado: npm run conta -- nuvem criar|senha|admin <usuario>')
 }
 const segredo = process.env.BETTER_AUTH_SECRET
 if (!segredo) sair('Falta BETTER_AUTH_SECRET no arquivo .env.')
+const url = process.env.DATABASE_URL
+if (nuvem && !url) sair('Falta DATABASE_URL no arquivo .env.')
 
-await ocuparPortaDoApp()
-if (!process.stdin.isTTY) sair('Rode este comando em um terminal interativo: a senha é digitada nele.')
-const senha = await pedirSenha()
+if (!nuvem) await ocuparPortaDoApp()
+if (acao !== 'admin' && !process.stdin.isTTY) sair('Rode este comando em um terminal interativo: a senha é digitada nele.')
+const senha = acao === 'admin' ? '' : await pedirSenha()
 
-const db = await abrirBanco(process.env.PASTA_DADOS || '.dados')
+const local = nuvem ? undefined : await abrirBanco(process.env.PASTA_DADOS || '.dados')
+const db: Db = local ?? abrirNuvem(url!)
 try {
   const auth = criarAuth(db, { segredo, baseURL: 'http://localhost:8787' })
-  await (acao === 'criar' ? criarConta : trocarSenha)(auth, usuario, senha)
-  console.log(acao === 'criar' ? 'Conta criada.' : 'Senha trocada.')
+  if (acao === 'admin') await tornarAdmin(db, usuario)
+  else await (acao === 'criar' ? criarConta : trocarSenha)(auth, usuario, senha)
+  console.log({ criar: 'Conta criada.', senha: 'Senha trocada.', admin: 'Esta conta agora administra o Kai.' }[acao])
 } catch (erro) {
   // a mensagem do Drizzle traz os parâmetros da consulta, inclusive o hash da senha
   console.error(erro instanceof DrizzleQueryError
@@ -78,5 +87,5 @@ try {
     : (erro as Error).message)
   process.exitCode = 1
 } finally {
-  await (db as unknown as { $client: { close(): Promise<void> } }).$client.close()
+  await (local as unknown as { $client: { close(): Promise<void> } } | undefined)?.$client.close()
 }

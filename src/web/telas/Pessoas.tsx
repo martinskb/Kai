@@ -109,7 +109,7 @@ function Linha({ pessoa: p, enviando, fazer }: {
           {confirmando ? (
             <>
               <span>A senha atual deixa de valer.</span>
-              <button type="button" autoFocus disabled={enviando} onClick={novaSenha}>Gerar mesmo assim</button>
+              <button key="gerar" type="button" autoFocus disabled={enviando} onClick={novaSenha}>Gerar mesmo assim</button>
               <button type="button" onClick={() => setConfirmando(false)}>Cancelar</button>
             </>
           ) : (
