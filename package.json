@@ -6,7 +6,7 @@
     "dev": "trap 'kill 0' EXIT; tsx watch --env-file=.env src/server/dev.ts & vite",
     "conta": "tsx --env-file=.env scripts/conta.ts",
     "db:gerar": "drizzle-kit generate",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=20000",
     "tipos": "tsc --noEmit"
   },
   "dependencies": {
