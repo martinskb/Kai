@@ -1,0 +1,35 @@
+{
+  "name": "estudos",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "trap 'kill 0' EXIT; tsx watch --env-file=.env src/server/dev.ts & vite",
+    "conta": "tsx --env-file=.env scripts/conta.ts",
+    "db:gerar": "drizzle-kit generate",
+    "test": "vitest run",
+    "tipos": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@hono/node-server": "^2.1.13",
+    "@hono/zod-validator": "^0.9.2",
+    "better-auth": "1.7.31",
+    "drizzle-orm": "^0.45.4",
+    "hono": "~5.0",
+    "react": "~19.3",
+    "react-dom": "~19.3",
+    "react-router": "~8.5",
+    "zod": "~4.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.16",
+    "typescript": "~7.1",
+    "vite": "~8.4",
+    "vitest": "~5.1"
+  }
+}
