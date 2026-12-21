@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { Link } from 'react-router'
 import type { resumoDaPessoa } from '../../server/regras/perfil'
 import { api } from '../api'
 import { Carregando, Erro, useDados } from '../comum'
@@ -19,8 +20,8 @@ async function reduzir(arquivo: File): Promise<string> {
   return tela.toDataURL('image/jpeg', 0.85)
 }
 
-export function Perfil({ usuario, foto, trocarFoto, sair, erroAoSair }: {
-  usuario: string; foto: string | null; trocarFoto: (foto: string | null) => void; sair: () => void; erroAoSair: string
+export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
+  usuario: string; admin: boolean; foto: string | null; trocarFoto: (foto: string | null) => void; sair: () => void; erroAoSair: string
 }) {
   const { dados, erro, recarregar } = useDados(() => Promise.all([
     api<Awaited<ReturnType<typeof resumoDaPessoa>>>('/api/perfil'),
@@ -69,7 +70,11 @@ export function Perfil({ usuario, foto, trocarFoto, sair, erroAoSair }: {
       {erro ? <Erro mensagem={erro} tentar={recarregar} /> : !dados ? <Carregando /> : <Progresso resumo={dados[0]} materias={dados[1]} />}
 
       {erroAoSair && <p role="alert" className="erro">{erroAoSair}</p>}
-      <p><button type="button" onClick={sair}>Sair da conta</button></p>
+      <p className="acoes">
+        {admin && <Link className="botao" to="/pessoas">Pessoas</Link>}
+        <Link className="botao" to="/senha">Trocar senha</Link>
+        <button type="button" onClick={sair}>Sair da conta</button>
+      </p>
     </>
   )
 }

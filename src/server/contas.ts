@@ -1,8 +1,9 @@
 import type { Auth } from './auth'
+import { RegraInvalida } from './regras/questoes'
 
 // Passa por fora do cadastro (que é fechado), então a validação é feita aqui.
 export function validarSenha(senha: string) {
-  if (senha.length < 8 || senha.length > 128) throw new Error('A senha precisa ter de 8 a 128 caracteres.')
+  if (senha.length < 8 || senha.length > 128) throw new RegraInvalida('A senha precisa ter de 8 a 128 caracteres.')
 }
 
 const buscar = (ctx: Awaited<Auth['$context']>, username: string) =>
@@ -11,14 +12,14 @@ const buscar = (ctx: Awaited<Auth['$context']>, username: string) =>
 const credencial = (userId: string, password: string) =>
   ({ userId, accountId: userId, providerId: 'credential', password })
 
-export async function criarConta(auth: Auth, usuario: string, senha: string): Promise<string> {
+export async function criarConta(auth: Auth, usuario: string, senha: string, provisoria = false): Promise<string> {
   const nome = usuario.toLowerCase()
   if (!/^[a-z0-9_.]{3,30}$/.test(nome)) {
-    throw new Error('Usuário inválido: use de 3 a 30 letras sem acento, números, ponto ou _.')
+    throw new RegraInvalida('Usuário inválido: use de 3 a 30 letras sem acento, números, ponto ou _.')
   }
   validarSenha(senha)
   const ctx = await auth.$context
-  if (await buscar(ctx, nome)) throw new Error(`O usuário "${nome}" já existe. Para definir a senha dele: npm run conta -- senha ${nome}`)
+  if (await buscar(ctx, nome)) throw new RegraInvalida(`O usuário "${nome}" já existe.`)
   const hash = await ctx.password.hash(senha)
   const { id } = await ctx.internalAdapter.createUser({
     name: usuario,
@@ -26,6 +27,7 @@ export async function criarConta(auth: Auth, usuario: string, senha: string): Pr
     username: nome,
     displayUsername: usuario,
     emailVerified: false,
+    trocarSenha: provisoria,
   }, { method: 'admin' })
   await ctx.internalAdapter.linkAccount(credencial(id, hash))
   return id

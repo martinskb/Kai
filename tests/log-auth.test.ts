@@ -53,7 +53,10 @@ afterEach(() => { vi.restoreAllMocks() })
 // os testes rodam em ordem: o banco fica somente leitura e depois é fechado
 test('troca de senha sem poder gravar: 500 genérico e log sem o hash', async () => {
   await db.execute(sql`set default_transaction_read_only = on`)
-  const r = await post('/api/auth/change-password', { currentPassword: senha, newPassword: 'outra-senha-de-teste' }, { cookie })
+  const r = await app.request('/api/senha', {
+    method: 'PUT', headers: { 'content-type': 'application/json', cookie },
+    body: JSON.stringify({ atual: senha, nova: 'outra-senha-de-teste' }),
+  })
   expect([r.status, await r.json()]).toEqual([500, generico])
   esperarLogLimpo(/read-only/)
 })

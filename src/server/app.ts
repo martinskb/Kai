@@ -1,10 +1,14 @@
+import { eq } from 'drizzle-orm'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z, ZodError } from 'zod'
 import type { Auth } from './auth'
-import type { Db } from './db/schema'
+import { validarSenha } from './contas'
+import { user, type Db } from './db/schema'
+import { podeTentar, zerarTentativas } from './limite'
 import { textoDoErro } from './log'
 import { criarMateria, listarMaterias } from './regras/materias'
+import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
 import { atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
@@ -12,7 +16,16 @@ import { registrarTentativa, resumo } from './regras/tentativas'
 const nomeDeMateria = z.object({ nome: z.string('Informe o nome da matéria.') }, 'Informe o nome da matéria.')
 const falha = { erro: 'Algo deu errado. Tente de novo.' }
 const semResposta = 'Informe a resposta, ou null para deixar em branco.'
-const respostaDada = z.object({ resposta: z.string(semResposta).nullable() }, semResposta)
+const respostaDada = z.object({
+  resposta: z.string(semResposta).nullable(),
+  id: z.guid('Identificador de resposta inválido.').optional(),
+}, semResposta)
+const semSenhas = 'Informe a senha atual e a nova.'
+const senhas = z.object({ atual: z.string(semSenhas).max(128, semSenhas), nova: z.string(semSenhas) }, semSenhas)
+const novaPessoa = z.object({ usuario: z.string('Informe o usuário.') }, 'Informe o usuário.')
+const bloqueio = z.object({ bloqueado: z.boolean('Informe se é para bloquear.') }, 'Informe se é para bloquear.')
+const muitas = { erro: 'Muitas tentativas. Espere 5 minutos e tente de novo.' }
+const UMA_HORA = 60 * 60 * 1000
 
 // exigir JSON impede que outro site grave em nome da pessoa com um formulário comum
 async function corpo(c: Context): Promise<unknown> {
@@ -23,7 +36,7 @@ async function corpo(c: Context): Promise<unknown> {
 }
 
 export function criarApp(db: Db, auth: Auth) {
-  const app = new Hono<{ Variables: { userId: string } }>()
+  const app = new Hono<{ Variables: { userId: string; admin: boolean } }>()
 
   app.notFound((c) => c.json({ erro: 'Não encontrado.' }, 404))
   app.onError((erro, c) => {
@@ -34,17 +47,82 @@ export function criarApp(db: Db, auth: Auth) {
   })
 
   app.use('/api/*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ erro: 'Envio grande demais.' }, 413) }))
-  app.on(['GET', 'POST'], '/api/auth/*', async (c) => {
-    const resposta = await auth.handler(c.req.raw)
-    // a biblioteca responde 500 sem corpo
-    return resposta.status >= 500 ? c.json(falha, 500) : resposta
+
+  async function login(c: Context, pedido = c.req.raw) {
+    const resposta = await auth.handler(pedido)
+    if (resposta.status < 500) return resposta
+    // a biblioteca responde 500 sem corpo e nem sempre registra
+    console.error(`Erro ${resposta.status} do login em ${c.req.path}`)
+    return c.json(falha, 500)
+  }
+  // só estas rotas da biblioteca ficam abertas: as outras revelam quem tem conta ou aceitam o e-mail interno
+  app.get('/api/auth/get-session', (c) => login(c))
+  app.post('/api/auth/sign-out', (c) => login(c))
+  app.post('/api/auth/sign-in/username', async (c) => {
+    const pedido = c.req.raw.clone()
+    const { username } = z.object({ username: z.string() }).catch({ username: '' }).parse(await corpo(c))
+    const chave = `usuario:${username.toLowerCase().slice(0, 40)}`
+    // a Cloudflare sobrescreve este cabeçalho; fora dela todos contam juntos
+    const conexao = `conexao:${c.req.header('cf-connecting-ip') ?? 'local'}`
+    if (!(await podeTentar(db, conexao, 30)) || !(await podeTentar(db, chave, 10))) return c.json(muitas, 429)
+    const resposta = await login(c, pedido)
+    if (resposta.ok) await zerarTentativas(db, chave)
+    return resposta
   })
+  app.all('/api/auth/*', (c) => c.notFound())
 
   app.use('/api/*', async (c, next) => {
     const sessao = await auth.api.getSession({ headers: c.req.raw.headers })
-    if (!sessao) return c.json({ erro: 'Entre com seu usuário e senha.' }, 401)
-    c.set('userId', sessao.user.id)
+    if (!sessao || sessao.user.bloqueado) return c.json({ erro: 'Entre com seu usuário e senha.' }, 401)
+    const { id, admin, ultimoAcesso } = sessao.user
+    c.set('userId', id)
+    c.set('admin', admin === true)
+    if (sessao.user.trocarSenha && c.req.path !== '/api/senha') return c.json({ erro: 'Troque a senha inicial para continuar.' }, 403)
+    if (!ultimoAcesso || Date.now() - ultimoAcesso.getTime() > UMA_HORA) {
+      await db.update(user).set({ ultimoAcesso: new Date() }).where(eq(user.id, id))
+    }
     await next()
+  })
+
+  app.put('/api/senha', async (c) => {
+    const { atual, nova } = senhas.parse(await corpo(c))
+    validarSenha(nova)
+    if (nova === atual) throw new RegraInvalida('A senha nova precisa ser diferente da atual.')
+    if (!(await podeTentar(db, `troca:${c.get('userId')}`, 10))) return c.json(muitas, 429)
+    const resposta = await auth.api.changePassword({
+      body: { currentPassword: atual, newPassword: nova, revokeOtherSessions: true },
+      headers: c.req.raw.headers,
+      asResponse: true,
+    })
+    if (resposta.status >= 500) {
+      console.error(`Erro ${resposta.status} na troca de senha`)
+      return c.json(falha, 500)
+    }
+    if (!resposta.ok) return c.json({ erro: 'A senha atual está incorreta.' }, 400)
+    await db.update(user).set({ trocarSenha: false }).where(eq(user.id, c.get('userId')))
+    for (const cookie of resposta.headers.getSetCookie()) c.header('set-cookie', cookie, { append: true })
+    return c.json({ trocada: true })
+  })
+
+  for (const rota of ['/api/pessoas', '/api/pessoas/*']) {
+    app.use(rota, async (c, next) => {
+      if (!c.get('admin')) return c.notFound()
+      await next()
+    })
+  }
+  app.get('/api/pessoas', async (c) => c.json(await listarPessoas(db)))
+  app.post('/api/pessoas', async (c) => {
+    const { usuario } = novaPessoa.parse(await corpo(c))
+    return c.json(await criarPessoa(auth, usuario.trim()), 201)
+  })
+  app.put('/api/pessoas/:id/senha', async (c) => {
+    const nova = await gerarSenha(db, auth, c.req.param('id'))
+    return nova ? c.json(nova) : c.notFound()
+  })
+  app.put('/api/pessoas/:id/bloqueio', async (c) => {
+    const { bloqueado } = bloqueio.parse(await corpo(c))
+    const feito = await bloquear(db, c.req.param('id'), bloqueado)
+    return feito ? c.json(feito) : c.notFound()
   })
   for (const rota of ['/api/materias/:id/*', '/api/questoes/:id/*']) {
     app.use(rota, async (c, next) => {
@@ -95,8 +173,8 @@ export function criarApp(db: Db, auth: Auth) {
   })
 
   app.post('/api/questoes/:id/tentativas', async (c) => {
-    const { resposta } = respostaDada.parse(await corpo(c))
-    const correcao = await registrarTentativa(db, c.get('userId'), c.req.param('id'), resposta)
+    const { resposta, id } = respostaDada.parse(await corpo(c))
+    const correcao = await registrarTentativa(db, c.get('userId'), c.req.param('id'), resposta, id)
     return correcao ? c.json(correcao, 201) : c.notFound()
   })
 

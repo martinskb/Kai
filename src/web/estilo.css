@@ -112,8 +112,8 @@ button:disabled { opacity: .5; }
 .quadrado path { fill: var(--vazio); }
 .quadrado .aceso { fill: var(--vermelho); }
 .nova-materia { max-width: 30rem; }
-.nova-materia .acoes { flex-wrap: nowrap; }
-.nova-materia input { flex: 1; min-width: 0; }
+.nova-materia .acoes, .linha { flex-wrap: nowrap; }
+.nova-materia input, .linha input { flex: 1; min-width: 0; }
 
 /* no celular o treino rápido vem primeiro; no computador, as questões completas */
 .no-computador { display: none; }
@@ -148,6 +148,13 @@ button:disabled { opacity: .5; }
 .resumida { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pessoa { display: flex; align-items: center; gap: 1.5rem; }
 .pessoa .avatar { flex: none; width: clamp(7rem, 28vw, 10rem); height: clamp(7rem, 28vw, 10rem); font-size: 5rem; }
+
+.pessoas li { flex-wrap: wrap; justify-content: space-between; }
+.pessoas p { margin: .25rem 0 0; }
+.pessoas .nome { font-size: 1.35rem; font-weight: 400; }
+.acesso { background: var(--texto); color: var(--fundo); padding: 1.25rem; }
+.acesso h2 { margin: 0; text-transform: none; }
+.acesso .senha { font-size: 1.5rem; font-weight: 600; margin: .5rem 0; user-select: all; }
 
 /* questões */
 fieldset { border: 0; margin: .5rem 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: .75rem; }

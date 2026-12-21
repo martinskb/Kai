@@ -15,6 +15,13 @@
       "when": 1797894290014,
       "tag": "0001_foto",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797895028144,
+      "tag": "0002_administrador",
+      "breakpoints": true
     }
   ]
 }

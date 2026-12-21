@@ -14,6 +14,10 @@ export const user = pgTable("user", {
     .notNull(),
   username: text("username").unique(),
   displayUsername: text("display_username"),
+  admin: boolean("admin").default(false).notNull(),
+  bloqueado: boolean("bloqueado").default(false).notNull(),
+  trocarSenha: boolean("trocar_senha").default(false).notNull(),
+  ultimoAcesso: timestamp("ultimo_acesso"),
 });
 
 export const session = pgTable(

@@ -83,7 +83,7 @@ test('trocar a senha recusa usuário inexistente e senha curta', async () => {
 })
 
 test.each([
-  ['kaio', 'senha-de-teste-1', 'npm run conta -- senha kaio'],
+  ['kaio', 'senha-de-teste-1', 'já existe'],
   ['ab', 'senha-de-teste-1', 'Usuário inválido'],
   ['com espaço', 'senha-de-teste-1', 'Usuário inválido'],
   ['maria', '1234567', '8 a 128'],

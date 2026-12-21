@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
 import { user } from './auth-schema'
 
@@ -27,6 +27,12 @@ export const questao = pgTable('questao', {
   fonte: text(),
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.materiaId)])
+
+export const limite = pgTable('limite', {
+  chave: text().primaryKey(),
+  tentativas: integer().notNull(),
+  inicio: quando('inicio'),
+})
 
 // separada de "user" para a imagem não viajar em toda leitura da sessão
 export const foto = pgTable('foto', {

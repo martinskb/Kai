@@ -16,6 +16,8 @@ export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) =>
     setEnviando(false)
     // 422: usuário em formato que o plugin recusa, o que para a pessoa é o mesmo erro
     if (status === 401 || status === 422) setErro('Usuário ou senha incorretos.')
+    else if (status === 403) setErro('Esta conta está bloqueada. Fale com quem administra o Kai.')
+    else if (status === 429) setErro('Muitas tentativas. Espere 5 minutos e tente de novo.')
     else if (status !== null) setErro('Não foi possível entrar. Tente de novo.')
   }
 

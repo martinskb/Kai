@@ -49,11 +49,13 @@ export function Responder({ rapido = false }) {
 function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaId: string; rapido: boolean }) {
   const [indice, setIndice] = useState(0)
   const [escolha, setEscolha] = useState<string | null>(null)
-  const [correcao, setCorrecao] = useState<Correcao & { resposta: string | null }>()
+  const [correcao, setCorrecao] = useState<Correcao>()
   const [placar, setPlacar] = useState<Placar>({ acertos: 0, erros: 0, emBranco: 0 })
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
   const ocupado = useRef(false)
+  // o mesmo id no reenvio impede gravar a resposta duas vezes
+  const idDaTentativa = useRef(crypto.randomUUID())
   const foco = useRef<HTMLHeadingElement>(null)
   const alerta = useRef<HTMLParagraphElement>(null)
   const questao = questoes[indice]
@@ -70,10 +72,10 @@ function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaI
     setEnviando(true)
     setErro('')
     try {
-      const r = await api<Correcao>(`/api/questoes/${questao.id}/tentativas`, { corpo: { resposta } })
+      const r = await api<Correcao>(`/api/questoes/${questao.id}/tentativas`, { corpo: { resposta, id: idDaTentativa.current } })
       const campo = r.acertou === null ? 'emBranco' : r.acertou ? 'acertos' : 'erros'
       setPlacar((p) => ({ ...p, [campo]: p[campo] + 1 }))
-      setCorrecao({ ...r, resposta })
+      setCorrecao(r)
     } catch (e) {
       setErro((e as Error).message)
     }
@@ -87,6 +89,7 @@ function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaI
   }
 
   function proxima() {
+    idDaTentativa.current = crypto.randomUUID()
     setIndice(indice + 1)
     setEscolha(null)
     setCorrecao(undefined)

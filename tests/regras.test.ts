@@ -55,7 +55,7 @@ test('questão respondida não perde alternativas e o placar fica intacto', asyn
   await registrarTentativa(db, kaio, q.id, 'C')
   const menor: NovaQuestao = { ...multi, alternativas: ['b', 'c'], gabarito: 'A' }
   await expect(atualizarQuestao(db, kaio, q.id, menor)).rejects.toThrow(
-    new RegraInvalida('Esta questão já foi respondida e não pode perder alternativas. Crie uma questão nova.'),
+    new RegraInvalida('Esta questão já foi respondida: só dá para acrescentar alternativas no fim. Para mudar as outras, crie uma questão nova.'),
   )
   expect(await atualizarQuestao(db, maria, q.id, menor)).toBeNull()
   expect(await listarQuestoes(db, kaio, m.id)).toEqual([q])
@@ -65,11 +65,12 @@ test('questão sem tentativas pode perder alternativas', async () => {
   const q = (await criarQuestao(db, kaio, m.id, multi))!
   expect(await atualizarQuestao(db, kaio, q.id, { ...multi, alternativas: ['a', 'b'] })).toMatchObject({ alternativas: ['a', 'b'] })
 })
-test('questão respondida aceita alternativa no fim, outros textos e outro gabarito', async () => {
+test('questão respondida aceita alternativa no fim e outro gabarito, mas não troca de ordem', async () => {
   const q = (await criarQuestao(db, kaio, m.id, multi))!
   await registrarTentativa(db, kaio, q.id, 'C')
-  const maior: NovaQuestao = { ...multi, alternativas: ['x', 'y', 'z', 'w'], gabarito: 'C' }
-  expect(await atualizarQuestao(db, kaio, q.id, maior)).toMatchObject({ alternativas: ['x', 'y', 'z', 'w'], gabarito: 'C' })
+  await expect(atualizarQuestao(db, kaio, q.id, { ...multi, alternativas: ['b', 'a', 'c'] })).rejects.toThrow(RegraInvalida)
+  const maior: NovaQuestao = { ...multi, enunciado: 'y', alternativas: ['a', 'b', 'c', 'w'], gabarito: 'C' }
+  expect(await atualizarQuestao(db, kaio, q.id, maior)).toMatchObject({ enunciado: 'y', alternativas: ['a', 'b', 'c', 'w'], gabarito: 'C' })
   expect(await resumo(db, kaio, m.id)).toEqual({ acertos: 1, erros: 0, emBranco: 0 })
 })
 test('resposta que não existe na questão é recusada e não é gravada', async () => {

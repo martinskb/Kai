@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { usernameClient } from 'better-auth/client/plugins'
+import { inferAdditionalFields, usernameClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
 import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -7,6 +7,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react
 import { Carregando, Erro, NaoEncontrado } from './comum'
 import '@fontsource-variable/golos-text'
 import './estilo.css'
+import type { Auth } from '../server/auth'
 import { api } from './api'
 import { Avatar, Logo } from './marca'
 import { EditarQuestao } from './telas/EditarQuestao'
@@ -14,9 +15,11 @@ import { Entrar } from './telas/Entrar'
 import { Materia } from './telas/Materia'
 import { Materias } from './telas/Materias'
 import { Perfil } from './telas/Perfil'
+import { Pessoas } from './telas/Pessoas'
 import { Responder } from './telas/Responder'
+import { TrocarSenha } from './telas/TrocarSenha'
 
-const auth = createAuthClient({ plugins: [usernameClient()] })
+const auth = createAuthClient({ plugins: [usernameClient(), inferAdditionalFields<Auth>()] })
 
 function App() {
   const { pathname } = useLocation()
@@ -60,6 +63,14 @@ function App() {
   }
 
   const usuario = sessao.user.username ?? ''
+  if (sessao.user.trocarSenha) {
+    return (
+      <main className="entrada">
+        <TrocarSenha primeira usuario={usuario} sair={sair} />
+        {erroAoSair && <p role="alert" className="erro">{erroAoSair}</p>}
+      </main>
+    )
+  }
   return (
     <>
       <header className="topo">
@@ -71,7 +82,9 @@ function App() {
         <Routes key={`${pessoa} ${pathname}`}>
           <Route path="/entrar" element={<Navigate to="/" replace />} />
           <Route path="/" element={<Materias />} />
-          <Route path="/perfil" element={<Perfil usuario={usuario} foto={foto} trocarFoto={setFoto} sair={sair} erroAoSair={erroAoSair} />} />
+          <Route path="/perfil" element={<Perfil usuario={usuario} admin={sessao.user.admin === true} foto={foto} trocarFoto={setFoto} sair={sair} erroAoSair={erroAoSair} />} />
+          <Route path="/senha" element={<TrocarSenha usuario={usuario} />} />
+          {sessao.user.admin && <Route path="/pessoas" element={<Pessoas />} />}
           <Route path="/materias/:id" element={<Materia />} />
           <Route path="/materias/:id/questoes/nova" element={<EditarQuestao />} />
           <Route path="/materias/:id/questoes/:questaoId" element={<EditarQuestao />} />

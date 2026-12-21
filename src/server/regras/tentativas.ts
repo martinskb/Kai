@@ -4,15 +4,22 @@ import { materiaExiste } from './materias'
 import { opcoes, questaoDaPessoa, RegraInvalida } from './questoes'
 
 export async function registrarTentativa(
-  db: Db, userId: string, questaoId: string, resposta: string | null,
-): Promise<{ acertou: boolean | null; gabarito: string; explicacao: string | null } | null> {
+  db: Db, userId: string, questaoId: string, resposta: string | null, id: string = crypto.randomUUID(),
+): Promise<{ resposta: string | null; acertou: boolean | null; gabarito: string; explicacao: string | null } | null> {
   const q = await questaoDaPessoa(db, userId, questaoId)
   if (!q) return null
   if (resposta !== null && !opcoes(q).includes(resposta)) {
     throw new RegraInvalida('Essa resposta não existe nesta questão.')
   }
-  await db.insert(tentativa).values({ userId, questaoId, resposta })
-  return { acertou: resposta === null ? null : resposta === q.gabarito, gabarito: q.gabarito, explicacao: q.explicacao }
+  const novas = await db.insert(tentativa).values({ id, userId, questaoId, resposta }).onConflictDoNothing().returning()
+  if (novas.length === 0) {
+    // reenvio depois de uma queda: vale a resposta que já estava gravada
+    const [gravada] = await db.select().from(tentativa)
+      .where(and(eq(tentativa.id, id), eq(tentativa.userId, userId), eq(tentativa.questaoId, questaoId)))
+    if (!gravada) return null
+    resposta = gravada.resposta
+  }
+  return { resposta, acertou: resposta === null ? null : resposta === q.gabarito, gabarito: q.gabarito, explicacao: q.explicacao }
 }
 
 const contar = (filtro: ReturnType<typeof sql>) => sql`count(*) filter (where ${filtro})`.mapWith(Number)

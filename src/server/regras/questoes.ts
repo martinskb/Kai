@@ -82,10 +82,10 @@ export async function atualizarQuestao(db: Db, userId: string, questaoId: string
   const atual = await questaoDaPessoa(db, userId, questaoId)
   if (!atual) return null
   if (atual.tipo !== valores.tipo) throw new RegraInvalida('O tipo da questão não pode mudar. Crie uma questão nova.')
-  // as respostas guardam a letra: remover uma alternativa trocaria o que a pessoa marcou
-  if ((valores.alternativas?.length ?? 0) < (atual.alternativas?.length ?? 0)) {
+  // as respostas guardam a letra: mexer nas alternativas trocaria o que a pessoa marcou; só vale acrescentar no fim
+  if (atual.alternativas?.some((texto, i) => valores.alternativas?.[i] !== texto)) {
     const [respondida] = await db.select({ id: tentativa.id }).from(tentativa).where(eq(tentativa.questaoId, questaoId)).limit(1)
-    if (respondida) throw new RegraInvalida('Esta questão já foi respondida e não pode perder alternativas. Crie uma questão nova.')
+    if (respondida) throw new RegraInvalida('Esta questão já foi respondida: só dá para acrescentar alternativas no fim. Para mudar as outras, crie uma questão nova.')
   }
   const [atualizada] = await db.update(questao).set(valores).where(eq(questao.id, questaoId)).returning()
   return atualizada
