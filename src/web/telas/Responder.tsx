@@ -1,0 +1,153 @@
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
+import { Link, useParams } from 'react-router'
+import type { Questao } from '../../server/regras/questoes'
+import type { registrarTentativa } from '../../server/regras/tentativas'
+import { api } from '../api'
+import { Carregando, Erro, useDados } from '../comum'
+import { Totais, type Placar } from './Materia'
+
+type Correcao = NonNullable<Awaited<ReturnType<typeof registrarTentativa>>>
+
+const opcoesDe = (q: Questao): [string, string][] =>
+  q.tipo === 'certo_errado'
+    ? [['C', 'Certo'], ['E', 'Errado']]
+    : (q.alternativas ?? []).map((texto, i) => ['ABCDE'[i], texto])
+
+export function Responder() {
+  const { id } = useParams()
+  const { dados, erro, recarregar } = useDados(() => api<Questao[]>(`/api/materias/${id}/questoes`))
+
+  if (erro) return <Erro mensagem={erro} tentar={recarregar} />
+  if (!dados) return <Carregando />
+  if (dados.length === 0) {
+    return (
+      <>
+        <h1>Nada para responder ainda</h1>
+        <p>Esta matéria não tem questões. Crie a primeira para começar a responder.</p>
+        <p className="acoes">
+          <Link className="botao principal" to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
+          <Link className="botao" to={`/materias/${id}`}>Voltar</Link>
+        </p>
+      </>
+    )
+  }
+  return <Rodada questoes={dados} materiaId={id!} />
+}
+
+function Rodada({ questoes, materiaId }: { questoes: Questao[]; materiaId: string }) {
+  const [indice, setIndice] = useState(0)
+  const [escolha, setEscolha] = useState<string | null>(null)
+  const [correcao, setCorrecao] = useState<Correcao & { resposta: string | null }>()
+  const [placar, setPlacar] = useState<Placar>({ acertos: 0, erros: 0, emBranco: 0 })
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const ocupado = useRef(false)
+  const foco = useRef<HTMLHeadingElement>(null)
+  const alerta = useRef<HTMLParagraphElement>(null)
+  const questao = questoes[indice]
+
+  // correção, próxima questão e placar recebem o foco; a primeira questão não
+  useEffect(() => foco.current?.focus(), [indice, correcao])
+  // os botões desativados perdem o foco; devolve ao erro para quem usa teclado
+  useEffect(() => alerta.current?.focus(), [erro])
+
+  async function gravar(resposta: string | null) {
+    // o ref trava o segundo clique antes de o estado atualizar
+    if (ocupado.current) return
+    ocupado.current = true
+    setEnviando(true)
+    setErro('')
+    try {
+      const r = await api<Correcao>(`/api/questoes/${questao.id}/tentativas`, { corpo: { resposta } })
+      const campo = r.acertou === null ? 'emBranco' : r.acertou ? 'acertos' : 'erros'
+      setPlacar((p) => ({ ...p, [campo]: p[campo] + 1 }))
+      setCorrecao({ ...r, resposta })
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+    ocupado.current = false
+    setEnviando(false)
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    if (escolha !== null) void gravar(escolha)
+  }
+
+  function proxima() {
+    setIndice(indice + 1)
+    setEscolha(null)
+    setCorrecao(undefined)
+    setErro('')
+  }
+
+  // o segundo clique de um clique duplo cairia no botão que apareceu no lugar do primeiro
+  function ignorarRepetido(evento: MouseEvent) {
+    if (evento.detail < 2) return
+    evento.preventDefault()
+    evento.stopPropagation()
+  }
+
+  if (!questao) {
+    return (
+      <>
+        <h1 ref={foco} tabIndex={-1}>Fim da rodada</h1>
+        <Totais {...placar} />
+        <Link className="botao principal" to={`/materias/${materiaId}`}>Voltar à matéria</Link>
+      </>
+    )
+  }
+
+  const opcoes = opcoesDe(questao)
+  const nomeDe = (letra: string) => questao.tipo === 'certo_errado' ? opcoes.find(([l]) => l === letra)![1] : letra
+
+  return (
+    <div onClickCapture={ignorarRepetido}>
+      <nav><Link to={`/materias/${materiaId}`}>← Sair da rodada</Link></nav>
+      <h1 ref={indice > 0 && !correcao ? foco : undefined} tabIndex={-1}>Questão {indice + 1} de {questoes.length}</h1>
+      <p className="enunciado" id="enunciado">{questao.enunciado}</p>
+      {questao.fonte && <p><small>Fonte: {questao.fonte}</small></p>}
+
+      <form onSubmit={enviar} key={questao.id}>
+        <fieldset aria-describedby="enunciado" disabled={enviando || !!correcao}>
+          <legend>Sua resposta</legend>
+          {opcoes.map(([letra, texto]) => (
+            <label key={letra} className={`opcao cartao${correcao?.gabarito === letra ? ' certa' : correcao?.resposta === letra ? ' errada' : ''}`}>
+              <input type="radio" name="resposta" required checked={escolha === letra} onChange={() => setEscolha(letra)} />
+              <span>
+                {questao.tipo === 'multipla' && <strong>{letra}) </strong>}
+                {texto}
+                {correcao?.resposta === letra && <em> (sua resposta)</em>}
+                {correcao?.gabarito === letra && <em> (gabarito)</em>}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {!correcao && (
+          <p className="acoes">
+            <button className="principal" disabled={enviando}>Responder</button>
+            <button type="button" disabled={enviando} onClick={() => void gravar(null)}>Deixar em branco</button>
+          </p>
+        )}
+      </form>
+      {erro && <p role="alert" className="erro" ref={alerta} tabIndex={-1}>{erro}</p>}
+
+      {/* sempre no HTML para o leitor de tela anunciar o que entrar aqui */}
+      <div role="status">
+        {correcao && (
+          <>
+            <h2 ref={foco} tabIndex={-1} className={correcao.acertou ? 'certa' : correcao.acertou === false ? 'errada' : ''}>
+              {correcao.acertou === null ? 'Deixada em branco' : correcao.acertou ? 'Você acertou' : 'Você errou'}. Gabarito: {nomeDe(correcao.gabarito)}.
+            </h2>
+            {correcao.explicacao && <p className="enunciado">{correcao.explicacao}</p>}
+          </>
+        )}
+      </div>
+      {correcao && (
+        <button type="button" className="principal" onClick={proxima}>
+          {indice + 1 === questoes.length ? 'Ver placar' : 'Próxima'}
+        </button>
+      )}
+    </div>
+  )
+}

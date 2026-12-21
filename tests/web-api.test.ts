@@ -1,0 +1,38 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { api } from '../src/web/api'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const responder = (resposta: Response) => {
+  const pedido = vi.fn(async () => resposta)
+  vi.stubGlobal('fetch', pedido)
+  return pedido
+}
+
+test('envia o corpo como JSON e devolve a resposta', async () => {
+  const pedido = responder(Response.json({ id: '1' }, { status: 201 }))
+  expect(await api('/api/materias', { corpo: { nome: 'Direito' } })).toEqual({ id: '1' })
+  expect(pedido).toHaveBeenCalledWith('/api/materias', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"nome":"Direito"}',
+  })
+})
+
+test('lança o texto de erro da API, ou um genérico quando não há JSON', async () => {
+  responder(Response.json({ erro: 'Informe o nome da matéria.' }, { status: 400 }))
+  await expect(api('/api/materias')).rejects.toThrow('Informe o nome da matéria.')
+  responder(new Response('', { status: 500 }))
+  await expect(api('/api/materias')).rejects.toThrow('Algo deu errado. Tente de novo.')
+})
+
+test('sem conexão, a mensagem sai em português', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+  await expect(api('/api/materias')).rejects.toThrow('Sem conexão com o servidor. Tente de novo.')
+})
+
+test('em 401 volta para a tela de entrada', async () => {
+  const assign = vi.fn()
+  vi.stubGlobal('location', { assign })
+  responder(Response.json({ erro: 'Entre com seu usuário e senha.' }, { status: 401 }))
+  await expect(api('/api/materias')).rejects.toThrow('Entre com seu usuário e senha.')
+  expect(assign).toHaveBeenCalledWith('/entrar')
+})

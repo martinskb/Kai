@@ -1,0 +1,33 @@
+import { useState, type FormEvent } from 'react'
+
+export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) => Promise<number | null> }) {
+  const [usuario, setUsuario] = useState('')
+  const [senha, setSenha] = useState('')
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    setErro('')
+    setEnviando(true)
+    // 0: o pedido nem chegou ao servidor
+    const status = await entrar(usuario, senha).catch(() => 0)
+    setEnviando(false)
+    if (status === 401) setErro('Usuário ou senha incorretos.')
+    else if (status !== null) setErro('Não foi possível entrar. Tente de novo.')
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <h1>Entrar</h1>
+      <label htmlFor="usuario">Usuário</label>
+      <input id="usuario" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false}
+        value={usuario} onChange={(e) => setUsuario(e.target.value)} />
+      <label htmlFor="senha">Senha</label>
+      <input id="senha" type="password" required autoComplete="current-password"
+        value={senha} onChange={(e) => setSenha(e.target.value)} />
+      {erro && <p role="alert" className="erro">{erro}</p>}
+      <button className="principal" disabled={enviando}>Entrar</button>
+    </form>
+  )
+}
