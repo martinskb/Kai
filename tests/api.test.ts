@@ -1,0 +1,140 @@
+import { afterAll, beforeAll, expect, test, vi } from 'vitest'
+import { criarApp } from '../src/server/app'
+import { criarAuth, type Auth } from '../src/server/auth'
+import { criarConta } from '../src/server/contas'
+import { abrirBanco } from '../src/server/db/local'
+
+const baseURL = 'http://localhost:5173'
+const uuid = '00000000-0000-4000-8000-000000000000'
+const ce = { tipo: 'certo_errado', enunciado: 'A água ferve a 100 °C ao nível do mar.', gabarito: 'C' }
+
+let auth: Auth
+let app: ReturnType<typeof criarApp>
+let kaio: string
+let maria: string
+let m: { id: string }
+let q: { id: string }
+
+const enviar = (metodo: string, rota: string, corpo: string, cookie: string, tipo = 'application/json') =>
+  app.request(rota, { method: metodo, headers: { cookie, 'content-type': tipo }, body: corpo })
+const post = (rota: string, corpo: unknown, cookie: string) => enviar('POST', rota, JSON.stringify(corpo), cookie)
+const get = (rota: string, cookie: string) => app.request(rota, { headers: { cookie } })
+
+async function entrar(usuario: string) {
+  await criarConta(auth, usuario, 'senha-de-teste-1')
+  const r = await app.request('/api/auth/sign-in/username', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: baseURL },
+    body: JSON.stringify({ username: usuario, password: 'senha-de-teste-1' }),
+  })
+  expect(r.status).toBe(200)
+  return r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
+}
+
+beforeAll(async () => {
+  const db = await abrirBanco()
+  auth = criarAuth(db, { segredo: 'segredo-ficticio-so-de-teste-0123456789-abcdefghij', baseURL })
+  app = criarApp(db, auth)
+  kaio = await entrar('kaio')
+  maria = await entrar('maria')
+  m = await (await post('/api/materias', { nome: 'Física' }, kaio)).json()
+  q = await (await post(`/api/materias/${m.id}/questoes`, ce, kaio)).json()
+})
+afterAll(() => { vi.restoreAllMocks() })
+
+test.each(['/api/materias', `/api/materias/${uuid}/resumo`])('sem login: 401 em %s', async (rota) => {
+  const r = await app.request(rota)
+  expect([r.status, await r.json()]).toEqual([401, { erro: expect.any(String) }])
+})
+
+test('fluxo completo', async () => {
+  const criada = await post('/api/materias', { nome: 'Química' }, kaio)
+  expect(criada.status).toBe(201)
+  const nova = await criada.json()
+  const questao = await post(`/api/materias/${nova.id}/questoes`, ce, kaio)
+  expect(questao.status).toBe(201)
+  const { id } = await questao.json()
+  const tentativa = await post(`/api/questoes/${id}/tentativas`, { resposta: 'C' }, kaio)
+  expect([tentativa.status, await tentativa.json()]).toEqual([201, { acertou: true, gabarito: 'C', explicacao: null }])
+  expect(await (await get(`/api/materias/${nova.id}/resumo`, kaio)).json()).toEqual({ acertos: 1, erros: 0, emBranco: 0 })
+
+  const lista = await get('/api/materias', kaio)
+  expect(lista.status).toBe(200)
+  expect(await lista.json()).toContainEqual({ id: nova.id, nome: 'Química', totalQuestoes: 1 })
+
+  const editada = await enviar('PUT', `/api/questoes/${id}`, JSON.stringify({ ...ce, enunciado: 'Novo' }), kaio)
+  expect(editada.status).toBe(200)
+  expect(await (await get(`/api/materias/${nova.id}/questoes`, kaio)).json()).toMatchObject([{ id, enunciado: 'Novo' }])
+})
+
+test('id malformado e item de outra pessoa dão o mesmo 404', async () => {
+  const a = await get('/api/materias/abc/questoes', kaio), b = await get(`/api/materias/${m.id}/questoes`, maria)
+  expect([a.status, await a.json()]).toEqual([404, await b.json()])
+  expect(b.status).toBe(404)
+})
+
+test('todas as rotas com id respondem 404 ao que é de outra pessoa ou malformado', async () => {
+  for (const [materiaId, questaoId, cookie] of [['abc', 'abc', kaio], [m.id, q.id, maria]]) {
+    const respostas = [
+      await get(`/api/materias/${materiaId}/questoes`, cookie),
+      await get(`/api/materias/${materiaId}/resumo`, cookie),
+      await post(`/api/materias/${materiaId}/questoes`, ce, cookie),
+      await enviar('PUT', `/api/questoes/${questaoId}`, JSON.stringify(ce), cookie),
+      await post(`/api/questoes/${questaoId}/tentativas`, { resposta: 'C' }, cookie),
+    ]
+    expect(respostas.map((r) => r.status)).toEqual([404, 404, 404, 404, 404])
+  }
+})
+
+test('rota inexistente é 404 no mesmo formato', async () => {
+  const r = await get('/api/nada', kaio)
+  expect([r.status, await r.json()]).toEqual([404, { erro: 'Não encontrado.' }])
+})
+
+test('campo resposta ausente é 400, não em branco', async () => {
+  expect((await post(`/api/questoes/${q.id}/tentativas`, {}, kaio)).status).toBe(400)
+  expect((await post(`/api/questoes/${q.id}/tentativas`, { resposta: null }, kaio)).status).toBe(201)
+})
+
+test('gabarito inválido é 400 com mensagem', async () => {
+  const r = await post(`/api/materias/${m.id}/questoes`, { ...ce, gabarito: 'X' }, kaio)
+  expect(r.status).toBe(400)
+  expect(await r.json()).toEqual({ erro: 'O gabarito precisa ser C (certo) ou E (errado).' })
+})
+
+test('RegraInvalida é 400 com a mensagem da regra', async () => {
+  const r = await post(`/api/questoes/${q.id}/tentativas`, { resposta: 'A' }, kaio)
+  expect([r.status, await r.json()]).toEqual([400, { erro: 'Essa resposta não existe nesta questão.' }])
+})
+
+test.each([
+  ['JSON malformado', '{"nome":', 'application/json'],
+  ['corpo que não é JSON', 'nome=x', 'application/x-www-form-urlencoded'],
+  ['JSON enviado como texto', '{"nome":"x"}', 'text/plain'],
+  ['corpo null', 'null', 'application/json'],
+  ['nome em branco', '{"nome":"  "}', 'application/json'],
+])('%s é 400', async (_, corpo, tipo) => {
+  const r = await enviar('POST', '/api/materias', corpo, kaio, tipo)
+  expect(r.status).toBe(400)
+  const { erro } = await r.json()
+  expect(erro).toMatch(/[çãáéíóú]|precisa|Envie/)
+})
+
+test('corpo acima de 1 MB é recusado', async () => {
+  const r = await post('/api/materias', { nome: 'a'.repeat(1024 * 1024) }, kaio)
+  expect([r.status, await r.json()]).toEqual([413, { erro: expect.any(String) }])
+})
+
+test('erro inesperado: mensagem genérica, e o log não leva os valores da consulta', async () => {
+  const quebrado = await abrirBanco()
+  await (quebrado as unknown as { $client: { close(): Promise<void> } }).$client.close()
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const r = await criarApp(quebrado, auth).request('/api/materias', {
+    method: 'POST',
+    headers: { cookie: kaio, 'content-type': 'application/json' },
+    body: JSON.stringify({ nome: 'valor-sigiloso' }),
+  })
+  expect([r.status, await r.json()]).toEqual([500, { erro: 'Algo deu errado. Tente de novo.' }])
+  expect(log).toHaveBeenCalled()
+  expect(log.mock.calls.flat().map(String).join(' ')).not.toContain('valor-sigiloso')
+})
