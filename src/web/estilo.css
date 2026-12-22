@@ -393,13 +393,13 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 .tela-treino .principal, .tela-treino .principal:hover:enabled, .tela-treino .principal:hover { order: 2; margin-top: auto; display: grid; place-items: center; min-height: 52px; background: var(--clara); color: var(--funda); }
 
 /* estante */
-.capa { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; background: #24272d; color: #fff; }
+.capa { position: relative; container-type: inline-size; display: block; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; background: #24272d; color: #fff; }
 .capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .capa::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px #ffffff1a; pointer-events: none; }
 .capa .apagada { filter: brightness(.38) saturate(.8); }
 .capa .linha-lida { position: absolute; left: 0; right: 0; height: 3px; background: #fff; }
 .capa .cheio { position: absolute; left: 0; right: 0; bottom: 0; background: var(--vinho); }
-.capa .titulo { position: relative; display: block; padding: .9rem; font: 700 1.35rem/1.1 'Golos Text Variable', sans-serif; }
+.capa .titulo { position: relative; display: block; padding: min(.9rem, 9cqi); font: 700 clamp(.8rem, 14cqi, 1.35rem)/1.1 'Golos Text Variable', sans-serif; hyphens: auto; }
 .lendo { display: grid; grid-template-columns: minmax(0, 6.5rem) 1fr; gap: 1rem; align-items: end; padding: 1rem; background: var(--superficie); }
 .marca-pagina p { margin: .75rem 0 0; }
 .marca-pagina strong { display: block; white-space: nowrap; font: 700 2.25rem/1.1 'Golos Text Variable', sans-serif; }
@@ -426,7 +426,7 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 .alto a { flex: none; display: flex; align-items: center; min-height: 44px; }
 .alto small { color: inherit; font-weight: 400; }
 .palco { flex: 1; min-height: 15rem; align-self: stretch; display: grid; place-items: center; overflow: hidden; perspective: 900px; }
-.chao { position: relative; width: min(74vw, 46dvh, 30rem); aspect-ratio: 1; display: grid; place-items: center; transform: rotateX(48deg) rotateZ(-28deg); transform-style: preserve-3d; }
+.chao { position: relative; width: min(66vw, 46dvh, 30rem); aspect-ratio: 1; display: grid; place-items: center; transform: rotateX(48deg) rotateZ(-28deg); transform-style: preserve-3d; }
 .chao svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .chao rect { fill: none; stroke: var(--vinho-fundo); stroke-width: 26; }
 .chao .andou { stroke: #fff; transition: stroke-dasharray 1s linear; }
