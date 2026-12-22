@@ -14,7 +14,7 @@ const Capa = ({ estudo }: { estudo: Estudo }) => <CapaQueAnda materia={{ ...estu
 function Frase() {
   const [{ texto, de }] = useState(sortearFrase)
   return (
-    <p className="frase">
+    <p className="frase" style={{ '--letras': texto.length } as CSSProperties}>
       {texto.split(' ').map((palavra, i) => <Fragment key={i}><span style={{ '--i': i } as CSSProperties}>{palavra}</span> </Fragment>)}
       {de && <small style={{ '--i': texto.split(' ').length + 3 } as CSSProperties}>{de}</small>}
     </p>

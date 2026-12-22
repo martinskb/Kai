@@ -828,6 +828,15 @@ option { border-radius: calc(var(--canto) - 4px); }
 .titulo-e-selo p { margin: .2rem 0 0; color: var(--fraco); }
 .frase :is(span, small) { display: inline-block; animation: revelar .5s calc(.35s + var(--i) * 70ms) ease-out backwards; }
 .frase small { margin-left: .35rem; font-size: .85em; opacity: .8; }
+/* no telefone a frase encolhe até caber em uma linha, e quem disse fica embaixo; uma letra ocupa em média meio corpo */
+@media (max-width: 40rem) {
+  .frase { font-size: min(1rem, calc((100vw - 2.5rem) / var(--letras) / .52)); white-space: nowrap; }
+  .frase small { display: block; margin: .1rem 0 0; font-size: .8rem; }
+  /* os assistentes ficam na linha do nome: ao lado da frase, empurrariam a tela */
+  .titulo-e-selo { position: relative; }
+  .titulo-e-selo .conectados { position: absolute; top: -.4rem; right: 0; }
+  .titulo-e-selo:has(.conectados) h1 { padding-right: 5.5rem; }
+}
 @keyframes revelar { from { opacity: 0; filter: blur(4px); translate: 0 6px; } }
 @media (min-width: 56rem) {
   .despertar .logo { top: 3rem; left: 3rem; height: 5rem; }
