@@ -139,6 +139,7 @@ drizzle       mudanças do banco, em ordem
 design        ícone e fonte
 scripts       contas, segredos e publicação
 tests         testes
+video         o que gera o vídeo de apresentação
 ```
 
 No computador, o banco é uma pasta (PGlite). A fonte Kai Display foi desenhada para o app.

@@ -1,0 +1,9 @@
+# de terceiros (músicas, estalo, GSAP), vídeos prontos e pastas que filmes.py refaz
+*.mp3
+*.mp4
+gsap.min.js
+videos/
+full-moon/
+escreve-ai/
+pray-for-me*/
+__pycache__/
