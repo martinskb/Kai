@@ -1,0 +1,36 @@
+const FRASES = [
+  'Um pouco por dia vira muito.',
+  'Hoje conta, mesmo que seja pouco.',
+  'Você já sabe mais do que ontem.',
+  'Errar aqui sai barato. Aproveita.',
+  'Constância ganha de pressa.',
+  'Dez minutos bem feitos valem uma hora distraída.',
+  'O difícil de hoje é a revisão fácil de amanhã.',
+  'Ninguém começa pronto.',
+  'Comece pelo menor pedaço.',
+  'O que você revisa, fica.',
+  'Devagar também é para a frente.',
+  'Uma dúvida a menos já é um bom dia.',
+  'Seu eu da prova agradece.',
+  'Faça agora o que você ia deixar para depois.',
+  'Cada erro mostra onde estudar.',
+  'Não precisa ser perfeito, precisa ser hoje.',
+  'Quem volta todo dia chega.',
+  'Entender uma coisa bem vale mais que ler dez.',
+  'Se travou, mude de matéria e siga.',
+  'Descansar também faz parte.',
+  'O começo é a parte mais pesada. Depois anda.',
+  'Ainda dá tempo. Vamos por partes.',
+  'Uma questão puxa a outra.',
+  'Capriche na base, o resto se apoia nela.',
+  'Hoje dá para subir um degrau.',
+  'Perguntar é estudar.',
+  'Feito é melhor que planejado.',
+  'O que parece muito cabe em vários dias.',
+  'Leia, feche e tente explicar.',
+  'Sua próxima versão começa no próximo passo.',
+]
+
+export const cumprimento = (hora: number) => (hora >= 5 && hora < 12 ? 'Bom dia' : hora >= 12 && hora < 18 ? 'Boa tarde' : 'Boa noite')
+/** Uma por dia, na ordem: a mesma o dia inteiro, e só repete depois de passar por todas. */
+export const fraseDoDia = (agora: Date) => FRASES[Math.floor((agora.getTime() - agora.getTimezoneOffset() * 60_000) / 86_400_000) % FRASES.length]

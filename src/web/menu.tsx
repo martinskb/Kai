@@ -4,7 +4,7 @@ import { Conectados } from './conexoes'
 import { totais, useEstudos } from './estudos'
 import { Avatar, Logo } from './marca'
 
-const Icone = ({ d }: { d: string }) => <svg aria-hidden="true" viewBox="0 0 20 20"><path fill="currentColor" d={d} /></svg>
+export const Icone = ({ d }: { d: string }) => <svg aria-hidden="true" viewBox="0 0 20 20"><path fill="currentColor" d={d} /></svg>
 
 /** Coluna à esquerda no computador; no celular, só a marca e o perfil no alto. */
 export function Menu({ foto, usuario }: { foto: string | null; usuario: string }) {

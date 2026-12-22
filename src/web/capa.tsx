@@ -33,12 +33,11 @@ const FORMAS: Record<Desenho, (l: string, e: string) => ReactNode> = {
 
 /** Desenho em blocos que acende de baixo para cima; `cheia` vai de 0 a 100. */
 export function Figura({ desenho, cor, cheia = 100 }: { desenho: Desenho; cor: Cor; cheia?: number }) {
-  const [viva, funda, clara] = TONS[cor]
   const quadro = { viewBox: '0 0 200 200', preserveAspectRatio: 'xMidYMid slice' }
   return (
-    <span className="figura" aria-hidden="true">
-      <svg {...quadro}><path fill={funda} d="M0 0h200v200H0z" />{FORMAS[desenho](`${viva}73`, '#0000004d')}</svg>
-      {cheia > 0 && <svg {...quadro} className="acesa" style={{ clipPath: `inset(${100 - cheia}% 0 0 0)` }}><path fill={viva} d="M0 0h200v200H0z" />{FORMAS[desenho](clara, funda)}</svg>}
+    <span className="figura" aria-hidden="true" style={tomDaCor(cor)}>
+      <svg {...quadro}><path fill="var(--base)" d="M0 0h200v200H0z" />{FORMAS[desenho]('var(--forma)', 'var(--sombreado)')}</svg>
+      {cheia > 0 && <svg {...quadro} className="acesa" style={{ clipPath: `inset(${100 - cheia}% 0 0 0)` }}><path fill="var(--cor)" d="M0 0h200v200H0z" />{FORMAS[desenho]('var(--clara)', 'var(--funda)')}</svg>}
     </span>
   )
 }

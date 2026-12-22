@@ -141,7 +141,7 @@ function App() {
       <main className={telaCheia ? undefined : 'pagina'}>
         <Suspense fallback={<Esqueleto />}><Routes>
           <Route path="/entrar" element={<Navigate to="/" replace />} />
-          <Route path="/" element={<Inicio />} />
+          <Route path="/" element={<Inicio usuario={usuario} />} />
           <Route path="/estudos/:id" element={<Estudo />} />
           <Route path="/estudos/:id/duvidas" element={<Duvidas />} />
           <Route path="/estudos/:id/simulados" element={<Simulados />} />

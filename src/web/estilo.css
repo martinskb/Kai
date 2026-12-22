@@ -104,16 +104,17 @@ button:disabled { opacity: .5; }
 .entrada .logo { height: 4.5rem; align-self: flex-start; margin-bottom: 1.5rem; }
 .entrada form > .principal { margin-top: 1rem; }
 
-/* anéis da entrada */
+/* anéis da abertura */
 .aneis { background: var(--tom); }
 .aneis rect { fill: none; stroke: var(--tom-fundo); stroke-width: 42; stroke-linecap: square; }
-.aneis .anel0 { stroke: #fff; }
-.aneis .anel1 { stroke: #16181c; }
-.aneis .anel2 { stroke: oklch(.77 calc(var(--c) * .48) var(--h)); }
 .aneis .centro { display: flex; align-items: center; justify-content: center; background: #16181c; color: #fff; }
 
 /* capas das matérias: acendem de baixo para cima conforme os acertos */
 .figura { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; }
+.figura { --base: var(--funda); --forma: color-mix(in srgb, var(--cor) 45%, transparent); --sombreado: #0000004d; }
+@media (prefers-color-scheme: light) { .figura { --base: color-mix(in srgb, var(--clara) 80%, #fff); --forma: var(--cor); --sombreado: color-mix(in srgb, var(--funda) 55%, transparent); } }
+/* o treino é escuro nos dois temas */
+.tela-treino .figura { --base: var(--funda); --forma: color-mix(in srgb, var(--cor) 45%, transparent); --sombreado: #0000004d; }
 .figura svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* menu: barra embaixo no celular, coluna no computador */
@@ -306,8 +307,8 @@ details .papel { width: 7rem; margin-top: 1rem; }
   article.estudo p { font-size: 1.5rem; }
   .cabeca { gap: 1.25rem; margin-bottom: 1.75rem; }
   .cabeca > .figura { width: 6rem; }
-  .ajustes { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 0 1.25rem; margin-top: 1rem; }
-  .ajustes > section { grid-column: 1 / -1; }
+  .ajustes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 1.5rem 1.25rem; margin-top: 2rem; }
+  .ajustes .em-andamento { grid-column: 1 / -1; }
   .duas { display: grid; grid-template-columns: 1.45fr 1fr; gap: 2.5rem; }
   .duas h2 { margin-top: 0; }
   .no-celular { display: none; }
@@ -451,31 +452,38 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 .convite img { display: block; margin-bottom: 1.5rem; }
 
 /* entrada e início vazio */
-.porta { margin: 0; gap: 0; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto 1fr; }
+.porta { margin: 0; gap: 0; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto auto 1fr; }
 form.porta { display: grid; }
-.porta .aneis { aspect-ratio: auto; height: min(100vw, 42dvh); display: grid; place-items: center; }
-.porta .aneis > svg { width: auto; height: 100%; }
-.porta .aneis > * { grid-area: 1 / 1; }
-.porta .aneis .centro { position: static; height: 36.6%; aspect-ratio: 1; }
-.porta .aneis .logo { width: 68%; height: auto; margin: 0; }
-.porta .painel > :not(h1, .continuar) { margin-inline: 1.25rem; }
-.porta .painel label { margin-top: .75rem; }
-.porta .painel input { width: auto; margin-top: .25rem; }
+.porta h1 { margin: 1.5rem 1.25rem 0; font-size: min(1.45rem, 5.6vw); white-space: nowrap; text-align: center; }
+.porta .painel { align-self: start; width: min(100% - 2.5rem, 24rem); margin: 1.25rem auto; padding: 1.25rem; border-radius: var(--canto); background: var(--superficie); box-shadow: var(--fio); }
+.porta .painel label:not(:first-child) { margin-top: 1rem; }
+.porta .painel input { width: 100%; margin-top: .35rem; min-height: 3rem; }
+.porta .painel .erro { margin: 1rem 0 0; }
+.porta .painel .continuar { width: 100%; min-height: 3rem; margin: 1.25rem 0 0; justify-content: center; text-align: center; }
+.vitrine { position: relative; overflow: hidden; height: 38dvh; background: linear-gradient(160deg, var(--tom), var(--tom-fundo)); color: #fff; --ponto: #fff; }
+.vitrine .logo { position: absolute; top: calc(1.5rem + env(safe-area-inset-top)); left: 1.5rem; height: 3.25rem; }
+.subida { position: absolute; inset: auto 0 0; width: 100%; height: auto; display: block; }
+.subida rect { fill: #0000002e; transition: fill .5s ease-out; }
+.subida .aceso { fill: #ffffff2b; }
+.subida .ponto-pula { fill: #fff; }
+/* andar e pular em ritmos diferentes desenham o salto */
+.ponto-anda { transition: translate .55s cubic-bezier(.2, 0, 0, 1); }
+.ponto-pula { transition: translate .4s cubic-bezier(.2, 0, 0, 1); }
+.subida > rect { animation: erguer .6s calc(var(--i) * 60ms) cubic-bezier(.2, 0, 0, 1) backwards; }
+.subida > g { animation: surgir .3s .6s ease-out backwards; }
+@keyframes erguer { from { transform: translateY(100%); } }
 button.continuar { border: 0; cursor: pointer; }
-.porta .painel > .continuar { margin-inline: 1.25rem; }
-.porta .painel > .erro { margin-block: 1rem 0; }
-.porta .painel > :nth-last-child(2) { margin-bottom: 1.5rem; }
 .painel > p, .painel > form { margin-inline: 1.25rem; }
 @media (min-width: 56rem) {
   .porta { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
-  .porta .aneis { height: auto; min-height: 100dvh; }
-  .porta .aneis > svg { width: min(44vw, 86dvh); height: auto; }
-  .porta .aneis .centro { width: min(16.1vw, 31.5dvh); height: auto; }
-  .porta .painel { justify-content: center; }
-  .porta .painel h1 { margin-top: auto; }
-  .porta .painel > :not(h1, .continuar) { margin-inline: 2.5rem; max-width: 30rem; }
+  /* a frase fica com a logo, no vazio acima da escada */
+  .porta h1 { grid-area: 1 / 1; z-index: 1; align-self: start; margin: 10.5rem 0 0 3rem; color: #fff; font-size: clamp(2.25rem, 3.6vw, 4rem); line-height: 1.05; letter-spacing: -.02em; text-align: left; animation: surgir .5s .25s ease-out backwards; }
+  .porta h1 span { display: block; }
+  .vitrine { grid-area: 1 / 1; }
+  .porta .painel { grid-area: 1 / 2; align-self: center; padding: 2rem; }
+  .vitrine { height: auto; min-height: 100dvh; }
+  .vitrine .logo { top: 3rem; left: 3rem; height: 5rem; }
   .painel > p, .painel > form { margin-inline: 2.5rem; max-width: 30rem; }
-  .porta .painel > .continuar { margin: 0 2.5rem auto; }
 }
 
 /* leitor de PDF */
@@ -523,21 +531,28 @@ button.continuar { border: 0; cursor: pointer; }
 @keyframes subir { from { bottom: 0; } }
 @keyframes encher { from { height: 0; } }
 .pagina > *, .materias{ animation: surgir .18s ease-out; }
-.aneis [class^=anel] { animation: desenhar .7s cubic-bezier(.2, .7, .2, 1); transition: stroke-dasharray .35s ease-out; }
 details::details-content { height: 0; overflow: clip; overflow-clip-margin: 8px; transition: height .24s cubic-bezier(.2, .7, .2, 1), content-visibility .24s allow-discrete; }
 details[open]::details-content { height: auto; }
 .figura .acesa { animation: colorir .7s cubic-bezier(.2, .7, .2, 1); transition: clip-path .5s ease-out; }
 .cabeca .acesa { animation: none; }
 /* troca de tela: a antiga sai, a nova sobe um pouco, a capa e o marcador do menu andam até o lugar novo */
 @keyframes sair { to { opacity: 0; } }
-@keyframes entrar { from { opacity: 0; transform: translateY(14px); } }
-::view-transition-group(*) { animation-duration: .22s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+@keyframes entrar { from { opacity: 0; transform: translateY(18px) scale(.99); } }
+::view-transition-group(*) { animation-duration: .42s; animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
 /* a barra não se mistura com a cópia antiga dela: fica sólida o tempo todo */
 ::view-transition-old(menu), ::view-transition-old(aqui) { display: none; }
 ::view-transition-new(menu), ::view-transition-new(aqui) { animation: none; }
-::view-transition-old(.tela) { animation: sair .1s ease-in both; }
-::view-transition-new(.tela) { animation: entrar .18s cubic-bezier(.2, .7, .2, 1) both; }
+::view-transition-old(.tela) { animation: sair .14s ease-out both; }
+::view-transition-new(.tela) { animation: entrar .4s .04s cubic-bezier(.2, 0, 0, 1) both; }
 button, .botao, .continuar{ transition: transform .12s ease-out, background-color .12s, color .12s; }
+/* as linhas chegam em sequência, só as primeiras: esperar pela décima seria lento */
+.fichas > li, .outros > li, .estudos .grade > * { animation: chegar .36s calc(min(sibling-index(), 9) * 28ms) cubic-bezier(.2, 0, 0, 1) backwards; }
+@keyframes chegar { from { opacity: 0; translate: 0 10px; } }
+@media (hover: hover) {
+  .estudo { transition: translate .25s cubic-bezier(.2, 0, 0, 1); }
+  .grade > .estudo:hover, .outros .estudo:hover { translate: 0 -4px; }
+  .fichas li > a, .fichas li > button { transition: background-color .15s; }
+}
 button:active:enabled, .botao:active{ transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::details-content { animation: none !important; transition: none !important; }
@@ -795,3 +810,14 @@ option { border-radius: calc(var(--canto) - 4px); }
 @keyframes afastar { to { transform: scale(2.2); } }
 @media (prefers-reduced-motion: reduce) { .despertar rect, .despertar.acordado .aneis > svg { animation: none; } }
 .demora { position: fixed; z-index: 10; inset: auto 1rem max(1.5rem, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: var(--fraco); animation: surgir .3s ease-out; }
+
+/* perfil: cada grupo é um cartão só, com as linhas dentro */
+.ajustes h2 { margin: 1.5rem 0 .5rem; font-size: 1rem; color: var(--fraco); }
+.ajustes section:not(.em-andamento) .fichas { gap: 0; margin: 0; overflow: clip; border-radius: var(--canto); background: var(--superficie); box-shadow: var(--fio); }
+.ajustes section:not(.em-andamento) .fichas li > * { border-radius: 0; background: none; box-shadow: none; }
+.ajustes section:not(.em-andamento) .fichas li + li { border-top: 1px solid var(--vazio); }
+.ajustes section:not(.em-andamento) .fichas .cor { border-radius: 0; background: none; box-shadow: none; }
+.ajustes a > svg:first-child, .ajustes button > svg:first-child { width: 1.2rem; height: 1.2rem; flex: none; color: var(--marca); }
+@media (hover: hover) { .ajustes section:not(.em-andamento) .fichas :is(a, button):hover { background: var(--campo); } }
+@media (min-width: 56rem) { .ajustes h2 { margin-top: 0; } }
+.titulo-e-selo p { margin: .2rem 0 0; color: var(--fraco); }

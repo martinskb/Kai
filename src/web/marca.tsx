@@ -9,17 +9,16 @@ export const Logo = () => (
   </svg>
 )
 
-/** Três anéis preenchidos de 0 a 100, com o conteúdo no centro. */
-export function Aneis({ partes, children }: { partes: number[]; children: ReactNode }) {
+/** Três anéis, com o conteúdo no centro. */
+export function Aneis({ children }: { children: ReactNode }) {
   return (
     <div className="aneis">
       <svg aria-hidden="true" viewBox="0 0 600 600">
-        {[37, 95, 153].map((em, i) => {
+        {[37, 95, 153].map((em) => {
           const medidas = { x: em, y: em, width: 600 - 2 * em, height: 600 - 2 * em }
           return (
             <g key={em}>
               <rect {...medidas} />
-              {partes[i] > 0 && <rect className={`anel${i}`} {...medidas} pathLength={100} strokeDasharray={`${partes[i]} 100`} />}
             </g>
           )
         })}

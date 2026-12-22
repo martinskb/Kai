@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Aneis, Logo } from '../marca'
+import { Logo } from '../marca'
+import { Subida } from '../subida'
 
 export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) => Promise<number | null> }) {
   const [usuario, setUsuario] = useState('')
@@ -23,10 +24,10 @@ export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) =>
 
   return (
     <form onSubmit={enviar} className="porta">
-      {/* cada campo preenchido fecha um anel; o último fecha enquanto entra */}
-      <Aneis partes={[usuario ? 100 : 0, Math.min(100, (senha.length / 8) * 100), enviando ? 100 : 0]}><Logo /></Aneis>
+      {/* preencher faz o ponto subir; o último degrau é entrar */}
+      <div className="vitrine"><Logo /><Subida degrau={enviando ? 6 : (usuario ? 2 : 0) + Math.min(3, Math.ceil(senha.length / 3))} /></div>
+      <h1>Sua próxima versão <span>começa aqui</span></h1>
       <div className="painel">
-        <h1>Vamos<br />estudar</h1>
         <label htmlFor="usuario">Usuário</label>
         <input id="usuario" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false}
           value={usuario} onChange={(e) => setUsuario(e.target.value)} />

@@ -8,6 +8,7 @@ import { reduzir } from '../imagem'
 import { ComoInstalar, useInstalar } from '../instalar'
 import { CapaMateria } from '../capa'
 import { Avatar } from '../marca'
+import { Icone } from '../menu'
 import { escreverTom, type Tom } from '../../tons'
 import { refazerAnterior } from '../historico'
 import { Roda } from '../roda'
@@ -49,7 +50,7 @@ export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sai
     })
   }
 
-  const [paleta, setPaleta] = useState(false)
+  const [paleta, setPaleta] = useState(() => matchMedia('(min-width: 56rem)').matches)
   const [erroDaCor, setErroDaCor] = useState('')
   const guardada = useRef(tom)
   // um pedido por vez, na ordem: a última cor escolhida é a que fica
@@ -85,22 +86,33 @@ export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sai
       </section>
       {erro && <Erro mensagem={erro} tentar={recarregar} />}
       <div className="ajustes">
-        <ul className="fichas">
-          <li className="cor">
-            <button type="button" aria-expanded={paleta} onClick={() => setPaleta(!paleta)}><b>Cor</b><i className="amostra" /></button>
-            {paleta && <div className="paleta"><Roda tom={guardada.current} aoEscolher={pintar} />{erroDaCor && <p role="alert" className="erro">{erroDaCor}</p>}</div>}
-          </li>
-          <li><Link to="/perfil/cronograma"><b>Cronograma</b></Link></li>
-          <li><Link to="/perfil/assistentes"><b>Assistentes</b>{conectados.map((c) => <Simbolo key={c.app} app={c.app} />)}</Link></li>
-        </ul>
-        <ul className="fichas">
-          {admin && <li><Link to="/pessoas"><b>Pessoas</b></Link></li>}
-          <li><Link to="/senha"><b>Trocar senha</b></Link></li>
-          {modo !== 'nada' && <li><button type="button" onClick={() => modo === 'botao' ? void instalar() : setAjuda(true)}><b>Instalar o app</b></button></li>}
-          <li><button type="button" onClick={sair}><b>Sair</b></button></li>
-        </ul>
+        <section>
+          <h2>Estudo</h2>
+          <ul className="fichas">
+            <li><Link to="/perfil/cronograma"><Icone d="M3 3h3V1h2v2h4V1h2v2h3v15H3zM5 8v8h10V8z" /><b>Cronograma</b></Link></li>
+            <li><Link to="/perfil/assistentes"><Icone d="M9 1h2v3h5v12H4V4h5zM7 8v3h2V8zm4 0v3h2V8zM1 8h2v5H1zm16 0h2v5h-2z" /><b>Assistentes</b>{conectados.map((c) => <Simbolo key={c.app} app={c.app} />)}</Link></li>
+          </ul>
+        </section>
+        <section>
+          <h2>Aparência</h2>
+          <ul className="fichas">
+            <li className="cor">
+              <button type="button" aria-expanded={paleta} onClick={() => setPaleta(!paleta)}><Icone d="M2 2h7v7H2zm9 0h7v7h-7zM2 11h7v7H2zm9 0h7v7h-7z" /><b>Cor</b><i className="amostra" /></button>
+              {paleta && <div className="paleta"><Roda tom={guardada.current} aoEscolher={pintar} />{erroDaCor && <p role="alert" className="erro">{erroDaCor}</p>}</div>}
+            </li>
+            {modo !== 'nada' && <li><button type="button" onClick={() => modo === 'botao' ? void instalar() : setAjuda(true)}><Icone d="M9 2h2v8h4l-5 5-5-5h4zM3 16h14v2H3z" /><b>Instalar o app</b></button></li>}
+          </ul>
+        </section>
+        <section>
+          <h2>Conta</h2>
+          <ul className="fichas">
+            {admin && <li><Link to="/pessoas"><Icone d="M4 3h6v6H4zM1 11h12v6H1zM12 4h5v5h-5zM15 11h4v6h-4z" /><b>Pessoas</b></Link></li>}
+            <li><Link to="/senha"><Icone d="M5 9V2h10v7h2v9H3V9zm2 0h6V4H7z" /><b>Trocar senha</b></Link></li>
+            <li><button type="button" onClick={sair}><Icone d="M2 2h9v4H9V4H4v12h5v-2h2v4H2zM13 5l5 5-5 5v-4H7V9h6z" /><b>Sair</b></button></li>
+          </ul>
+        </section>
         {estudando.length > 0 && (
-          <section>
+          <section className="em-andamento">
             <h2>Em andamento</h2>
             <ul className="fichas">
               {estudando.slice(0, 5).map((m) => <li key={m.id}><Link to={`/materias/${m.id}`}><CapaMateria materia={m} /><b>{m.nome}</b><small>{m.respondidas} de {m.totalQuestoes}</small></Link></li>)}

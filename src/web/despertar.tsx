@@ -15,7 +15,7 @@ export function Despertar({ pronto }: { pronto: boolean }) {
   return (
     <div className={`despertar ${fase}`} role="status">
       <span className="so-leitor">Abrindo o Kai…</span>
-      <Aneis partes={[0, 0, 0]}><Logo /></Aneis>
+      <Aneis><Logo /></Aneis>
     </div>
   )
 }
