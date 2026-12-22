@@ -842,27 +842,30 @@ option { border-radius: calc(var(--canto) - 4px); }
 }
 
 /* desempenho no início: azul e vermelho são os mesmos de certo e errado nas questões */
-.desempenho { display: grid; grid-template-columns: 8.5rem 1fr; align-items: center; gap: 1rem 1.25rem; padding: 1.1rem; border-radius: var(--canto); background: var(--superficie); box-shadow: var(--fio); }
+/* sem espaço, quem encolhe é o círculo; com letra muito grande, a legenda desce inteira */
+.desempenho { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; padding: 1.1rem; border-radius: var(--canto); background: var(--superficie); box-shadow: var(--fio); }
+.desempenho h2, .desempenho ul { flex: 1 0 100%; min-width: 0; }
 .desempenho h2 { grid-column: 1 / -1; margin: 0; font-size: 1.05rem; }
-.rosca { display: grid; }
+.rosca { display: grid; flex: 1 1 5rem; max-width: 8.5rem; margin-inline: auto; container-type: inline-size; }
 .rosca > * { grid-area: 1 / 1; }
 .rosca circle { fill: none; stroke: var(--campo); stroke-width: 13; }
 .rosca circle:not(:first-child) { transform: rotate(calc(-90deg + var(--antes, 0) * 3.6deg)); transform-origin: 50% 50%; stroke-dasharray: max(.6px, calc(var(--parte) * 1px - .7px)) 100px; animation: encher .9s cubic-bezier(.2, 0, 0, 1) backwards; }
 .rosca .certas { stroke: var(--azul); }
 .rosca .erradas { stroke: var(--sinal-nao); }
-.rosca p { margin: auto; text-align: center; line-height: 1.15; }
-.rosca b { display: block; font-size: 1.75rem; }
+.rosca p { margin: auto; white-space: nowrap; text-align: center; line-height: 1.15; }
+.rosca b { display: block; font-size: 21cqi; }
+.rosca small { font-size: max(.7rem, 10cqi); }
 .rosca small, .desempenho dt, .desempenho li small { color: var(--fraco); }
-.desempenho dl { display: grid; gap: .45rem; margin: 0; }
-.desempenho dl div { display: flex; justify-content: space-between; gap: 1rem; }
+.desempenho dl { flex: 1 0 auto; display: grid; gap: .45rem; margin: 0; }
+.desempenho dl div { display: flex; justify-content: space-between; gap: .75rem; white-space: nowrap; }
 .desempenho dt { display: flex; align-items: center; gap: .5rem; }
 .desempenho dt i { width: .7rem; aspect-ratio: 1; border-radius: 3px; background: var(--campo); box-shadow: var(--fio); }
 .desempenho dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .resumo-geral i.certas { background: var(--azul); }
 .resumo-geral i.erradas { background: var(--sinal-nao); }
-.desempenho ul { grid-column: 1 / -1; display: grid; gap: .2rem 2rem; margin: 0; padding: 0; list-style: none; }
+.desempenho ul { display: grid; gap: .2rem 2rem; margin: 0; padding: 0; list-style: none; }
 .desempenho li a { display: grid; grid-template-columns: 1fr auto; align-items: end; align-content: end; gap: .4rem 1rem; height: 100%; padding: .5rem 0; line-height: 1.25; color: inherit; text-decoration: none; }
-.desempenho li small { font-variant-numeric: tabular-nums; }
+.desempenho li small { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .barra-dupla { grid-column: 1 / -1; display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; transform-origin: 0 50%; animation: esticar .7s cubic-bezier(.2, 0, 0, 1) backwards; }
 .barra-dupla i { flex: 0 1 0; min-width: 3px; background: var(--campo); }
 @keyframes encher { from { stroke-dasharray: 0 100px; } }
@@ -888,10 +891,10 @@ option { border-radius: calc(var(--canto) - 4px); }
 .objetivos .vaga { display: flex; align-items: center; gap: .75rem; width: 100%; background: none; }
 .objetivos .vaga i { width: 1.6rem; aspect-ratio: 1; border-radius: 50%; }
 .objetivos .vaga i::before { width: .8rem; height: .8rem; }
-.provas li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .3rem 0; }
-.provas li p { min-width: 0; margin: 0; font-weight: 500; line-height: 1.3; }
+.provas li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .3rem 0; }
+.provas li p { flex: 1 1 6rem; min-width: 0; margin: 0; font-weight: 500; line-height: 1.3; }
 .provas small { display: block; font-weight: 400; }
-.provas input { width: auto; flex: none; }
+.provas input { width: auto; flex: 0 1 auto; padding-inline: .75rem; }
 .janela .com-meta { display: flex; align-items: center; gap: .6rem; min-height: 44px; font-weight: 400; }
 .janela .com-meta input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; flex: none; accent-color: var(--azul); }
 .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
@@ -899,8 +902,8 @@ option { border-radius: calc(var(--canto) - 4px); }
 @media (min-width: 56rem) {
   .resumo-geral { grid-template-columns: minmax(0, 1.75fr) minmax(17rem, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 1rem; }
   .trilho .estudo > .figura, .trilho a.estudo > .figura { width: 100%; margin: 0; border-radius: 0; aspect-ratio: 5 / 2; }
-  .desempenho { grid-row: span 2; grid-template-columns: 10.5rem minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; gap: 1rem 2.25rem; padding: 1.4rem 1.6rem; }
-  .desempenho .rosca { grid-row: 2; }
+  .desempenho { display: grid; grid-row: span 2; grid-template-columns: 10.5rem minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; gap: 1rem 2.25rem; padding: 1.4rem 1.6rem; }
+  .desempenho .rosca { grid-row: 2; max-width: none; }
   .desempenho dl { grid-row: 3; }
   .desempenho ul { grid-column: 2; grid-row: 2 / 4; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
   .objetivos, .provas { padding: 1.4rem 1.6rem; }
