@@ -67,12 +67,12 @@ function NovoAcesso({ acesso, fechar }: { acesso: Acesso; fechar: () => void }) 
   const titulo = useRef<HTMLHeadingElement>(null)
   useEffect(() => titulo.current?.focus(), [])
   const copiar = () => navigator.clipboard.writeText(`Kai: ${location.origin}\nUsuário: ${acesso.usuario}\nSenha inicial: ${acesso.senha}`)
-    .then(() => setCopiado('Copiado.'), () => setCopiado('Não foi possível copiar. Selecione a senha e copie.'))
+    .then(() => setCopiado('Copiado.'), () => setCopiado('Não copiou. Selecione a senha e copie.'))
   return (
     <section className="acesso">
       <h2 ref={titulo} tabIndex={-1}>Senha de {acesso.usuario}</h2>
       <p className="senha">{acesso.senha}</p>
-      <p>Anote agora: ela não aparece de novo. No primeiro acesso, a pessoa troca.</p>
+      <p>Anote agora, porque ela some daqui. A pessoa troca quando entrar.</p>
       <p className="acoes">
         <button type="button" onClick={() => void copiar()}>Copiar acesso</button>
         <button type="button" onClick={fechar}>Já anotei</button>
@@ -112,7 +112,7 @@ function Linha({ pessoa: p, enviando, fazer }: {
         <div className="acoes">
           {confirmando ? (
             <>
-              <span>{confirmando === 'senha' ? 'A senha atual deixa de valer.' : `Tudo o que é de ${p.usuario} some junto, e não dá para desfazer.`}</span>
+              <span>{confirmando === 'senha' ? 'A senha atual deixa de valer.' : `Tudo de ${p.usuario} some junto, e não tem volta.`}</span>
               {confirmando === 'senha'
                 ? <button key="gerar" type="button" autoFocus disabled={enviando} onClick={novaSenha}>Gerar mesmo assim</button>
                 : <button key="excluir" type="button" className="principal" disabled={enviando} onClick={excluir}>Excluir</button>}

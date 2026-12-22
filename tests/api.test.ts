@@ -138,7 +138,7 @@ test('erro inesperado: mensagem genérica, e o log não leva os valores da consu
     headers: { cookie: kaio, 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'valor-sigiloso' }),
   })
-  expect([r.status, await r.json()]).toEqual([500, { erro: 'Algo deu errado. Tente de novo.' }])
+  expect([r.status, await r.json()]).toEqual([500, { erro: 'Não deu certo. Tente de novo.' }])
   expect(log).toHaveBeenCalled()
   expect(log.mock.calls.flat().map(String).join(' ')).not.toContain('valor-sigiloso')
 })

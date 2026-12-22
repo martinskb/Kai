@@ -27,6 +27,8 @@ import { Materia } from './telas/Materia'
 import { Montar } from './telas/Montar'
 import { Perfil } from './telas/Perfil'
 import { Pessoas } from './telas/Pessoas'
+import { Assistentes } from './telas/Assistentes'
+import { Cronograma } from './telas/Cronograma'
 import { Conectar } from './telas/Conectar'
 import { Responder } from './telas/Responder'
 import { Trilha } from './telas/Trilha'
@@ -93,7 +95,7 @@ function App() {
     setErroAoSair('')
     const falhou = await auth.signOut().then((r) => r.error, (e) => e)
     // recarregar apaga o que ficou na memória antes de outra pessoa entrar
-    if (falhou) setErroAoSair('Não foi possível sair. Tente de novo.')
+    if (falhou) setErroAoSair('Não deu para sair. Tente de novo.')
     else recomecar('/entrar')
   }
 
@@ -127,6 +129,8 @@ function App() {
           <Route path="/materias/:id/ler/:conteudo" element={<LerConteudo />} />
           <Route path="/materiais/:id/livro" element={<Livro />} />
           <Route path="/perfil" element={<Perfil usuario={usuario} admin={sessao.user.admin === true} foto={foto} trocarFoto={setFoto} sair={sair} erroAoSair={erroAoSair} />} />
+          <Route path="/perfil/assistentes" element={<Assistentes />} />
+          <Route path="/perfil/cronograma" element={<Cronograma />} />
           <Route path="/senha" element={<TrocarSenha usuario={usuario} />} />
           {sessao.user.admin && <Route path="/pessoas" element={<Pessoas />} />}
           <Route path="/materias/:id" element={<Materia />} />

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-const RECADOS = ['Leva até um minuto', 'Só deixe o Kai aberto', 'Ainda trabalhando nisso', 'Os maiores demoram um pouco mais']
+const RECADOS = ['Já volta', 'Deixe esta tela aberta', 'Mais um pouquinho', 'Este é grande, está quase']
 
 /** Uma folha que se enche devagar, sem nunca parar. O nível conta o tempo, não o andamento: o Gemini não diz quanto falta. */
 export function Espera({ texto, desenhar }: { texto: string; desenhar?: (tela: HTMLCanvasElement, sinal: AbortSignal) => Promise<unknown> }) {

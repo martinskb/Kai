@@ -33,8 +33,8 @@ export function CriarParecidas({ materia }: { materia: string }) {
   }
   return (
     <details className="a-mao">
-      <summary>Criar parecidas</summary>
-      <p className="aviso">Quem cria é o Gemini, do Google, e no plano grátis ele pode aproveitar suas questões.</p>
+      <summary>Quero mais parecidas</summary>
+      <p className="aviso">O Google pode usar o que você enviar.</p>
       {ocupado ? <Espera texto="Criando as questões" /> : <Pedido ocupado={false} pedir={(n) => void pedir(n)} />}
       {erro && <p role="alert" className="erro">{erro}</p>}
     </details>

@@ -75,7 +75,7 @@ async function emLotes<A, B>(itens: A[], fazer: (item: A) => Promise<B>): Promis
   return feitos
 }
 
-export async function tentar<T>(chave: string | undefined, fazer: (chave: string) => Promise<T>, aviso = 'Não consegui ler o PDF agora. Tente de novo daqui a pouco.'): Promise<T> {
+export async function tentar<T>(chave: string | undefined, fazer: (chave: string) => Promise<T>, aviso = 'Não consegui ler o PDF. Tente daqui a pouco.'): Promise<T> {
   if (!chave) throw new RegraInvalida('A leitura de PDF ainda não foi ligada.')
   try {
     return await fazer(chave)
@@ -204,7 +204,7 @@ async function acertar(chave: string, base: object[], brutas: z.infer<typeof cri
     vistas.push(q.enunciado)
     return true
   }).slice(0, quantas).map((q) => (q.tipo === 'multipla' ? embaralhar(q) : q))
-  if (boas.length === 0) throw new RegraInvalida('Não consegui criar questões com isso. Tente de novo ou use outro material.')
+  if (boas.length === 0) throw new RegraInvalida('Não saiu nenhuma questão boa daí. Tente outro material.')
   const { respostas } = respondidas.parse(await perguntar(chave, {
     partes: [...base, { text: `${DADO}
 Responda às questões abaixo com o que está no material acima. Certo é C e errado é E. Use SEM quando o material não bastar, quando houver mais de uma resposta certa ou nenhuma.
@@ -232,7 +232,7 @@ ${REGRAS}
     })))
     const materia = feitas[0].materia.trim().slice(0, 80) || 'Geral'
     return (await acertar(chave, [parte], feitas.flatMap((f) => f.questoes), quantas)).map((q) => ({ ...q, materia }))
-  }), 'Não consegui criar as questões agora. Tente de novo daqui a pouco.')
+  }), 'Não consegui criar as questões. Tente daqui a pouco.')
 }
 
 /** Questões novas tiradas dos textos da matéria. */
@@ -248,7 +248,7 @@ ${REGRAS}
       schema: formatoDasCriadas, ...PACIENCIA,
     }))
     return acertar(chave, [base], questoes, quantas)
-  }, 'Não consegui criar as questões agora. Tente de novo daqui a pouco.')
+  }, 'Não consegui criar as questões. Tente daqui a pouco.')
 type Modelo = { tipo: 'certo_errado' | 'multipla'; enunciado: string; alternativas: string[] | null; gabarito: string; explicacao: string | null }
 
 /** Questões novas no estilo e no nível das que a pessoa já tem, sem ir além do que elas ensinam. */
@@ -265,5 +265,5 @@ ${REGRAS}
       schema: formatoDasCriadas, ...PACIENCIA,
     }))
     return acertar(chave, [base], questoes, quantas, modelos.map((m) => m.enunciado))
-  }, 'Não consegui criar as questões agora. Tente de novo daqui a pouco.')
+  }, 'Não consegui criar as questões. Tente daqui a pouco.')
 }

@@ -14,11 +14,11 @@ import { abertos, enviarPdf } from './Importar'
 type Material = { id: string; estudoId: string; titulo: string; rascunhos: Rascunho[]; origem: App | null }
 
 const MOTIVOS = {
-  texto: 'O texto não bate com o PDF. Compare com a página.',
-  escaneado: 'Página escaneada: a leitura pode trocar palavras. Compare com a página.',
-  figura: 'Depende de uma figura, que não foi copiada.',
-  trecho: 'Não achei no PDF a frase que sustenta esta questão. Compare com a página.',
-  resposta: 'Respondendo de novo, a IA chegou a outra resposta. Confira antes de aprovar.',
+  texto: 'Está diferente do PDF. Compare com a página.',
+  escaneado: 'Página escaneada, pode ter palavra trocada. Compare com ela.',
+  figura: 'Falta a figura desta questão.',
+  trecho: 'Não achei isto no PDF. Compare com a página.',
+  resposta: 'A resposta pode estar errada. Confira bem.',
 }
 const pronta = (r: Rascunho) => !r.duvida && !semResposta(r) && (r.tipo === 'certo_errado' || (r.alternativas.length >= 2 && r.alternativas.length <= 5 && r.alternativas.every((a) => a.trim())))
 const questoes = (n: number) => (n === 1 ? '1 questão' : `${n} questões`)
@@ -40,7 +40,7 @@ function Guardado({ material }: { material: Material }) {
         <Mais {...doMaterial({ ...material, faltam: 0 }, () => void irPara(`/estudos/${material.estudoId}`, { replace: true }))} />
       </div>
       <Veio origem={material.origem} escrito />
-      <p>Nada para conferir. As questões aprovadas ficam nas matérias, mesmo se você apagar este material.</p>
+      <p>Tudo conferido por aqui.</p>
       <p className="acoes"><Link className="botao principal" to={`/estudos/${material.estudoId}`}>Voltar ao estudo</Link></p>
     </>
   )
@@ -92,7 +92,7 @@ function Lista({ material }: { material: Material }) {
       return [{ ...r, gabarito: resposta }]
     })
     void fazer('Juntando o gabarito…', async () => {
-      if (achadas + anuladasAgora === 0) throw new Error('Nenhuma resposta deste gabarito combina com as questões.')
+      if (achadas + anuladasAgora === 0) throw new Error('Este gabarito parece ser de outra prova.')
       await gravar(novos)
       setProvas([])
       setAviso(`Gabarito em ${questoes(achadas)}.${anuladasAgora ? ` ${questoes(anuladasAgora)} de fora por anulação.` : ''}`)
@@ -120,7 +120,7 @@ function Lista({ material }: { material: Material }) {
     return (
       <>
         <h1>Tudo conferido</h1>
-        <p>{aprovadas === 0 ? 'Nenhuma questão foi aprovada.' : `${questoes(aprovadas)} já ${aprovadas === 1 ? 'está' : 'estão'} nas suas matérias.`}</p>
+        <p>{aprovadas === 0 ? 'Você não ficou com nenhuma.' : `${questoes(aprovadas)} já ${aprovadas === 1 ? 'está' : 'estão'} nas suas matérias.`}</p>
         <p className="acoes"><Link className="botao principal" to={`/estudos/${material.estudoId}`}>Ir estudar</Link><Link className="botao" to={`/importar?estudo=${material.estudoId}`}>Enviar outro PDF</Link></p>
       </>
     )
@@ -140,12 +140,12 @@ function Lista({ material }: { material: Material }) {
         {semGabarito > 0 && ` ${semGabarito} sem resposta.`}
         {anuladas > 0 && ` ${questoes(anuladas)} de fora por anulação.`}
       </p>
-      {criadas && <p className="aviso">{rascunhos.some((r) => r.pagina) ? 'Criadas por IA a partir do PDF.' : 'Criadas por IA a partir das suas questões, sem um texto para comparar.'} Leia antes de aprovar: ela pode errar.</p>}
+      {criadas && <p className="aviso">{rascunhos.some((r) => r.pagina) ? 'Feitas por IA com o seu PDF.' : 'Feitas por IA com base nas suas. Leia com atenção.'} Leia antes de aprovar: ela pode errar.</p>}
       {faltando.length > 0 && <p className="motivo">Não consegui copiar {faltando.length === 1 ? 'a questão' : 'as questões'} {faltando.join(', ')}. Se {faltando.length === 1 ? 'ela existir' : 'existirem'} na prova, crie à mão.</p>}
       <p className="acoes">
         {prontas.length > 0 && <button type="button" className="principal" disabled={!!ocupado} onClick={() => void fazer('Aprovando…', () => aprovar(prontas.map((r) => r.id)))}>Aprovar {prontas.length === 1 ? 'a pronta' : `as ${prontas.length} prontas`}</button>}
         {semGabarito > 0 && !criadas && <label className="botao arquivo" aria-disabled={!!ocupado}>Enviar gabarito<input type="file" accept="application/pdf" className="so-leitor" disabled={!!ocupado} onChange={lerGabarito} /></label>}
-        {!pdf && rascunhos.some((r) => r.pagina) && <label className="botao arquivo" aria-disabled={!!ocupado}>Abrir o PDF para comparar<input type="file" accept="application/pdf" className="so-leitor" disabled={!!ocupado} onChange={reabrir} /></label>}
+        {!pdf && rascunhos.some((r) => r.pagina) && <label className="botao arquivo" aria-disabled={!!ocupado}>Comparar com o PDF<input type="file" accept="application/pdf" className="so-leitor" disabled={!!ocupado} onChange={reabrir} /></label>}
       </p>
       <p role="status" className={ocupado ? 'lendo-pdf' : undefined}>{ocupado || aviso}</p>
       {erro && <p role="alert" className="erro">{erro}</p>}
@@ -259,7 +259,7 @@ function Pagina({ pdf, numero, aberta }: { pdf: Pdf; numero: number; aberta: boo
   return (
     <div className="pagina-do-pdf">
       <button type="button" aria-expanded={vendo} onClick={() => setVendo(!vendo)}>{vendo ? 'Esconder' : 'Ver'} a página {numero}</button>
-      {vendo && (falhou ? <p>Não consegui desenhar esta página.</p> : <div className="folha"><canvas ref={tela} role="img" aria-label={`Página ${numero} do PDF`} /></div>)}
+      {vendo && (falhou ? <p>Esta página não abriu.</p> : <div className="folha"><canvas ref={tela} role="img" aria-label={`Página ${numero} do PDF`} /></div>)}
     </div>
   )
 }

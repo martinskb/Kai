@@ -2,8 +2,8 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router'
 import type { resumoDaPessoa } from '../../server/regras/perfil'
 import { api } from '../api'
-import { Erro, Esqueleto, useDados } from '../comum'
-import { Assistentes } from '../conexoes'
+import { Erro, useDados } from '../comum'
+import { Simbolo, useConexoes } from '../conexoes'
 import { reduzir } from '../imagem'
 import { ComoInstalar, useInstalar } from '../instalar'
 import { CapaMateria } from '../capa'
@@ -20,6 +20,7 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
   const [erroDaFoto, setErroDaFoto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const { modo, instalar } = useInstalar()
+  const { dados: conectados = [] } = useConexoes()
   const [ajuda, setAjuda] = useState(false)
   const seletor = useRef<HTMLInputElement>(null)
 
@@ -44,59 +45,41 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
     })
   }
 
+  const resumo = dados?.[0]
+  const estudando = (dados?.[1] ?? []).filter((m) => m.respondidas > 0 && m.respondidas < m.totalQuestoes)
   return (
     <>
       <section className="pessoa">
-        <Avatar foto={foto} usuario={usuario} />
+        <input ref={seletor} type="file" accept="image/*" hidden onChange={escolher} />
+        <button type="button" className="trocar-foto" disabled={enviando} aria-label={foto ? 'Trocar foto' : 'Adicionar foto'} onClick={() => seletor.current?.click()}><Avatar foto={foto} usuario={usuario} /></button>
         <div>
           <h1 className="nome">{usuario}</h1>
-          <input ref={seletor} type="file" accept="image/*" hidden onChange={escolher} />
-          <p className="acoes">
-            <button type="button" disabled={enviando} onClick={() => seletor.current?.click()}>{foto ? 'Trocar foto' : 'Adicionar foto'}</button>
-            {foto && <button type="button" disabled={enviando} onClick={() => void gravar(() => api('/api/perfil/foto', { metodo: 'DELETE' }))}>Remover foto</button>}
-          </p>
+          {resumo && <p className="aviso">{resumo.respostas === 0 ? 'Ainda sem respostas' : `${resumo.dias === 1 ? '1 dia' : `${resumo.dias} dias`} de estudo, ${Math.round((resumo.acertos / resumo.respostas) * 100)}% de acerto`}</p>}
+          {foto && <button type="button" className="discreto" disabled={enviando} onClick={() => void gravar(() => api('/api/perfil/foto', { metodo: 'DELETE' }))}>Tirar foto</button>}
           {erroDaFoto && <p role="alert" className="erro">{erroDaFoto}</p>}
         </div>
       </section>
-
-      {erro ? <Erro mensagem={erro} tentar={recarregar} /> : !dados ? <Esqueleto /> : <Progresso resumo={dados[0]} materias={dados[1]} />}
-
-      <Assistentes />
+      {erro && <Erro mensagem={erro} tentar={recarregar} />}
+      <div className={estudando.length > 0 ? 'duas' : undefined}>
+        <ul className="fichas">
+          <li><Link to="/perfil/cronograma"><b>Cronograma</b></Link></li>
+          <li><Link to="/perfil/assistentes"><b>Assistentes</b>{conectados.map((c) => <Simbolo key={c.app} app={c.app} />)}</Link></li>
+          {admin && <li><Link to="/pessoas"><b>Pessoas</b></Link></li>}
+          <li><Link to="/senha"><b>Trocar senha</b></Link></li>
+          {modo !== 'nada' && <li><button type="button" onClick={() => modo === 'botao' ? void instalar() : setAjuda(true)}><b>Instalar o app</b></button></li>}
+          <li><button type="button" onClick={sair}><b>Sair</b></button></li>
+        </ul>
+        {estudando.length > 0 && (
+          <section>
+            <h2>Em andamento</h2>
+            <ul className="fichas">
+              {estudando.slice(0, 5).map((m) => <li key={m.id}><Link to={`/materias/${m.id}`}><CapaMateria materia={m} /><b>{m.nome}</b><small>{m.respondidas} de {m.totalQuestoes}</small></Link></li>)}
+            </ul>
+          </section>
+        )}
+      </div>
       {erroAoSair && <p role="alert" className="erro">{erroAoSair}</p>}
-      <h2>Conta</h2>
-      <p className="acoes">
-        {admin && <Link className="botao" to="/pessoas">Pessoas</Link>}
-        <Link className="botao" to="/senha">Trocar senha</Link>
-        {modo !== 'nada' && <button type="button" onClick={() => modo === 'botao' ? void instalar() : setAjuda(true)}>Instalar o app</button>}
-        <button type="button" onClick={sair}>Sair da conta</button>
-      </p>
       {ajuda && <ComoInstalar modo={modo} />}
-    </>
-  )
-}
-
-function Progresso({ resumo, materias }: { resumo: Awaited<ReturnType<typeof resumoDaPessoa>>; materias: ListaDeMaterias }) {
-  const estudadas = materias.filter((m) => m.respondidas > 0)
-  const terminou = (m: ListaDeMaterias[number]) => m.respondidas === m.totalQuestoes
-  const grupos = [['Estudando', estudadas.filter((m) => !terminou(m))], ['Terminadas', estudadas.filter(terminou)]] as const
-  return (
-    <>
-      <dl className="totais">
-        <div><dt>{resumo.dias === 1 ? 'dia de estudo' : 'dias de estudo'}</dt><dd>{resumo.dias}</dd></div>
-        <div><dt>{resumo.respostas === 1 ? 'resposta' : 'respostas'}</dt><dd>{resumo.respostas}</dd></div>
-        <div><dt>de acerto</dt><dd>{resumo.respostas ? `${Math.round((resumo.acertos / resumo.respostas) * 100)}%` : '-'}</dd></div>
-      </dl>
-      {estudadas.length === 0 && <p>Seu progresso aparece aqui.</p>}
-      {grupos.map(([titulo, lista]) => lista.length > 0 && (
-        <section key={titulo}>
-          <h2>{titulo}</h2>
-          <ul className="fichas">
-            {lista.map((m) => (
-              <li key={m.id}><Link to={`/materias/${m.id}`}><CapaMateria materia={m} /><b>{m.nome}</b><small>{m.respondidas} de {m.totalQuestoes}</small></Link></li>
-            ))}
-          </ul>
-        </section>
-      ))}
     </>
   )
 }

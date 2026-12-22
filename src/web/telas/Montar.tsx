@@ -92,12 +92,12 @@ export function Montar() {
   return (
     <>
       {voltar}
-      <h1>{feitas ? (prontas === feitas.length ? 'Estudo montado' : 'Montando o estudo') : 'Montar pelo edital'}</h1>
+      <h1>{feitas ? (prontas === feitas.length ? 'Pronto para estudar' : 'Montando') : 'O que cai na prova'}</h1>
       {falha && <p role="alert" className="erro">{falha}</p>}
       {feitas ? (
         <>
           <p className="aviso" role="status">
-            {prontas} de {feitas.length} prontas. {andando ? 'Deixe o Kai aberto.' : prontas > 0 ? 'As questões esperam você conferir.' : ''}
+            {prontas} de {feitas.length} prontas. {andando ? 'Deixe esta tela aberta.' : prontas > 0 ? 'Dê uma olhada nas questões antes de estudar.' : ''}
           </p>
           <ul className="fichas">
             {feitas.map(({ materia, estado }) => (
@@ -128,10 +128,10 @@ export function Montar() {
             ))}
           </ul>
           <p className="acoes">
-            <button className="principal" value="escrever" disabled={!estudo}>Montar com resumos e questões</button>
+            <button className="principal" value="escrever" disabled={!estudo}>Quero com resumos e questões</button>
             <button value="so" disabled={!estudo}>Só as matérias</button>
           </p>
-          <p className="aviso">O Gemini escreve com os seus materiais e com o que ele sabe. Leva cerca de um minuto por matéria.</p>
+          <p className="aviso">Cerca de um minuto por matéria. É IA escrevendo, então vale conferir.</p>
         </form>
       ) : cargos ? (
         <>

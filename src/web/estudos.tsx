@@ -29,7 +29,7 @@ export function situacao(e: Estudo): string {
   const n = e.materiais.length
   const ler = e.materias.reduce((t, m) => t + m.conteudos, 0)
   if (ler > 0) return ler === 1 ? '1 leitura' : `${ler} leituras`
-  return n > 0 ? (n === 1 ? '1 material' : `${n} materiais`) : 'Comece com um PDF'
+  return n > 0 ? (n === 1 ? '1 material' : `${n} materiais`) : 'Vazio por enquanto'
 }
 
 /** A matéria em que mais falta acertar. */

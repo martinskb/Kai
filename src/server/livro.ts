@@ -58,7 +58,7 @@ Se não houver capítulos, separe pelas grandes partes do texto.
 
 ${paginas.map((p) => `[${p.numero}] ${p.texto.replace(/\s+/g, ' ')}`).join('\n')}` }],
     schema: objeto({ capitulos: lista(objeto({ titulo: S, pagina: { type: 'INTEGER' } })) }), limiteMs: 60_000, esperas: [3000, 12_000], insistir: true, maximo: 12_000,
-  })), 'Não consegui achar os capítulos agora. Tente de novo daqui a pouco.')
+  })), 'Não consegui achar os capítulos. Tente daqui a pouco.')
   const certos = comFim(capitulos.slice(0, 200), total)
   if (certos.length === 0) throw new RegraInvalida('Não achei os capítulos deste livro.')
   await db.update(material).set({ capitulos: certos }).where(daPessoa(userId, id))
@@ -95,8 +95,8 @@ export async function exercitarCapitulo(db: Db, chaveGemini: string | undefined,
   const m = await buscar(db, userId, id)
   const cap = m?.capitulos?.[qual]
   if (!m || !cap) return null
-  if (!m.materia) throw new RegraInvalida('Monte o livro antes de criar os exercícios.')
-  if (m.rascunhos.length + POR_CAPITULO > 400) throw new RegraInvalida('Há questões demais esperando. Confira algumas antes.')
+  if (!m.materia) throw new RegraInvalida('Escolha os capítulos primeiro.')
+  if (m.rascunhos.length + POR_CAPITULO > 400) throw new RegraInvalida('Confira as que já estão prontas antes de criar mais.')
   const paginas = await db.select({ texto: pagina.texto }).from(pagina).where(and(eq(pagina.materialId, id), between(pagina.numero, cap.de, cap.ate))).orderBy(asc(pagina.numero))
   // shortcut: capítulo com mais de 120 mil letras (umas 60 páginas) só vale até ali; dividir em partes se aparecer um assim
   const texto = paginas.map((p) => p.texto).join('\n').slice(0, 120_000)

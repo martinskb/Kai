@@ -37,7 +37,7 @@ export const novoMaterial = z.object({
   // o índice que o próprio arquivo do livro traz; total: o texto ainda pode vir em partes
   capitulos: z.array(z.object({ titulo: z.string().max(1000), pagina: z.number().int() })).max(200).optional(),
   total: z.number().int().min(1).max(MAXIMO_DO_LIVRO).optional(),
-}, invalido).refine((m) => m.rascunhos.length > 0 || m.paginas.some((t) => t.trim()), 'Não achei texto neste PDF para guardar.')
+}, invalido).refine((m) => m.rascunhos.length > 0 || m.paginas.some((t) => t.trim()), 'Este PDF não tem texto para ler.')
 export const maisPaginas = z.object({ paginas: paginas.min(1) }, invalido)
 export const rascunhosEditados = z.object({ rascunhos: z.array(rascunho.extend({ id: z.guid(invalido) }), invalido).max(400, muitos) }, invalido)
 export const aprovadas = z.object({ ids: z.array(z.guid(invalido), invalido).min(1, invalido).max(400, muitos) }, invalido)
@@ -61,7 +61,7 @@ export async function temEspaco(db: Db, userId: string) {
     .from(pagina).innerJoin(material, eq(material.id, pagina.materialId)).where(eq(material.userId, userId))
   const [{ lido }] = await db.select({ lido: sql<number>`coalesce(sum(pg_column_size(${conteudo.texto})), 0)`.mapWith(Number) })
     .from(conteudo).innerJoin(materia, eq(materia.id, conteudo.materiaId)).where(eq(materia.userId, userId))
-  if (usado + lido > MAXIMO_POR_PESSOA) throw new RegraInvalida('O espaço para textos acabou. Apague algum material antes.')
+  if (usado + lido > MAXIMO_POR_PESSOA) throw new RegraInvalida('Acabou o espaço. Apague algum material antes.')
 }
 
 /** Nulo quando o estudo não é da pessoa. */

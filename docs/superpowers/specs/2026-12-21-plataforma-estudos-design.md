@@ -110,7 +110,7 @@ Primeira entrega (aprovada e construída em 2026-12-21):
 ## Situação em 2026-12-21
 
 No ar e na `main`: login e pessoas (só o administrador cria contas), estudos com matérias e PDFs dentro, questões, treino rápido,
-perfil, estante com leitura em foco, leitor de provas com gabarito, questões criadas de um texto e parecidas.
+perfil, leitor de provas com gabarito, questões criadas de um texto e parecidas.
 
 ### Acrescentado em 2026-12-22
 
@@ -120,6 +120,13 @@ perfil, estante com leitura em foco, leitor de provas com gabarito, questões cr
 - **Edital com o Gemini:** lê o texto guardado, pergunta o cargo, cria as matérias com os tópicos e escreve resumos e questões, uma matéria por vez. As questões entram como rascunho. Regras de nota e data da prova ainda não são guardadas.
 - **MCP:** estante, leitura, ligar material, rascunhos (ver e editar), fonte por questão e `descartadas` com o motivo.
 - **Administrador** exclui usuários.
+- **Trilha:** `estudo.trilha` guarda as etapas na ordem. O Gemini ou o assistente montam, a pessoa reordena, tira e acrescenta.
+- **Rever:** cada questão tem um tópico com a página que o explica. Errou, o tópico aparece antes da etapa da vez; acertou, some. É calculado das respostas, sem mexer na ordem da pessoa.
+- **Livro dentro do estudo:** capítulos pelo índice do PDF ou, sem ele, pelo Gemini. Vira uma matéria, uma etapa por capítulo e 10 exercícios de cada um, como rascunho. Até 1500 páginas; o arquivo não é guardado.
+- **Tipo do PDF:** o Gemini vê as primeiras páginas e sugere; a pessoa confirma.
+- **Cronograma:** minutos por dia da semana e data da prova. O plano é refeito a partir de hoje a cada visita (`src/cronograma.ts`), então o atraso se espalha sozinho.
+- **Saíram** a estante e a barra de baixo. As tabelas `livro`, `capa` e `leitura` ficam até o Kaio confirmar que podem ser apagadas.
+- **Textos** curtos, como alguém falaria, sem narrar o que o app faz.
 
 ## O que falta
 
@@ -136,8 +143,8 @@ O Kaio pediu o MCP primeiro: os itens 2 e 5 já estão prontos, faltando testar 
 7. **Simulados** com as regras do edital (desconto, nota mínima, peso; no Enem, a nota por TRI precisa de estudo antes).
 8. **Fichas** de revisão espaçada: ver a resposta, dizer se foi fácil ou difícil, e isso decide quando volta. Questão errada pode virar ficha. (proposta: logo depois do edital)
 9. **Redação:** guardar temas, sugerir os prováveis conforme o edital e corrigir textos.
-10. **Cronograma** pelos dias e horas livres até a prova, com simulado diagnóstico opcional antes.
-11. **Livros:** anexar PDF ou EPUB (R2) e fazer exercícios sobre a leitura.
+10. (feito) **Cronograma** pelos dias e horas livres até a prova. Falta o simulado diagnóstico, que depende do item 7.
+11. (feito) **Livros:** PDF dentro do estudo, com exercícios por capítulo. Falta EPUB.
 
 Pontas soltas:
 - Copiar as figuras das questões; hoje a questão só fica marcada.

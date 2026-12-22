@@ -43,7 +43,7 @@ function UmNome({ pergunta, exemplo, maximo, criar, comPdf, cancelar }: Campo & 
         {cancelar && <button type="button" onClick={cancelar}>Cancelar</button>}
       </p>
       {comPdf && (
-        <label className="vaga ficha com-pdf"><i aria-hidden="true" /><b>Começar por um PDF<small>Prova, lista ou texto</small></b>
+        <label className="vaga ficha com-pdf"><i aria-hidden="true" /><b>Já tenho um PDF<small>Edital, prova, livro, lei…</small></b>
           <input type="file" accept="application/pdf" className="so-leitor" disabled={enviando} onChange={escolher} />
         </label>
       )}

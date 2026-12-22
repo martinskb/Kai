@@ -15,6 +15,7 @@ import { textoDoErro } from './log'
 import { apontar } from './rever'
 import { comecoDoPdf, descobrirTipo } from './tipo'
 import { acharCapitulos, capitulosEscolhidos, exercitarCapitulo, montarLivro, verLivro } from './livro'
+import { guardarCronograma, novoCronograma, verCronograma } from './regras/cronograma'
 import { concluirEtapa, definirTrilha, novaTrilha, verTrilha } from './regras/trilha'
 import { criarPrograma, escreverResumos, lerEdital, montarTrilha, pedidoDoEdital, programa, textoDaMateria } from './edital'
 import { apagarDuvida, listarDuvidas, novaDuvida, responderDuvida } from './duvidas'
@@ -31,7 +32,7 @@ import { apagarQuestao, atualizarQuestao, criarQuestao, listarQuestoes, novaQues
 import { registrarTentativa, resumo } from './regras/tentativas'
 
 const nomeDeMateria = z.object({ nome: z.string('Informe o nome da matéria.') }, 'Informe o nome da matéria.')
-const falha = { erro: 'Algo deu errado. Tente de novo.' }
+const falha = { erro: 'Não deu certo. Tente de novo.' }
 const semResposta = 'Informe a resposta, ou null para deixar em branco.'
 const respostaDada = z.object({
   resposta: z.string(semResposta).nullable(),
@@ -217,6 +218,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     return c.json({ desconectado: true })
   })
   app.get('/api/perfil', async (c) => c.json(await resumoDaPessoa(db, c.get('userId'))))
+  app.get('/api/cronograma', async (c) => c.json(await verCronograma(db, c.get('userId'))))
+  app.put('/api/cronograma', async (c) => {
+    await guardarCronograma(db, c.get('userId'), novoCronograma.parse(await corpo(c)))
+    return c.json({ guardado: true })
+  })
   app.get('/api/perfil/foto', async (c) => c.json({ imagem: await buscarFoto(db, c.get('userId')) }))
   app.put('/api/perfil/foto', async (c) => {
     const { imagem } = novaFoto.parse(await corpo(c))
@@ -321,7 +327,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const dona = (await listarMaterias(db, c.get('userId'))).find((m) => m.id === c.req.param('id'))
     const todas = dona && await listarQuestoes(db, c.get('userId'), dona.id)
     if (!todas) return c.notFound()
-    if (todas.length === 0) throw new RegraInvalida('Esta matéria ainda não tem questões para servir de modelo.')
+    if (todas.length === 0) throw new RegraInvalida('Crie uma questão primeiro.')
     if (!(await podeTentar(db, `leitor:${c.get('userId')}`, 6))) return c.json({ erro: 'Muitos pedidos seguidos. Espere 5 minutos.' }, 429)
     // uma amostra diferente a cada vez, para variar os pontos cobrados
     const modelos = todas.map((q) => ({ q, sorte: Math.random() })).sort((a, b) => a.sorte - b.sorte).slice(0, 15).map(({ q }) => q)
@@ -379,7 +385,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const dona = await daPessoaAMateria(c)
     if (!dona) return c.notFound()
     const texto = await textoDaMateria(db, dona.id)
-    if (!texto) throw new RegraInvalida('Esta matéria ainda não tem texto para virar questão.')
+    if (!texto) throw new RegraInvalida('Falta um texto nesta matéria para criar questões.')
     if (!(await podeMontar(c))) return c.json(muitas, 429)
     const novas = await criarDoTexto(chaveGemini, dona.nome, texto, quantas, tipo)
     return c.json(await criarMaterial(db, c.get('userId'), {

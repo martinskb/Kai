@@ -64,7 +64,7 @@ export function Livro() {
   }
   async function montar(quais: number[], comExercicios: boolean) {
     setFalha('')
-    setPasso('Montando a trilha')
+    setPasso('Arrumando os capítulos')
     try {
       await api(`/api/materiais/${id}/livro`, { corpo: { capitulos: quais } })
       recarregar()
@@ -88,12 +88,11 @@ export function Livro() {
           if (quais.length > 0) void montar(quais, (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'exercicios')
           else setFalha('Escolha ao menos um capítulo.')
         }}>
-          <p>{capitulos.length === 1 ? 'Um capítulo.' : `${capitulos.length} capítulos.`} Desmarque o que não quiser.</p>
+          <p>O que você vai estudar?</p>
           <ul className="fichas">
             {capitulos.map((c, i) => <li key={i}><label><input type="checkbox" name="capitulo" value={i} defaultChecked={!FORA.test(c.titulo)} /><b>{c.titulo}</b><small>{paginas(c)}</small></label></li>)}
           </ul>
-          <p className="acoes"><button className="principal" value="exercicios">Montar com exercícios</button><button value="so">Só a trilha</button></p>
-          <p className="aviso">O Gemini cria 10 exercícios por capítulo, só com o texto dele. Leva até meio minuto cada.</p>
+          <p className="acoes"><button className="principal" value="exercicios">Quero com exercícios</button><button value="so">Só ler</button></p>
         </form>
       </>
     )
@@ -104,12 +103,12 @@ export function Livro() {
   return (
     <>
       {alto}
-      <p className="aviso" role="status">{andando ? `${naTrilha.length - semNada.length} de ${naTrilha.length} com exercícios. Deixe o Kai aberto.` : dados.faltam > 0 ? 'Os exercícios esperam você conferir.' : ''}</p>
+      <p className="aviso" role="status">{andando ? `${naTrilha.length - semNada.length} de ${naTrilha.length} prontos. Deixe esta tela aberta.` : dados.faltam > 0 ? 'Dê uma olhada nos exercícios antes de estudar.' : ''}</p>
       {!andando && (
         <p className="acoes">
           {dados.faltam > 0 && <Link className="botao principal" to={`/importar/${id}`}>Conferir {dados.faltam}</Link>}
           <Link className={dados.faltam > 0 ? 'botao' : 'botao principal'} to={`/estudos/${dados.estudoId}/trilha`}>Ver trilha</Link>
-          {semNada.length > 0 && <button type="button" onClick={() => void exercitar(semNada)}>{semNada.length === naTrilha.length ? 'Criar exercícios' : 'Criar os que faltam'}</button>}
+          {semNada.length > 0 && <button type="button" onClick={() => void exercitar(semNada)}>{semNada.length === naTrilha.length ? 'Criar exercícios' : 'Criar os outros'}</button>}
         </p>
       )}
       <ul className="fichas">

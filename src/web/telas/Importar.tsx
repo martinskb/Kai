@@ -17,13 +17,13 @@ export const abertos = new Map<string, Pdf>()
 
 const PAGINAS = 60
 const POR_ENVIO = 100
-const NOMES: Record<TipoDePdf, string> = { prova: 'uma prova', gabarito: 'um gabarito', texto: 'um texto para estudar', edital: 'um edital', lei: 'uma lei', livro: 'um livro' }
-const ESCOLHAS: [TipoDePdf, string][] = [['edital', 'Edital'], ['prova', 'Prova ou lista de questões'], ['livro', 'Livro ou apostila'], ['lei', 'Lei ou norma'], ['texto', 'Outro texto']]
+const NOMES: Record<TipoDePdf, string> = { prova: 'uma prova', gabarito: 'um gabarito', texto: 'um texto', edital: 'um edital', lei: 'uma lei', livro: 'um livro' }
+const ESCOLHAS: [TipoDePdf, string][] = [['edital', 'Edital'], ['prova', 'Prova ou lista'], ['livro', 'Livro ou apostila'], ['lei', 'Lei'], ['texto', 'Outra coisa']]
 
 type Visto = { arquivo: File; pdf: Pdf; textos: string[]; capitulos: { titulo: string; pagina: number }[]; tipo: TipoDePdf | null; titulo: string; materia: string | null }
 
 export async function enviarPdf<T>(arquivo: File, pdf: Pdf, como = ''): Promise<T> {
-  if (pdf.numPages > PAGINAS) throw new Error(`O PDF tem ${pdf.numPages} páginas; o limite é ${PAGINAS}. Envie só a parte que interessa.`)
+  if (pdf.numPages > PAGINAS) throw new Error(`São ${pdf.numPages} páginas, e cabem ${PAGINAS}. Mande só a parte que interessa.`)
   if (arquivo.size > 20 * 1024 * 1024) throw new Error('O PDF passa de 20 MB.')
   return api<T>(`/api/leitor?paginas=${pdf.numPages}&como=${como}`, { arquivo })
 }
@@ -38,6 +38,8 @@ export function Importar() {
   const [passo, setPasso] = useState('')
   const [falha, setFalha] = useState('')
   const [visto, setVisto] = useState<Visto | null>(null)
+  // o que a pessoa já disse não se pergunta de novo
+  const [perguntar, setPerguntar] = useState(true)
   const [aberto, setAberto] = useState<Pdf>()
   const desenhar = useMemo(() => aberto && ((tela: HTMLCanvasElement, sinal: AbortSignal) => desenharPagina(aberto, 1, tela, sinal)), [aberto])
 
@@ -51,6 +53,7 @@ export function Importar() {
 
   const olhar = (arquivo: File) => fazer('Abrindo o PDF', async () => {
     setVisto(null)
+    setPerguntar(true)
     const pdf = await abrirPdf(arquivo)
     setAberto(pdf)
     const [textos, capitulos] = [await textoDasPaginas(pdf), await capitulosDoPdf(pdf)]
@@ -66,7 +69,7 @@ export function Importar() {
   /** Em partes: um livro inteiro não cabe em um envio só. */
   async function guardar(v: Visto, lidos: Omit<Rascunho, 'id'>[] = [], comCapitulos = false) {
     const rascunhos = materia ? lidos.map((r) => ({ ...r, materia })) : lidos
-    if (!v.textos.some((t) => t.trim()) && rascunhos.length === 0) throw new Error('Este PDF é uma imagem, sem texto para guardar.')
+    if (!v.textos.some((t) => t.trim()) && rascunhos.length === 0) throw new Error('Este PDF é só imagem, não dá para ler.')
     // o começo pode ser só a capa: as primeiras páginas com texto precisam ir no primeiro envio
     const { id } = await api<{ id: string }>('/api/materiais', { corpo: {
       estudo: estudo!.id, titulo: v.titulo.slice(0, 200), rascunhos, paginas: v.textos.slice(0, POR_ENVIO), total: v.textos.length, ...(comCapitulos && v.capitulos.length > 1 && { capitulos: v.capitulos }),
@@ -99,6 +102,8 @@ export function Importar() {
     void irPara(depois ? `/materiais/${id}/${depois}` : `/materiais/${id}`)
   })
 
+  const seguir = { edital: (v: Visto) => void soGuardar(v, 'edital'), livro: (v: Visto) => void soGuardar(v, 'livro'), prova: (v: Visto) => void lerProva(v) }
+
   function escolher(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
     // limpa para o mesmo arquivo poder ser escolhido de novo
@@ -124,31 +129,29 @@ export function Importar() {
     <>
       <Link className="volta" to={`/estudos/${estudo.id}`}>{estudo.nome}</Link>
       <h1>{v ? v.titulo : 'Enviar PDF'}</h1>
-      {!v && <p>Edital, prova, livro, lei ou um texto para estudar.</p>}
+      {!v && <p>Edital, prova, livro, lei, o que você tiver.</p>}
       {falha && <p role="alert" className="erro">{falha}</p>}
       {v && !v.tipo && (
         <>
           <p>O que é este PDF?</p>
-          <ul className="fichas">{ESCOLHAS.map(([tipo, nome]) => <li key={tipo}><button type="button" onClick={() => setVisto({ ...v, tipo })}><b>{nome}</b></button></li>)}</ul>
+          <ul className="fichas">{ESCOLHAS.map(([tipo, nome]) => <li key={tipo}><button type="button" onClick={() => { setVisto({ ...v, tipo }); setPerguntar(false); if (tipo in seguir) seguir[tipo as keyof typeof seguir](v) }}><b>{nome}</b></button></li>)}</ul>
         </>
       )}
       {v?.tipo && (
         <section className="achado" role="status">
-          <h2>Parece {NOMES[v.tipo]}</h2>
-          {v.tipo === 'edital' && <><p>O Kai cria as matérias dele, com resumos e questões.</p><p className="acoes"><button type="button" className="principal" onClick={() => void soGuardar(v, 'edital')}>Montar o estudo</button></p></>}
-          {v.tipo === 'livro' && <><p>O Kai separa os capítulos, cria exercícios de cada um e põe na trilha.</p><p className="acoes"><button type="button" className="principal" onClick={() => void soGuardar(v, 'livro')}>Separar por capítulos</button></p></>}
-          {v.tipo === 'prova' && <><p>O Kai copia as questões para você conferir.</p><p className="acoes"><button type="button" className="principal" onClick={() => void lerProva(v)}>Ler as questões</button></p></>}
-          {v.tipo === 'gabarito' && <p>Mande a prova primeiro. O gabarito vem depois.</p>}
-          {v.tipo === 'lei' && <p className="acoes"><button type="button" className="principal" onClick={() => void soGuardar(v, '')}>{onde ? `Guardar em ${onde}` : 'Guardar para ler'}</button></p>}
+          <h2>{perguntar ? `É ${NOMES[v.tipo]}?` : 'O que você quer fazer?'}</h2>
+          {v.tipo in seguir && <p className="acoes"><button type="button" className="principal" onClick={() => seguir[v.tipo as keyof typeof seguir](v)}>Sim</button></p>}
+          {v.tipo === 'gabarito' && <p>Mande a prova primeiro.</p>}
+          {(v.tipo === 'lei' || v.tipo === 'texto') && <p className="acoes"><button type="button" className="principal" onClick={() => void soGuardar(v, '')}>{v.tipo === 'lei' && onde ? `Pôr em ${onde}` : 'Quero ler'}</button></p>}
           {(v.tipo === 'texto' || v.tipo === 'lei') && v.pdf.numPages <= PAGINAS && <Pedido comTipo ocupado={false} pedir={(quantas, tipo) => void criar(v, quantas, tipo)} />}
           <p className="acoes">
-            {v.tipo !== 'gabarito' && v.tipo !== 'lei' && <button type="button" onClick={() => void soGuardar(v, '')}>Só guardar</button>}
-            <button type="button" onClick={() => setVisto({ ...v, tipo: null })}>É outra coisa</button>
+            {v.tipo in seguir && <button type="button" onClick={() => void soGuardar(v, '')}>Só quero ler</button>}
+            <button type="button" onClick={() => { setPerguntar(true); setVisto({ ...v, tipo: null }) }}>Não é isso</button>
           </p>
         </section>
       )}
       <label className={v ? 'botao arquivo' : 'botao principal arquivo'}>{v ? 'Escolher outro' : 'Escolher PDF'}<input type="file" accept="application/pdf" className="so-leitor" onChange={escolher} /></label>
-      <p className="aviso">Quem lê é o Gemini, do Google, e no plano grátis ele pode aproveitar o arquivo. Não envie nada pessoal.</p>
+      <p className="aviso">O Google pode usar o que você enviar. Melhor não mandar nada pessoal.</p>
     </>
   )
 }

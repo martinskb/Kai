@@ -25,12 +25,12 @@ test('lança o texto de erro da API, ou um genérico quando não há JSON', asyn
   responder(Response.json({ erro: 'Informe o nome da matéria.' }, { status: 400 }))
   await expect(api('/api/materias')).rejects.toThrow('Informe o nome da matéria.')
   responder(new Response('', { status: 500 }))
-  await expect(api('/api/materias')).rejects.toThrow('Algo deu errado. Tente de novo.')
+  await expect(api('/api/materias')).rejects.toThrow('Não deu certo. Tente de novo.')
 })
 
 test('sem conexão, a mensagem sai em português', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
-  await expect(api('/api/materias')).rejects.toThrow('Sem conexão com o servidor. Tente de novo.')
+  await expect(api('/api/materias')).rejects.toThrow('Não consegui conectar. Veja se a internet está funcionando.')
 })
 
 test('em 401 volta para a tela de entrada', async () => {

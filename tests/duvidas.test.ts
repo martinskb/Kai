@@ -79,7 +79,7 @@ test('sem trecho não gasta pedido; sem fonte não vale; com o Gemini fora, avis
   expect((await perguntar('O faturamento conta?')).corpo.erro).toMatch('limite grátis')
   vi.spyOn(console, 'error').mockImplementation(() => {})
   f.mockImplementation(async () => gemini({}, 500))
-  expect((await perguntar('O faturamento conta mesmo?')).corpo.erro).toMatch('ocupado')
+  expect((await perguntar('O faturamento conta mesmo?')).corpo.erro).toMatch('muito cheio')
 })
 
 test('dúvida de outra pessoa não se lê, não se faz e não se apaga', async () => {

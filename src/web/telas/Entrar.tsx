@@ -15,10 +15,10 @@ export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) =>
     const status = await entrar(usuario.trim(), senha).catch(() => 0)
     setEnviando(false)
     // 422: usuário em formato que o plugin recusa, o que para a pessoa é o mesmo erro
-    if (status === 401 || status === 422) setErro('Usuário ou senha incorretos.')
-    else if (status === 403) setErro('Esta conta está bloqueada. Fale com quem administra o Kai.')
-    else if (status === 429) setErro('Muitas tentativas. Espere 5 minutos e tente de novo.')
-    else if (status !== null) setErro('Não foi possível entrar. Tente de novo.')
+    if (status === 401 || status === 422) setErro('Usuário ou senha não conferem.')
+    else if (status === 403) setErro('Sua conta está bloqueada. Fale com quem criou ela para você.')
+    else if (status === 429) setErro('Muitas tentativas. Volte em 5 minutos.')
+    else if (status !== null) setErro('Não deu para entrar. Tente de novo.')
   }
 
   return (

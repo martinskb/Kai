@@ -24,7 +24,7 @@ export async function abrirPdf(arquivo: File): Promise<Pdf> {
   try {
     return await getDocument({ data: await arquivo.arrayBuffer(), BinaryDataFactory: Extras, useWorkerFetch: false, wasmUrl: '/', standardFontDataUrl: '/' }).promise
   } catch (erro) {
-    throw new Error((erro as Error).name === 'PasswordException' ? 'O PDF tem senha. Envie uma cópia sem senha.' : 'Este arquivo não abriu como PDF.')
+    throw new Error((erro as Error).name === 'PasswordException' ? 'Este PDF tem senha. Mande uma cópia sem ela.' : 'Este arquivo não abriu.')
   }
 }
 

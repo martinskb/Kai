@@ -56,7 +56,7 @@ test('do edital às questões: cargo, matérias, resumos e rascunhos', async () 
   const materia = criadas.find((m: { nome: string }) => m.nome === 'Proteção de Dados').id
   expect((await pedir('/api/materias')).corpo.find((m: { id: string }) => m.id === materia).topicos).toEqual(['1 Tutela'])
 
-  expect((await pedir(`/api/materias/${materia}/questoes-do-texto`, { quantas: 10, tipo: 'misto' })).corpo.erro).toMatch('ainda não tem texto')
+  expect((await pedir(`/api/materias/${materia}/questoes-do-texto`, { quantas: 10, tipo: 'misto' })).corpo.erro).toMatch('Falta um texto')
   f = gemini({ textos: [{ titulo: 'Tutela', partes: [{ subtitulo: '', paragrafos: ['Os dados têm proteção.'], itens: [] }, { subtitulo: 'Casos', paragrafos: [], itens: ['a', '- b'] }] }] })
   expect((await pedir(`/api/materias/${materia}/resumos`, {})).corpo).toEqual({ feitos: 1 })
   expect(enviado(f)).toContain('Art. 5º')
@@ -177,4 +177,32 @@ test('tipo do PDF: sugere o tipo e só matéria que existe; sem texto, nem pergu
   gemini({ tipo: 'livro', titulo: 'X', materia: 'Inventada' })
   expect((await pedir(`/api/estudos/${estudo}/tipo`, comeco)).corpo.materia).toBeNull()
   expect((await pedir(`/api/estudos/${estudo}/tipo`, { ...comeco, paginas: ['', ' '] })).status).toBe(400)
+})
+
+test('cronograma: usa só o que é da pessoa, desconta o que fez hoje e deixa de fora o que ela tirou', async () => {
+  const nada = (await pedir('/api/cronograma', undefined, maria)).corpo
+  expect(nada).toEqual({ semana: null, estudos: [], feitas: [], dias: [] })
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Da Maria' }, maria)).corpo
+  const { id: materia } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'M' }, maria)).corpo
+  await pedir(`/api/estudos/${estudo}/trilha`, { etapas: [{ titulo: 'Um', materia }, { titulo: 'Dois', materia }] }, maria, 'PUT')
+  const guardar = (corpo: object, cookie = maria) => pedir('/api/cronograma', corpo, cookie, 'PUT')
+  const semana = [60, 60, 60, 60, 60, 60, 60]
+  expect((await guardar({ semana: [0, 0, 0, 0, 0, 0, 0], estudos: [] })).status).toBe(400)
+  expect((await guardar({ semana, estudos: [{ id: estudo, dentro: true, prova: '31/12/2030' }] })).status).toBe(400)
+  expect((await guardar({ semana, estudos: [{ id: estudo, dentro: true, prova: '2099-01-01' }] })).status).toBe(200)
+  // o estudo de outra pessoa não muda
+  await guardar({ semana, estudos: [{ id: estudo, dentro: false, prova: null }] }, kaio)
+  let c = (await pedir('/api/cronograma', undefined, maria)).corpo
+  expect(c.estudos).toMatchObject([{ id: estudo, dentro: true, prova: '2099-01-01', faltam: 0 }])
+  expect(c.dias[0].blocos).toMatchObject([{ titulo: 'Um', minutos: 30 }, { titulo: 'Dois', minutos: 30 }])
+
+  const { etapas } = (await pedir(`/api/estudos/${estudo}/trilha`, undefined, maria)).corpo
+  await pedir(`/api/estudos/${estudo}/trilha/${etapas[0].id}`, { feita: true }, maria, 'PUT')
+  c = (await pedir('/api/cronograma', undefined, maria)).corpo
+  expect(c.feitas).toMatchObject([{ titulo: 'Um', minutos: 30 }])
+  expect(c.dias[0].blocos).toMatchObject([{ titulo: 'Dois', minutos: 30 }])
+
+  await guardar({ semana, estudos: [{ id: estudo, dentro: false, prova: null }] })
+  c = (await pedir('/api/cronograma', undefined, maria)).corpo
+  expect(c.dias.every((d: { blocos: object[] }) => d.blocos.length === 0)).toBe(true)
 })

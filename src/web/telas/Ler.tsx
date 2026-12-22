@@ -24,7 +24,7 @@ export function LerConteudo() {
         <h1 className="nome">{dados.titulo}</h1>
         <Mais {...doConteudo(dados, () => void irPara(`/materias/${dados.materiaId}`, { replace: true }))} />
       </div>
-      {dados.origem ? <Veio origem={dados.origem} escrito /> : <p className="aviso">Escrito pelo Gemini. Confira o que for decisivo.</p>}
+      {dados.origem ? <Veio origem={dados.origem} escrito /> : <p className="aviso">Escrito por IA. Vale conferir o que for importante.</p>}
       <Texto>{dados.texto}</Texto>
       <p className="acoes">
         {dados.endereco && <a className="botao principal" href={dados.endereco} target="_blank" rel="noopener noreferrer">Abrir {site(dados.endereco)}</a>}
@@ -58,7 +58,7 @@ export function LerMaterial() {
       <h1 className="nome">{dados.titulo}</h1>
       <Veio origem={dados.origem} escrito />
       {/edital/i.test(dados.titulo) && <p className="acoes"><Link className="botao principal" to={`/materiais/${id}/edital`}>Montar o estudo</Link></p>}
-      {dados.capitulos && <p className="acoes"><Link className="botao" to={`/materiais/${id}/livro`}>Capítulos e exercícios</Link></p>}
+      {dados.capitulos && <p className="acoes"><Link className="botao" to={`/materiais/${id}/livro`}>Capítulos</Link></p>}
       {!!estudo?.materias.length && !dados.capitulos && (
         <label className="da-materia">Matéria
           <select value={ligada} onChange={(e) => ligar(e.target.value)}>
@@ -71,13 +71,13 @@ export function LerMaterial() {
       {dados.capitulos && (
         <label className="da-materia">Capítulo
           <select value={dados.capitulos.findLast((c) => c.de <= pagina)?.de ?? ''} onChange={(e) => void irPara(`?pagina=${e.target.value}`, { replace: true })}>
-            {pagina < dados.capitulos[0].de && <option value="">Antes do primeiro</option>}
+            {pagina < dados.capitulos[0].de && <option value="">Início</option>}
             {dados.capitulos.map((c) => <option key={c.titulo} value={c.de}>{c.titulo}</option>)}
           </select>
         </label>
       )}
       <p className="aviso" aria-live="polite">Página {pagina} de {dados.total}</p>
-      {/^#{1,4} /m.test(dados.paginas[0]?.texto ?? '') ? <Texto>{dados.paginas[0].texto}</Texto> : <div className="leitura crua">{dados.paginas[0]?.texto.trim() || 'Esta página não tem texto.'}</div>}
+      {/^#{1,4} /m.test(dados.paginas[0]?.texto ?? '') ? <Texto>{dados.paginas[0].texto}</Texto> : <div className="leitura crua">{dados.paginas[0]?.texto.trim() || 'Página em branco.'}</div>}
       <p className="acoes">
         {pagina > 1 && ir(pagina - 1, 'Anterior')}
         {pagina < dados.total && ir(pagina + 1, 'Próxima')}

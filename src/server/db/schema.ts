@@ -1,6 +1,6 @@
 import { APPS, type App } from '../../apps'
 import { sql } from 'drizzle-orm'
-import { index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn, PgDatabase } from 'drizzle-orm/pg-core'
 import { CORES, DESENHOS } from '../../capas'
 import type { Rascunho, Topico } from '../../rascunho'
@@ -28,6 +28,8 @@ export const estudo = pgTable('estudo', {
   desenho: text({ enum: DESENHOS }),
   cor: text({ enum: CORES }),
   trilha: jsonb().$type<Trilha>(),
+  prova: date(),
+  foraDoCronograma: boolean('fora_do_cronograma').notNull().default(false),
   criadoEm: quando('criado_em'),
 }, (t) => [index().on(t.userId)])
 const estudoId = () => uuid('estudo_id').notNull().references(() => estudo.id, { onDelete: 'cascade' })
@@ -123,6 +125,12 @@ export const limite = pgTable('limite', {
 export const foto = pgTable('foto', {
   userId: userId().primaryKey(),
   imagem: text().notNull(),
+})
+
+// minutos livres para estudar, de domingo a sábado
+export const rotina = pgTable('rotina', {
+  userId: userId().primaryKey(),
+  semana: jsonb().$type<number[]>().notNull(),
 })
 
 export const tentativa = pgTable('tentativa', {

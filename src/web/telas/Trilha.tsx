@@ -87,8 +87,8 @@ export function Trilha() {
       {montando ? <Espera texto="Montando a trilha" /> : etapas.length === 0 ? (
         <>
           {estudo.materias.length === 0
-            ? <><p className="aviso">Crie as matérias primeiro. Um edital ou um livro já traz tudo.</p><p className="acoes"><Link className="botao principal" to={`/importar?estudo=${id}`}>Enviar PDF</Link></p></>
-            : <><p className="aviso">Em que ordem estudar. O Gemini monta uma e você ajusta, ou peça ao seu assistente.</p><p className="acoes"><button type="button" className="principal" onClick={() => void montar()}>Montar trilha</button><button type="button" onClick={() => setEditando(true)}>Montar à mão</button></p></>}
+            ? <><p className="aviso">Mande um edital ou um livro para começar.</p><p className="acoes"><Link className="botao principal" to={`/importar?estudo=${id}`}>Enviar PDF</Link></p></>
+            : <><p className="aviso">Por onde você quer começar?</p><p className="acoes"><button type="button" className="principal" onClick={() => void montar()}>Montar para mim</button><button type="button" onClick={() => setEditando(true)}>Eu escolho a ordem</button></p></>}
           {rever.length > 0 && <ol className="percurso">{rever}</ol>}
         </>
       ) : (
@@ -178,7 +178,7 @@ function Editor({ estudo, antes, pronto }: { estudo: Estudo; antes: Etapa[]; pro
     e.preventDefault()
     setFalha('')
     const vazia = linhas.find((l) => !l.titulo.trim())
-    if (vazia) { setAberta(vazia.chave); setFalha('Toda etapa precisa de um título.'); return }
+    if (vazia) { setAberta(vazia.chave); setFalha('Falta o nome de uma etapa.'); return }
     setSalvando(true)
     try {
       await api(`/api/estudos/${estudo.id}/trilha`, { metodo: 'PUT', corpo: { etapas: linhas.map(({ chave: _, ...l }) => l) } })
@@ -203,13 +203,13 @@ function Editor({ estudo, antes, pronto }: { estudo: Estudo; antes: Etapa[]; pro
             <div>
               {aberta === l.chave ? (
                 <div className="dentro campos">
-                  <label>Título<input value={l.titulo} maxLength={200} autoFocus={!l.titulo} onChange={(e) => mudar(l.chave, { titulo: e.target.value })} /></label>
+                  <label>Nome<input value={l.titulo} maxLength={200} autoFocus={!l.titulo} onChange={(e) => mudar(l.chave, { titulo: e.target.value })} /></label>
                   <label>Matéria
                     <select value={l.materia} onChange={(e) => mudar(l.chave, { materia: e.target.value, leitura: null, pagina: null, topico: null })}>
                       {estudo.materias.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
                     </select>
                   </label>
-                  <label>No que prestar atenção<input value={l.orientacao} maxLength={300} onChange={(e) => mudar(l.chave, { orientacao: e.target.value })} /></label>
+                  <label>Lembrete<input value={l.orientacao} maxLength={300} onChange={(e) => mudar(l.chave, { orientacao: e.target.value })} /></label>
                   <p className="acoes">
                     <button type="button" disabled={i === 0} onClick={() => mover(l.chave, i - 1)}>Subir</button>
                     <button type="button" disabled={i === linhas.length - 1} onClick={() => mover(l.chave, i + 1)}>Descer</button>
@@ -218,7 +218,7 @@ function Editor({ estudo, antes, pronto }: { estudo: Estudo; antes: Etapa[]; pro
                   </p>
                 </div>
               ) : (
-                <button type="button" className="etapa" onClick={() => setAberta(l.chave)}><b>{l.titulo || 'Sem título'}</b><small>{estudo.materias.find((m) => m.id === l.materia)?.nome}</small></button>
+                <button type="button" className="etapa" onClick={() => setAberta(l.chave)}><b>{l.titulo || 'Sem nome'}</b><small>{estudo.materias.find((m) => m.id === l.materia)?.nome}</small></button>
               )}
             </div>
           </li>

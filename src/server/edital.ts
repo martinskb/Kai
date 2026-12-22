@@ -48,7 +48,7 @@ Se o arquivo não trouxer conteúdo programático, materias vazia.`),
     const materias = lido.materias.map((m) => ({ nome: m.nome.trim().slice(0, 80), topicos: m.topicos.map((t) => t.trim().slice(0, 600)).filter(Boolean).slice(0, 40) })).filter((m) => m.nome).slice(0, 40)
     if (materias.length === 0) throw new RegraInvalida('Não achei o conteúdo programático neste arquivo. Veja se ele está em um anexo separado.')
     return { tipo: lido.tipo, materias }
-  }, 'Não consegui ler o edital agora. Tente de novo daqui a pouco.')
+  }, 'Não consegui ler o edital. Tente daqui a pouco.')
 }
 
 /** Cria as que faltam e guarda os tópicos nas que já existem com o mesmo nome. Quem chama confere que o estudo é da pessoa. */
@@ -93,7 +93,7 @@ ${(m.topicos ?? []).map((t) => `- ${t}`).join('\n') || '- os principais da maté
 TRECHOS:
 ${trechos.map((t) => `[${t.fonte.titulo}] ${t.texto}`).join('\n\n') || 'nenhum'}` }],
     schema: objeto({ textos: lista(objeto({ titulo: S, partes: lista(objeto({ subtitulo: S, paragrafos: lista(S), itens: lista(S) })) })) }), ...PACIENCIA, maximo: 20_000,
-  })), 'Não consegui escrever os resumos agora. Tente de novo daqui a pouco.')
+  })), 'Não consegui escrever os resumos. Tente daqui a pouco.')
   const agora = Date.now()
   await db.insert(conteudo).values(textos.slice(0, 10).map((t, i) => ({ materiaId: m.id, titulo: t.titulo.slice(0, 200), texto: juntar(t.partes).slice(0, 20_000), criadoEm: new Date(agora + i) })))
   return { feitos: Math.min(textos.length, 10) }
@@ -141,12 +141,12 @@ ${materias.map((m, i) => `${i + 1}. ${m.nome}${m.topicos?.length ? `: ${m.topico
 LEITURAS:
 ${lidas.map((l, i) => `${i + 1}. ${l.titulo} (matéria ${materias.findIndex((m) => m.id === l.materia) + 1})`).join('\n') || 'nenhuma'}` }],
     schema: objeto({ etapas: lista(objeto({ titulo: S, materia: { type: 'INTEGER' }, leitura: { type: 'INTEGER' }, orientacao: S })) }), ...PACIENCIA, maximo: 16_000,
-  })), 'Não consegui montar a trilha agora. Tente de novo daqui a pouco.')
+  })), 'Não consegui montar a trilha. Tente daqui a pouco.')
   const prontas = etapas.flatMap((e) => {
     const m = materias[e.materia - 1]
     const l = lidas[e.leitura - 1]
     return m ? [{ titulo: e.titulo.slice(0, 200), materia: m.id, orientacao: e.orientacao.slice(0, 300), leitura: l?.materia === m.id ? l.id : null, pagina: null, topico: null }] : []
   }).slice(0, 100)
-  if (prontas.length === 0) throw new RegraInvalida('Não consegui montar a trilha agora. Tente de novo daqui a pouco.')
+  if (prontas.length === 0) throw new RegraInvalida('Não consegui montar a trilha. Tente daqui a pouco.')
   return definirTrilha(db, userId, estudoId, [...prontas, ...capitulos], null)
 }

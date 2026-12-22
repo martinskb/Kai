@@ -75,7 +75,7 @@ export async function responderDuvida(db: Db, chave: string | undefined, userId:
   } catch (erro) {
     if (erro instanceof RegraInvalida) throw erro
     console.error(`Dúvida: ${(erro as Error).name}`)
-    throw new RegraInvalida('O Gemini está ocupado agora. Tente de novo daqui a pouco.')
+    throw new RegraInvalida('Está muito cheio agora. Tente daqui a pouco.')
   }
   const usados = [...new Set(lida.usados)].flatMap((n) => trechos[n - 1] ?? [])
   // resposta sem trecho que a sustente é do que ele sabe de fora, não do material

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { NOMES, type App } from '../apps'
 import type { listarConexoes } from '../server/conexoes'
@@ -24,8 +24,8 @@ export const Veio = ({ origem, escrito }: { origem: App | null; escrito?: boolea
 )
 
 /** O menu e o perfil mostram a mesma coisa: quando um muda, o outro busca de novo. */
-const mudou = new EventTarget()
-function useConexoes() {
+export const mudou = new EventTarget()
+export function useConexoes() {
   const conexoes = useDados(() => api<Conexao[]>('/api/conexoes'), 'conexoes')
   useEffect(() => {
     mudou.addEventListener('mudou', conexoes.recarregar)
@@ -39,48 +39,5 @@ export function Conectados() {
   const { dados = [] } = useConexoes()
   if (dados.length === 0) return null
   const nomes = dados.map((c) => c.nome).join(' e ')
-  return <Link className="conectados" to="/perfil" aria-label={`${nomes}: conectado. Ver no perfil`} title={`${nomes} conectado`}>{dados.map((c) => <Simbolo key={c.app} app={c.app} />)}</Link>
-}
-
-export function Assistentes() {
-  const { dados } = useConexoes()
-  const [aviso, setAviso] = useState('')
-  const [erro, setErro] = useState('')
-  const [saindo, setSaindo] = useState<App | null>(null)
-  const endereco = `${location.origin}/mcp`
-  if (!dados) return null
-
-  async function desconectar(app: App) {
-    setErro('')
-    setSaindo(app)
-    try {
-      await api('/api/conexoes', { metodo: 'DELETE', corpo: { app } })
-      mudou.dispatchEvent(new Event('mudou'))
-    } catch (e) {
-      setErro((e as Error).message)
-    }
-    setSaindo(null)
-  }
-
-  return (
-    <section className="assistentes">
-      <h2>Assistentes</h2>
-      {dados.length > 0 && (
-        <ul className="lista">
-          {dados.map((c) => (
-            <li key={c.app}>
-              <Simbolo app={c.app} />
-              <span>{c.nome}<br /><small>conectado</small></span>
-              <button type="button" disabled={saindo !== null} onClick={() => void desconectar(c.app)}>Desconectar</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p>Para estudar com {dados.length > 0 ? 'outro assistente' : 'o Claude ou o ChatGPT'}, crie um conector lá com este endereço:</p>
-      <p className="endereco"><code>{endereco}</code>
-        <button type="button" onClick={() => void navigator.clipboard.writeText(endereco).then(() => setAviso('Copiado'), () => setAviso('Segure o endereço para copiar'))}>{aviso || 'Copiar'}</button>
-      </p>
-      {erro && <p role="alert" className="erro">{erro}</p>}
-    </section>
-  )
+  return <Link className="conectados" to="/perfil/assistentes" aria-label={`${nomes}: conectado. Ver`} title={`${nomes} conectado`}>{dados.map((c) => <Simbolo key={c.app} app={c.app} />)}</Link>
 }

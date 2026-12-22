@@ -69,7 +69,7 @@ export function Materia() {
     await acao().catch((e: Error) => setFalha(e.message))
     setFazendo('')
   }
-  const escrever = () => comGemini('Escrevendo os resumos', async () => { await api(`/api/materias/${id}/resumos`, { metodo: 'POST' }); recarregar() })
+  const escrever = () => comGemini('Escrevendo', async () => { await api(`/api/materias/${id}/resumos`, { metodo: 'POST' }); recarregar() })
   const criar = () => comGemini('Criando as questões', async () => {
     const { id: novo } = await api<{ id: string }>(`/api/materias/${id}/questoes-do-texto`, { corpo: { quantas: 10, tipo: 'misto' } })
     void irPara(`/importar/${novo}`)
@@ -81,7 +81,7 @@ export function Materia() {
       {cabeca}
       <p className="acoes">
         {questoes.some((q) => q.tipo === 'certo_errado') && <Link className="botao treino" to={`/materias/${id}/treino`}>Treino rápido</Link>}
-        {questoes.length > 0 && <Link className="botao completas" to={`/materias/${id}/responder`}>Questões completas</Link>}
+        {questoes.length > 0 && <Link className="botao completas" to={`/materias/${id}/responder`}>Questões</Link>}
         {temLeitura && <Link className="botao" to={`/estudos/${materia.estudoId}/duvidas?materia=${id}`}>Tirar dúvida</Link>}
         {questoes.length === 0 && (
           <>
@@ -96,8 +96,8 @@ export function Materia() {
       <h2>Para ler</h2>
       {!temLeitura ? (
         <div className="sem-leitura">
-          <p className="aviso">Ainda não há resumo desta matéria. O Gemini pode escrever, ou peça ao seu assistente.</p>
-          <button type="button" className={questoes.length === 0 ? 'principal' : undefined} onClick={() => void escrever()}>Escrever resumos</button>
+          <p className="aviso">Nada para ler ainda.</p>
+          <button type="button" className={questoes.length === 0 ? 'principal' : undefined} onClick={() => void escrever()}>Quero um resumo</button>
         </div>
       ) : (
           <ul className="fichas ler">

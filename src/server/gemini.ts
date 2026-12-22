@@ -26,7 +26,7 @@ export async function perguntar(chave: string, { partes, schema, limiteMs, esper
     await esperar(ms)
     r = await pedir()
   }
-  if (r.status === 429) throw new RegraInvalida('O limite grátis do Gemini acabou por agora. Tente mais tarde.')
+  if (r.status === 429) throw new RegraInvalida('O limite grátis de hoje acabou. Tente mais tarde.')
   if (!r.ok) throw new Error(`Gemini respondeu ${r.status}`)
   const dados = await r.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
   return JSON.parse(dados.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '')
@@ -51,7 +51,7 @@ export async function comPdf<T>(chave: string, pdf: ReadableStream, tamanho: num
     body: JSON.stringify({ file: { displayName: 'prova' } }),
   })
   const destino = inicio.headers.get('x-goog-upload-url')
-  if (inicio.status === 429) throw new RegraInvalida('O limite grátis do Gemini acabou por agora. Tente mais tarde.')
+  if (inicio.status === 429) throw new RegraInvalida('O limite grátis de hoje acabou. Tente mais tarde.')
   if (!inicio.ok || !destino) throw new Error(`Envio ao Gemini respondeu ${inicio.status}`)
   const envio = await fetch(destino, {
     method: 'POST',

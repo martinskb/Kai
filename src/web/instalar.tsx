@@ -62,7 +62,7 @@ export function Convite({ modo, instalar, dispensar }: Omit<ReturnType<typeof us
       <section className="convite">
         <img src="/icone-192.png" alt="" width="96" height="96" />
         <h1>Kai na tela inicial</h1>
-        <p>Abre em tela cheia, como os outros apps.</p>
+        <p>Fica junto dos seus outros apps.</p>
         <ComoInstalar modo={modo} />
         <p className="acoes">
           {modo === 'botao' && <button type="button" className="principal" onClick={() => void instalar().then(dispensar, dispensar)}>Instalar</button>}

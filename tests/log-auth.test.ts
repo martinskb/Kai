@@ -9,7 +9,7 @@ import type { Db } from '../src/server/db/schema'
 
 const baseURL = 'http://localhost:5173'
 const senha = 'senha-de-teste-1'
-const generico = { erro: 'Algo deu errado. Tente de novo.' }
+const generico = { erro: 'Não deu certo. Tente de novo.' }
 let db: Db
 let app: ReturnType<typeof criarApp>
 let userId: string

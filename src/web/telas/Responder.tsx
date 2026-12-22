@@ -45,8 +45,8 @@ export function Responder({ rapido = false }) {
       <div className={moldura}>
         <h1>Nada por aqui</h1>
         <p>{rapido
-          ? 'O treino usa questões de certo ou errado, e aqui não há nenhuma.'
-          : 'Esta matéria está sem questões.'}</p>
+          ? 'Aqui não tem questão de certo ou errado.'
+          : 'Nenhuma questão ainda.'}</p>
         <p className="acoes">
           <Link className="botao principal" to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
           <Link className="botao" to={`/materias/${id}`}>Voltar</Link>
@@ -122,7 +122,7 @@ function Rodada({ questoes, materia, rapido, daTrilha }: { questoes: Questao[]; 
   if (!questao) {
     return (
       <div className="rodada fim">
-        <h1 ref={foco} tabIndex={-1}>{rapido ? 'Fim do treino' : 'Fim da rodada'}</h1>
+        <h1 ref={foco} tabIndex={-1}>{rapido ? 'Terminou' : 'Terminou'}</h1>
         <Totais {...placar} />
         {rever.length > 0 && (
           <section className="para-rever">
@@ -177,7 +177,7 @@ function Rodada({ questoes, materia, rapido, daTrilha }: { questoes: Questao[]; 
         {!correcao && (
           <p className="acoes">
             <button className="principal" disabled={enviando}>Responder</button>
-            <button type="button" disabled={enviando} onClick={() => void gravar(null)}>Deixar em branco</button>
+            <button type="button" disabled={enviando} onClick={() => void gravar(null)}>Pular</button>
           </p>
         )}
       </form>}
@@ -198,7 +198,7 @@ function Rodada({ questoes, materia, rapido, daTrilha }: { questoes: Questao[]; 
       </div>
       {correcao && (
         <button type="button" className="principal" onClick={proxima}>
-          {indice + 1 === questoes.length ? 'Ver placar' : 'Próxima'}
+          {indice + 1 === questoes.length ? 'Terminar' : 'Próxima'}
         </button>
       )}
     </div>

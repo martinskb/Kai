@@ -34,7 +34,7 @@ export function Duvidas() {
     setIndo(texto); setAviso(''); setFalha('')
     try {
       const feita = await api<{ resposta: string | null }>(`/api/estudos/${id}/duvidas`, { corpo: { pergunta: texto, materia: busca.get('materia') ?? undefined } })
-      if (feita.resposta === null) setAviso('Não achei isso nos materiais deste estudo. Tente com outras palavras ou peça ao seu assistente um texto sobre o assunto.')
+      if (feita.resposta === null) setAviso('Não achei isso nos seus materiais. Tente com outras palavras.')
       else { setPergunta(''); recarregar() }
     } catch (e) {
       setFalha((e as Error).message)
@@ -55,7 +55,7 @@ export function Duvidas() {
         </div>
       </form>
       <div role="status">
-        {indo && <p className="procurando">Procurando nos seus materiais…</p>}
+        {indo && <p className="procurando">Procurando…</p>}
         {aviso && <p className="aviso">{aviso}</p>}
       </div>
       {falha && <p role="alert" className="erro">{falha}</p>}
@@ -63,7 +63,7 @@ export function Duvidas() {
         <Segurar key={d.id} como="article" className="duvida" opcoes={{ nome: d.pergunta.slice(0, 60), rota: `/api/duvidas/${d.id}`, oQue: 'dúvida', perde: '', ir: [], aoApagar: recarregar }}>
           <h2>{d.pergunta}</h2>
           <Texto>{d.resposta}</Texto>
-          <ul className="fontes" aria-label="De onde veio">{d.fontes.map((f, i) => <li key={i}><DeOnde f={f} /></li>)}</ul>
+          <ul className="fontes" aria-label="Onde está">{d.fontes.map((f, i) => <li key={i}><DeOnde f={f} /></li>)}</ul>
         </Segurar>
       ))}
     </>
