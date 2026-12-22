@@ -34,8 +34,6 @@ export async function pingar(de: Element, tom: Tom) {
   tinta.style.background = `radial-gradient(closest-side, ${alto} 90%, transparent)`
   gota.append(tinta)
   document.body.append(gota)
-  const conteudo = document.getElementById('raiz')!
-  const apagar = conteudo.animate({ opacity: [1, 1, 0], offset: [0, 0.8, 1] }, { duration: DURACAO, fill: 'forwards' })
   // o botão afunda, incha e solta a gota
   de.animate({ scale: [1, 0.86, 1.12, 1] }, { duration: 600, easing: 'ease-in-out' })
   // o último zero segura a tinta apagada: sem ele, ela volta no fim e pinta a tela toda
@@ -45,17 +43,14 @@ export async function pingar(de: Element, tom: Tom) {
     const cheia = raio / (LADO / 2 * 0.6), botao = width / LADO
     // um movimento só, do botão ao canto: em etapas, ela freia entre uma e outra e parece travar
     await gota.animate({ transform: [`scale(${botao * 0.7})`, `scale(${cheia})`] }, { duration: DURACAO, easing: 'cubic-bezier(.5, 0, .7, .8)', fill: 'forwards' }).finished
-    // só com o conteúdo apagado: a logo e os botões trocam de cor sem ninguém ver, e a foto do gesto de voltar sai limpa
+    // o conteúdo fica à vista o tempo todo: apagá-lo para trocar a cor parecia a tela piscando
     vestir(tom)
     await quadros(2)
     await refazerAnterior()
     await quadros(4)
-    apagar.cancel()
-    conteudo.animate({ opacity: [0, 1] }, { duration: 450, easing: 'ease-out' })
     await gota.animate({ opacity: [1, 0] }, { duration: 600, easing: 'ease-in-out', fill: 'forwards' }).finished
   } finally {
     vestir(tom)
-    apagar.cancel()
     gota.remove()
   }
 }
