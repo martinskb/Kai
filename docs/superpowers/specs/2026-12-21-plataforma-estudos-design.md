@@ -116,13 +116,14 @@ O Kaio pediu o MCP primeiro: os itens 2 e 5 já estão prontos, faltando testar 
 
 1. **Edital:** ler regras, pontuação, desconto por erro, nota mínima, data da prova e conteúdos por área; criar as matérias escolhidas.
    Vem primeiro porque o simulado e o cronograma dependem dele.
+   Vira também uma lista de tópicos por matéria (ideia do vídeo do Provy), que avança pelos acertos e mostra só o que estudar agora.
 2. **Guardar o texto dos PDFs:** hoje só ficam as questões. É a base das dúvidas e do MCP.
 3. **Tirar dúvidas** com o Gemini usando só o material da pessoa, com a página citada.
 4. **Importar por link:** só http/https, com limite de tamanho e de tempo.
 5. **MCP em `/mcp`, com OAuth:** Claude e ChatGPT primeiro, OpenCode e Muse depois. Nenhuma ferramenta de apagar; o que a IA cria é rascunho.
 6. **Provas antigas:** banco próprio de provas de bancas e do Enem, trazidas pelo MCP.
 7. **Simulados** com as regras do edital (desconto, nota mínima, peso; no Enem, a nota por TRI precisa de estudo antes).
-8. **Fichas** de revisão.
+8. **Fichas** de revisão espaçada: ver a resposta, dizer se foi fácil ou difícil, e isso decide quando volta. Questão errada pode virar ficha. (proposta: logo depois do edital)
 9. **Redação:** guardar temas, sugerir os prováveis conforme o edital e corrigir textos.
 10. **Cronograma** pelos dias e horas livres até a prova, com simulado diagnóstico opcional antes.
 11. **Livros:** anexar PDF ou EPUB (R2) e fazer exercícios sobre a leitura.
