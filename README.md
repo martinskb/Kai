@@ -16,6 +16,18 @@
   <a href="#rodar">Rodar</a>
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/React-4a1220?style=flat&logo=react&logoColor=white" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-4a1220?style=flat&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Vite-4a1220?style=flat&logo=vite&logoColor=white" alt="Vite">
+  <img src="https://img.shields.io/badge/Hono-4a1220?style=flat&logo=hono&logoColor=white" alt="Hono">
+  <img src="https://img.shields.io/badge/Cloudflare-4a1220?style=flat&logo=cloudflare&logoColor=white" alt="Cloudflare">
+  <img src="https://img.shields.io/badge/Postgres-4a1220?style=flat&logo=postgresql&logoColor=white" alt="Postgres">
+  <img src="https://img.shields.io/badge/Drizzle-4a1220?style=flat&logo=drizzle&logoColor=white" alt="Drizzle">
+  <img src="https://img.shields.io/badge/Gemini-4a1220?style=flat&logo=googlegemini&logoColor=white" alt="Gemini">
+  <img src="https://img.shields.io/badge/MCP-4a1220?style=flat&logo=modelcontextprotocol&logoColor=white" alt="MCP">
+</p>
+
 ## Estudar
 
 <img src="docs/imagens/celular.webp" alt="No celular: um estudo, uma leitura, o treino rápido, uma ficha e o resultado de um simulado">
@@ -108,6 +120,10 @@ A frase do início muda a cada abertura: tem provérbio, escritor, filme e anime
 
 ## Por dentro
 
+<details>
+<summary>Como as partes se ligam e onde fica cada coisa</summary>
+<br>
+
 ```mermaid
 flowchart LR
   P["Celular e computador"] --> K
@@ -115,14 +131,6 @@ flowchart LR
   K["Kai na Cloudflare"] --> N[("Neon<br>Postgres")]
   K --> G["Gemini"]
 ```
-
-| Parte | Feita com |
-|---|---|
-| **Tela** | React 19, React Router e Vite, com CSS próprio |
-| **Servidor** | Hono na Cloudflare Workers, com aviso em tempo real por Durable Objects |
-| **Banco** | Postgres no Neon, com Drizzle; no computador, PGlite |
-| **Entrada** | Better Auth, com OAuth para os assistentes |
-| **Fonte** | Kai Display, desenhada para o app |
 
 ```
 src/web       telas
@@ -132,6 +140,10 @@ design        ícone e fonte
 scripts       contas, segredos e publicação
 tests         testes
 ```
+
+No computador, o banco é uma pasta (PGlite). A fonte Kai Display foi desenhada para o app.
+
+</details>
 
 ## Rodar
 
