@@ -72,7 +72,7 @@ function NovoAcesso({ acesso, fechar }: { acesso: Acesso; fechar: () => void }) 
     <section className="acesso">
       <h2 ref={titulo} tabIndex={-1}>Senha de {acesso.usuario}</h2>
       <p className="senha">{acesso.senha}</p>
-      <p>Ela aparece só agora. No primeiro acesso a pessoa cria a dela.</p>
+      <p>Anote agora: ela não aparece de novo. No primeiro acesso, a pessoa troca.</p>
       <p className="acoes">
         <button type="button" onClick={() => void copiar()}>Copiar acesso</button>
         <button type="button" onClick={fechar}>Já anotei</button>

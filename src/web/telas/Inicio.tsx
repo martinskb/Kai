@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { api } from '../api'
+import { Adicionar, Comeco, EXEMPLO, novoEstudo } from '../adicionar'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto } from '../comum'
 import { situacao, totais, useEstudos, type Estudo } from '../estudos'
@@ -10,17 +10,11 @@ const Capa = ({ estudo }: { estudo: Estudo }) => <CapaQueAnda materia={{ ...estu
 
 export function Inicio() {
   const { dados, erro, recarregar } = useEstudos()
+  const irPara = useNavigate()
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto tipo="inicio" />
-  if (dados.length === 0) {
-    return (
-      <div className="primeiro">
-        <h1>O que você quer estudar?</h1>
-        <NovoEstudo />
-        <p className="aviso">Dê um nome. Depois é só colocar os PDFs, e o Kai separa as matérias.</p>
-      </div>
-    )
-  }
+  const criar = async (nome: string) => irPara(`/estudos/${(await novoEstudo(nome)).id}`)
+  if (dados.length === 0) return <Comeco pergunta="O que você quer estudar?" criar={criar} />
   const [ultimo, ...outros] = dados
   return (
     <div className="estudos">
@@ -35,45 +29,16 @@ export function Inicio() {
         </article>
         {outros.length > 0 && <Cartoes estudos={outros.slice(0, 2)} />}
       </div>
-      {outros.length > 2 && <Cartoes estudos={outros.slice(2)} />}
-      <NovoEstudo rotulo />
+      <Cartoes estudos={outros.slice(2)}>
+        <li><Adicionar className="estudo" pergunta="O que você quer estudar?" exemplo={EXEMPLO} maximo={120} criar={criar}><b>Novo estudo</b></Adicionar></li>
+      </Cartoes>
     </div>
   )
 }
 
-const Cartoes = ({ estudos }: { estudos: Estudo[] }) => (
+const Cartoes = ({ estudos, children }: { estudos: Estudo[]; children?: ReactNode }) => (
   <ul className="outros">
     {estudos.map((e) => <li key={e.id}><Link className="estudo" to={`/estudos/${e.id}`}><Capa estudo={e} /><p><b>{e.nome}</b><small>{situacao(e)}</small></p></Link></li>)}
+    {children}
   </ul>
 )
-
-function NovoEstudo({ rotulo = false }) {
-  const [nome, setNome] = useState('')
-  const [erro, setErro] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const irPara = useNavigate()
-
-  async function criar(evento: FormEvent) {
-    evento.preventDefault()
-    setErro('')
-    setEnviando(true)
-    try {
-      const { id } = await api<{ id: string }>('/api/estudos', { corpo: { nome } })
-      void irPara(`/estudos/${id}`)
-    } catch (e) {
-      setErro((e as Error).message)
-      setEnviando(false)
-    }
-  }
-
-  return (
-    <form onSubmit={criar} className="novo">
-      <label htmlFor="nome" className={rotulo ? undefined : 'so-leitor'}>O que você quer estudar?</label>
-      <div className="linha acoes">
-        <input id="nome" required maxLength={120} autoComplete="off" placeholder="Concurso, idioma, assunto…" value={nome} onChange={(e) => setNome(e.target.value)} />
-        <button className="principal" disabled={enviando}>Criar</button>
-      </div>
-      {erro && <p role="alert" className="erro">{erro}</p>}
-    </form>
-  )
-}

@@ -1,7 +1,8 @@
 import { useState, type ChangeEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import type { QuestaoCriada, Rascunho, TipoPedido } from '../../rascunho'
 import type { Lido } from '../../server/leitor'
+import { Comeco, novoEstudo } from '../adicionar'
 import { api } from '../api'
 import { Erro, Esqueleto } from '../comum'
 import { conferir, conferirCriadas } from '../conferir'
@@ -40,7 +41,7 @@ export function Importar() {
     try {
       const pdf = await abrirPdf(arquivo)
       const textos = await textoDasPaginas(pdf)
-      setPasso('Lendo as questões… Pode levar um minuto. Deixe esta tela aberta.')
+      setPasso('Lendo as questões… Leva até um minuto, não feche.')
       const lido = await enviarPdf<Lido>(arquivo, pdf, como)
       if (lido.tipo !== 'questoes') setOutro({ arquivo, tipo: lido.tipo, titulo: lido.titulo })
       else if (lido.questoes.length === 0) setFalha('Não achei nenhuma questão neste PDF.')
@@ -63,7 +64,7 @@ export function Importar() {
 
   async function criar({ arquivo, titulo }: { arquivo: File; titulo: string }, quantas: number, tipo: TipoPedido) {
     setFalha('')
-    setPasso('Criando as questões… Pode levar um minuto. Deixe esta tela aberta.')
+    setPasso('Criando as questões… Leva até um minuto, não feche.')
     try {
       const pdf = await abrirPdf(arquivo)
       const textos = await textoDasPaginas(pdf)
@@ -85,11 +86,11 @@ export function Importar() {
 
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
-  if (!estudo) return <><h1>Enviar PDF</h1><p>Primeiro diga o que você quer estudar.</p><Link className="botao principal" to="/">Começar</Link></>
+  if (!estudo) return <Comeco pergunta="O PDF é para qual estudo?" criar={async (nome) => { await novoEstudo(nome); recarregar() }} />
   return (
     <>
       <h1>Enviar PDF</h1>
-      <p>De uma prova ou lista, o Kai copia as questões. De um texto, ele cria. Você confere antes de estudar.</p>
+      <p>Prova, lista de questões ou um texto para virar questões.</p>
       {dados.length > 1 && !materia && (
         <p className="onde"><label htmlFor="estudo">Estudo</label>
           <select id="estudo" value={estudo.id} disabled={!!passo} onChange={(e) => setEscolhido(e.target.value)}>{dados.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>
@@ -102,16 +103,16 @@ export function Importar() {
       {outro && !passo && (
         <section className="achado" role="status">
           <h2>Parece {NOMES[outro.tipo]}</h2>
-          {outro.tipo === 'gabarito' ? <p>Envie primeiro a prova. O gabarito entra na tela de conferir.</p> : (
+          {outro.tipo === 'gabarito' ? <p>Mande a prova primeiro. O gabarito vem depois.</p> : (
             <>
-              <p>{outro.tipo === 'edital' ? 'Ainda não separo as regras do edital, mas posso criar questões com o texto dele.' : 'Quer que eu crie questões com o que está nele?'}</p>
+              <p>{outro.tipo === 'edital' ? 'Ainda não leio editais, mas posso criar questões com este texto.' : 'Quer questões sobre ele?'}</p>
               <Pedido comTipo ocupado={false} pedir={(quantas, tipo) => void criar(outro, quantas, tipo)} />
             </>
           )}
-          <button type="button" onClick={() => void ler(outro.arquivo, 'questoes')}>É uma prova, leia assim mesmo</button>
+          <button type="button" onClick={() => void ler(outro.arquivo, 'questoes')}>É uma prova</button>
         </section>
       )}
-      <p className="aviso">O arquivo vai para o Gemini, do Google, que no plano grátis pode usá-lo para melhorar os produtos dele. Não envie nada pessoal.</p>
+      <p className="aviso">Quem lê é o Gemini, do Google, e no plano grátis ele pode aproveitar o arquivo. Não envie nada pessoal.</p>
     </>
   )
 }

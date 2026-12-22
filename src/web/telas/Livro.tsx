@@ -85,7 +85,7 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
         {erro && <p role="alert" className="erro">{erro}</p>}
         <div aria-live="polite">
           {texto === 'procurando' && <p>Procurando o livro…</p>}
-          {texto === 'nada' && <p>Não reconheci este livro. Você pode preencher os dados abaixo.</p>}
+          {texto === 'nada' && <p>Não achei este livro. Preencha abaixo, se quiser.</p>}
           {texto && typeof texto === 'object' && 'erro' in texto && <p className="erro">{texto.erro}</p>}
           {texto && typeof texto === 'object' && 'valor' in texto && (
             <section className="achado">
@@ -118,7 +118,7 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
 
         <input ref={seletor} type="file" accept="image/*" hidden onChange={escolher} />
         <p className="acoes">
-          <button type="button" disabled={enviando} onClick={() => seletor.current?.click()}>{l.capa ? 'Trocar capa' : 'Colocar capa'}</button>
+          <button type="button" disabled={enviando} onClick={() => seletor.current?.click()}>{l.capa ? 'Trocar capa' : 'Adicionar capa'}</button>
           {l.capa && <button type="button" disabled={enviando} onClick={() => void gravar(() => api(`${rota}/capa`, { metodo: 'DELETE' }))}>Tirar capa</button>}
           <button type="button" disabled={procurando} onClick={buscar}>Buscar dados</button>
         </p>

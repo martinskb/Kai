@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api'
+import { recomecar } from '../historico'
 
 /** `primeira`: a pessoa entrou com a senha provisória e só sai desta tela com uma senha dela. */
 export function TrocarSenha({ usuario, primeira = false, sair }: { usuario: string; primeira?: boolean; sair?: () => void }) {
@@ -17,7 +18,7 @@ export function TrocarSenha({ usuario, primeira = false, sair }: { usuario: stri
     setEnviando(true)
     try {
       await api('/api/senha', { metodo: 'PUT', corpo: { atual, nova } })
-      location.assign(primeira ? '/' : '/perfil')
+      recomecar(primeira ? '/' : '/perfil')
     } catch (e) {
       setErro((e as Error).message)
       setEnviando(false)

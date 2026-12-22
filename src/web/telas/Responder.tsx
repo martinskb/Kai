@@ -39,10 +39,10 @@ export function Responder({ rapido = false }) {
   if (dados.questoes.length === 0) {
     return (
       <div className={moldura}>
-        <h1>Nada para responder ainda</h1>
+        <h1>Nada por aqui</h1>
         <p>{rapido
-          ? 'O treino rápido usa questões de certo ou errado, e esta matéria ainda não tem nenhuma.'
-          : 'Esta matéria não tem questões. Crie a primeira para começar a responder.'}</p>
+          ? 'O treino usa questões de certo ou errado, e aqui não há nenhuma.'
+          : 'Esta matéria está sem questões.'}</p>
         <p className="acoes">
           <Link className="botao principal" to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
           <Link className="botao" to={`/materias/${id}`}>Voltar</Link>

@@ -3,13 +3,14 @@ import { inferAdditionalFields, usernameClient } from 'better-auth/client/plugin
 import { createAuthClient } from 'better-auth/react'
 import { lazy, StrictMode, Suspense, useEffect, useLayoutEffect, useRef, useState, ViewTransition } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router'
+import { unstable_HistoryRouter as Roteador, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { Erro, Esqueleto, NaoEncontrado } from './comum'
 import '@fontsource-variable/golos-text'
 import './estilo.css'
 import type { Auth } from '../server/auth'
 import { api } from './api'
 import { ComEstudos } from './estudos'
+import { historico, porBase, recomecar } from './historico'
 import { Convite, useConvite } from './instalar'
 import { Logo } from './marca'
 import { Menu } from './menu'
@@ -67,6 +68,8 @@ function App() {
     return () => { vivo = false }
   }, [pessoa])
 
+  useEffect(() => { if (pessoa) porBase() }, [pessoa])
+
   // sem sessão a biblioteca volta a "pendente" a cada nova consulta; só a primeira troca a tela
   if (!isPending) carregou.current = true
   if (!carregou.current) return <><header className="topo"><Logo /></header><main className="pagina"><Esqueleto /></main></>
@@ -91,7 +94,7 @@ function App() {
     const falhou = await auth.signOut().then((r) => r.error, (e) => e)
     // recarregar apaga o que ficou na memória antes de outra pessoa entrar
     if (falhou) setErroAoSair('Não foi possível sair. Tente de novo.')
-    else location.assign('/entrar')
+    else recomecar('/entrar')
   }
 
   const usuario = sessao.user.username ?? ''
@@ -140,8 +143,8 @@ function App() {
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <Roteador history={historico}>
       <App />
-    </BrowserRouter>
+    </Roteador>
   </StrictMode>,
 )

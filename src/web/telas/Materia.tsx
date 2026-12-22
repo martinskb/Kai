@@ -63,7 +63,7 @@ export function Materia() {
       <Totais {...placar} />
       <h2>Questões</h2>
       {questoes.length > 0 && <CriarParecidas materia={materia.id} />}
-      {questoes.length === 0 ? <p>Ainda não há questões nesta matéria.</p> : (
+      {questoes.length === 0 ? <p className="aviso">Nenhuma por enquanto.</p> : (
         <ol className="lista">
           {questoes.map((q, i) => (
             <li key={q.id}>

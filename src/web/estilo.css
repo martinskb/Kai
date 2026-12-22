@@ -129,10 +129,8 @@ article.estudo > .figura { width: 100%; aspect-ratio: 5 / 2; }
 article.estudo > div { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem; }
 article.estudo p { font-size: 1.25rem; }
 article.estudo small { font-size: .95rem; }
-.novo { max-width: 34rem; margin: .5rem 0 0; gap: .35rem; }
 .linha { flex-wrap: nowrap; }
 .linha input { flex: 1; min-width: 0; }
-.primeiro .novo { margin-top: 1rem; }
 .cabeca { display: flex; align-items: center; gap: .9rem; margin-bottom: 1.25rem; }
 .cabeca > .figura { width: 4rem; flex: none; }
 .cabeca > div { flex: 1; min-width: 0; }
@@ -141,23 +139,47 @@ article.estudo small { font-size: .95rem; }
 .volta::before { content: ''; width: .5rem; height: .75rem; background: currentColor; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 .volta:hover { color: var(--texto); }
 .fichas { list-style: none; margin: .75rem 0; padding: 0; display: grid; gap: .5rem; }
-.fichas li > * { display: flex; align-items: center; gap: .9rem; min-height: 3.5rem; padding-right: 1rem; background: var(--superficie); text-decoration: none; }
-.fichas li > :not(:has(.figura)) { padding-left: 1rem; }
+.fichas li > :not(dialog) { display: flex; align-items: center; gap: .9rem; min-height: 3.5rem; padding-right: 1rem; background: var(--superficie); text-decoration: none; }
+.fichas li > :not(:has(.figura), .vaga, dialog) { padding-left: 1rem; }
 .fichas .figura { width: 3.5rem; flex: none; }
 .fichas b { flex: 1; min-width: 0; padding: .5rem 0; font-weight: 600; line-height: 1.25; }
 .fichas small { flex: none; }
 .fichas a:hover b { text-decoration: underline; text-underline-offset: 4px; }
 .pendente { padding: .15rem .5rem; background: #f2b705; color: #16181c; font-weight: 600; }
-.solta { display: grid; gap: .15rem; padding: .9rem 1rem; border: 2px dashed var(--borda); text-decoration: none; }
-.solta:hover { background: var(--superficie); border-color: var(--texto); }
 .onde { max-width: 24rem; }
+
+/* o lugar vago no fim das listas, na forma do item que falta */
+.vaga { border: 0; padding: 0; color: var(--fraco); font-weight: 600; text-align: left; }
+.vaga:hover, .vaga:hover:enabled { color: var(--texto); }
+.vaga i { display: grid; place-items: center; background: var(--campo); }
+.vaga i::before { content: ''; width: 1.5rem; height: 1.5rem; background: currentColor; clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%); }
+.vaga.livro { display: block; width: 100%; background: none; line-height: inherit; }
+.vaga.livro i { aspect-ratio: 2 / 3; }
+.vaga.livro i::before { width: 2.25rem; height: 2.25rem; }
+.vaga.livro:hover i { background: var(--vazio); }
+.vaga.estudo { width: 100%; background: var(--superficie); align-items: center; gap: .9rem; font-size: 1.05rem; }
+.vaga.estudo i { width: 4.75rem; aspect-ratio: 1; flex: none; }
+.fichas .vaga { width: 100%; padding: 0; gap: .9rem; }
+.fichas .vaga i { width: 3.5rem; aspect-ratio: 1; flex: none; }
+.fichas .vaga i::before { width: 1.1rem; height: 1.1rem; }
+
+.janela { width: min(100% - 2rem, 28rem); margin: 16vh auto auto; padding: 0; border: 0; background: var(--superficie); color: var(--texto); box-shadow: var(--sombra); }
+.janela[open] { animation: entrar .22s cubic-bezier(.2, .7, .2, 1); }
+.janela::backdrop { background: #000000a6; }
+.janela form { margin: 0; padding: 1.5rem; }
+.janela h1 { font-size: 1.35rem; margin-bottom: .5rem; }
+.janela .acoes, .comeco .acoes { margin: .75rem 0 0; }
+
+.comeco { min-height: calc(100dvh - 7.5rem); max-width: 30rem; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; }
+.faixa { display: grid; grid-template-columns: repeat(3, 1fr); }
+.comeco form { margin: 1.75rem 0 0; }
+.comeco h1 { margin-bottom: .5rem; }
 
 .materias { padding: 1.25rem 1rem 2rem; }
 .quadro { list-style: none; margin: 1.25rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(6rem, 100%), 1fr)); gap: 1.1rem .75rem; }
 .quadro a { display: block; text-decoration: none; }
 .quadro b { display: block; margin-top: .5rem; font-weight: 600; line-height: 1.25; }
 .quadro a:hover b { text-decoration: underline; text-underline-offset: 4px; }
-.nova-materia { max-width: 30rem; }
 
 /* ação principal: do tamanho do que diz, nunca uma faixa */
 .continuar { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 48px; padding: 0 1.5rem; background: var(--vinho); color: #fff; font-weight: 700; text-decoration: none; }

@@ -53,7 +53,7 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
           <h1 className="nome">{usuario}</h1>
           <input ref={seletor} type="file" accept="image/*" hidden onChange={escolher} />
           <p className="acoes">
-            <button type="button" disabled={enviando} onClick={() => seletor.current?.click()}>{foto ? 'Trocar foto' : 'Colocar foto'}</button>
+            <button type="button" disabled={enviando} onClick={() => seletor.current?.click()}>{foto ? 'Trocar foto' : 'Adicionar foto'}</button>
             {foto && <button type="button" disabled={enviando} onClick={() => void gravar(() => api('/api/perfil/foto', { metodo: 'DELETE' }))}>Remover foto</button>}
           </p>
           {erroDaFoto && <p role="alert" className="erro">{erroDaFoto}</p>}
@@ -85,7 +85,7 @@ function Progresso({ resumo, materias }: { resumo: Awaited<ReturnType<typeof res
         <div><dt>{resumo.respostas === 1 ? 'resposta' : 'respostas'}</dt><dd>{resumo.respostas}</dd></div>
         <div><dt>de acerto</dt><dd>{resumo.respostas ? `${Math.round((resumo.acertos / resumo.respostas) * 100)}%` : '-'}</dd></div>
       </dl>
-      {estudadas.length === 0 && <p>Responda sua primeira questão para ver seu progresso aqui.</p>}
+      {estudadas.length === 0 && <p>Seu progresso aparece aqui.</p>}
       {grupos.map(([titulo, lista]) => lista.length > 0 && (
         <section key={titulo}>
           <h2>{titulo}</h2>

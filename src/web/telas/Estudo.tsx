@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Adicionar } from '../adicionar'
 import { api } from '../api'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto, NaoEncontrado } from '../comum'
@@ -42,13 +42,15 @@ export function Estudo() {
       <div className="duas">
         <section>
           <h2>Matérias</h2>
-          {estudo.materias.length === 0 && <p className="aviso">O Kai cria as matérias a partir das provas que você enviar.</p>}
           <ul className="fichas">
             {estudo.materias.map((m) => (
               <li key={m.id}><Link to={`/materias/${m.id}`}><CapaQueAnda materia={m} /><b>{m.nome}</b><small>{m.totalQuestoes ? `${m.certas} de ${m.totalQuestoes}` : 'sem questões'}</small></Link></li>
             ))}
+            <li>
+              <Adicionar className="ficha" pergunta="Qual é a matéria?" exemplo="Nome da matéria" maximo={120}
+                criar={async (nome) => { await api(`/api/estudos/${estudo.id}/materias`, { corpo: { nome } }); recarregar() }}><b>Nova matéria</b></Adicionar>
+            </li>
           </ul>
-          <NovaMateria estudo={estudo.id} aoCriar={recarregar} />
         </section>
         <section>
           <h2>Materiais</h2>
@@ -60,45 +62,12 @@ export function Estudo() {
                   : <span><b>{m.titulo}</b><small>{m.aprovadas === 1 ? '1 questão' : `${m.aprovadas} questões`}</small></span>}
               </li>
             ))}
+            <li><Link className="vaga ficha" to={`/importar?estudo=${estudo.id}`}><i aria-hidden="true" /><b>Enviar PDF</b></Link></li>
           </ul>
-          <Link className="solta" to={`/importar?estudo=${estudo.id}`}><b>Colocar um PDF</b><small>Prova, lista de questões ou um texto para estudar.</small></Link>
         </section>
       </div>
       <Editar de={{ ...estudo, ...totais(estudo) }} rota={`/api/estudos/${estudo.id}`} oQue="estudo" aoTrocar={recarregar} aoApagar={() => void irPara('/', { replace: true })}
         perde={estudo.materias.length + estudo.materiais.length === 0 ? '' : 'as matérias, as questões, as respostas e os PDFs dele'} />
     </>
-  )
-}
-
-function NovaMateria({ estudo, aoCriar }: { estudo: string; aoCriar: () => void }) {
-  const [erro, setErro] = useState('')
-  const [enviando, setEnviando] = useState(false)
-
-  async function criar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
-    const formulario = evento.currentTarget
-    setErro('')
-    setEnviando(true)
-    try {
-      await api(`/api/estudos/${estudo}/materias`, { corpo: { nome: new FormData(formulario).get('nome') } })
-      formulario.reset()
-      aoCriar()
-    } catch (e) {
-      setErro((e as Error).message)
-    }
-    setEnviando(false)
-  }
-
-  return (
-    <details className="a-mao">
-      <summary>Criar matéria à mão</summary>
-      <form onSubmit={criar}>
-        <div className="linha acoes">
-          <input name="nome" aria-label="Nome da matéria" required maxLength={120} autoComplete="off" />
-          <button disabled={enviando}>Criar</button>
-        </div>
-        {erro && <p role="alert" className="erro">{erro}</p>}
-      </form>
-    </details>
   )
 }

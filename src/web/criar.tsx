@@ -32,9 +32,9 @@ export function CriarParecidas({ materia }: { materia: string }) {
   return (
     <details className="a-mao">
       <summary>Criar parecidas</summary>
-      <p className="aviso">Questões novas no estilo das que já estão aqui. As suas vão para o Gemini, do Google, que no plano grátis pode usá-las para melhorar os produtos dele.</p>
+      <p className="aviso">Quem cria é o Gemini, do Google, e no plano grátis ele pode aproveitar suas questões.</p>
       <Pedido ocupado={ocupado} pedir={(n) => void pedir(n)} />
-      {ocupado && <p role="status" className="lendo-pdf">Criando… Pode levar um minuto. Deixe esta tela aberta.</p>}
+      {ocupado && <p role="status" className="lendo-pdf">Criando… Leva até um minuto, não feche.</p>}
       {erro && <p role="alert" className="erro">{erro}</p>}
     </details>
   )

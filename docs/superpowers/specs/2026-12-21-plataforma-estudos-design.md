@@ -1,6 +1,6 @@
 # Plataforma de estudos: desenho
 
-Data: 2026-12-21. Situação: aguardando aprovação do Kaio.
+Data: 2026-12-21. Aprovado pelo Kaio.
 Itens marcados com (proposta) são escolhas do Claude, abertas a correção.
 
 ## Para que serve
@@ -91,24 +91,39 @@ Questões criadas por qualquer IA entram como rascunho até a pessoa aprovar. (p
 - Link: o Worker busca a página e guarda o texto. Só http/https, com limite de tamanho e de tempo.
 - Falha na importação mostra o motivo e não deixa material pela metade.
 
-## Etapas
+## Situação em 2026-12-21
 
-1. **Base local:** tabelas, login, matérias, questões, responder, resumo e testes. Banco local, sem conta.
-   Pronto quando duas contas usam o app e uma não enxerga nada da outra.
-2. **Publicação:** Neon e Cloudflare. Primeiro teste: o login cabe no limite do plano.
-3. **Materiais e Gemini:** importar PDF e link, dúvidas e geração de questões.
-4. **MCP:** OAuth e ferramentas; Claude e ChatGPT primeiro, OpenCode e Muse depois.
+No ar e na `main`: login e pessoas (só o administrador cria contas), estudos com matérias e PDFs dentro, questões, treino rápido,
+perfil, estante com leitura em foco, leitor de provas com gabarito, questões criadas de um texto e parecidas.
 
-Avisar o Kaio antes de criar conta, fazer login ou publicar.
+## O que falta, na ordem sugerida
+
+1. **Edital:** ler regras, pontuação, desconto por erro, nota mínima, data da prova e conteúdos por área; criar as matérias escolhidas.
+   Vem primeiro porque o simulado e o cronograma dependem dele.
+2. **Guardar o texto dos PDFs:** hoje só ficam as questões. É a base das dúvidas e do MCP.
+3. **Tirar dúvidas** com o Gemini usando só o material da pessoa, com a página citada.
+4. **Importar por link:** só http/https, com limite de tamanho e de tempo.
+5. **MCP em `/mcp`, com OAuth:** Claude e ChatGPT primeiro, OpenCode e Muse depois. Nenhuma ferramenta de apagar; o que a IA cria é rascunho.
+6. **Provas antigas:** banco próprio de provas de bancas e do Enem, trazidas pelo MCP.
+7. **Simulados** com as regras do edital (desconto, nota mínima, peso; no Enem, a nota por TRI precisa de estudo antes).
+8. **Fichas** de revisão.
+9. **Redação:** guardar temas, sugerir os prováveis conforme o edital e corrigir textos.
+10. **Cronograma** pelos dias e horas livres até a prova, com simulado diagnóstico opcional antes.
+11. **Livros:** anexar PDF ou EPUB (R2) e fazer exercícios sobre a leitura.
+
+Pontas soltas:
+- Copiar as figuras das questões; hoje a questão só fica marcada.
+- Imagem própria como capa de estudo e matéria.
+- Testar com prova e apostila reais, e no Safari.
+
+Avisar o Kaio antes de criar conta, fazer login ou contratar algo pago.
 
 ## Riscos em aberto
 
-- Plano grátis da Cloudflare: 10 ms de processamento por requisição. Hash de senha medido no PC: 35 a
-  210 ms. Se o login falhar no teste da etapa 2, decidir com o Kaio (provável plano pago). Não enfraquecer o hash.
+- Plano grátis da Cloudflare: 10 ms de processamento por requisição. O login está no ar dentro dele. Não enfraquecer o hash.
 - O Gemini grátis pode usar o conteúdo enviado para melhorar produtos (visto em fórum, não confirmado
   na página oficial). Evitar PDFs pessoais.
 - Limites atuais do R2 e do Gemini grátis: conferir antes das etapas 2 e 3.
-- Prints da plataforma do X não encontrados. O visual definitivo espera por eles; a etapa 1 usa telas simples.
 
 ## A cargo de quem constrói
 

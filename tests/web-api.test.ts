@@ -1,5 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { api } from '../src/web/api'
+import { recomecar } from '../src/web/historico'
+
+// o histórico só existe no navegador
+vi.mock('../src/web/historico', () => ({ recomecar: vi.fn() }))
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -30,9 +34,7 @@ test('sem conexão, a mensagem sai em português', async () => {
 })
 
 test('em 401 volta para a tela de entrada', async () => {
-  const assign = vi.fn()
-  vi.stubGlobal('location', { assign })
   responder(Response.json({ erro: 'Entre com seu usuário e senha.' }, { status: 401 }))
   await expect(api('/api/materias')).rejects.toThrow('Entre com seu usuário e senha.')
-  expect(assign).toHaveBeenCalledWith('/entrar')
+  expect(recomecar).toHaveBeenCalledWith('/entrar')
 })
