@@ -7,8 +7,8 @@
   --tom: oklch(var(--l) var(--c) var(--h));
   --tom-fundo: oklch(calc(var(--l) - .1) calc(var(--c) * .75) var(--h));
   --tom-brilho: linear-gradient(oklch(calc(var(--l) + .06) var(--c) var(--h)), oklch(calc(var(--l) - .03) calc(var(--c) * .97) var(--h)));
-  --fundo: oklch(.955 .008 var(--h));
-  --superficie: #ffffffa6;
+  --fundo: oklch(.925 calc(var(--c) * .1) var(--h));
+  --superficie: #ffffffe0;
   --campo: oklch(var(--l) var(--c) var(--h) / .09);
   --borda: oklch(.6 .03 var(--h));
   --texto: #16181c;
@@ -465,12 +465,19 @@ form.porta { display: grid; }
 .subida { position: absolute; inset: auto 0 0; width: 100%; height: auto; display: block; }
 .subida rect { fill: #0000002e; transition: fill .5s ease-out; }
 .subida .aceso { fill: #ffffff2b; }
-.subida .ponto-pula { fill: #fff; }
-/* andar e pular em ritmos diferentes desenham o salto */
-.ponto-anda { transition: translate .55s cubic-bezier(.2, 0, 0, 1); }
-.ponto-pula { transition: translate .4s cubic-bezier(.2, 0, 0, 1); }
+.subida g rect { fill: #fff; transform-box: fill-box; transform-origin: center; }
+/* sobe antes de andar: é o que faz parecer um pulo de degrau em degrau */
+.ponto-anda { transition: translate .15s .03s ease-in-out; }
+.ponto-pula { transition: translate .12s ease-out; }
 .subida > rect { animation: erguer .6s calc(var(--i) * 60ms) cubic-bezier(.2, 0, 0, 1) backwards; }
 .subida > g { animation: surgir .3s .6s ease-out backwards; }
+.festa { overflow: visible; }
+.festa > rect { animation: brilhar .5s calc(var(--i) * 45ms + .15s) ease-out; }
+.festa .ponto-gira { animation: saltar .7s .15s cubic-bezier(.3, 0, .3, 1) both; }
+.festa .onda { fill: none; stroke: #fff; stroke-width: 5; animation: espalhar .65s calc(var(--i) * 130ms + .3s) ease-out both; }
+@keyframes saltar { 0% { transform: none; } 45% { transform: translateY(-46px) rotate(90deg) scale(1.15); } 100% { transform: rotate(180deg); } }
+@keyframes espalhar { from { opacity: .9; transform: none; } to { opacity: 0; transform: scale(4.5); } }
+@keyframes brilhar { 40% { fill: #ffffff8c; } }
 @keyframes erguer { from { transform: translateY(100%); } }
 button.continuar { border: 0; cursor: pointer; }
 .painel > p, .painel > form { margin-inline: 1.25rem; }

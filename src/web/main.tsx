@@ -64,6 +64,7 @@ function App() {
   useVersaoNova(pathname)
   const ultima = useRef<'dentro' | 'fora' | null>(null)
   const [erroAoSair, setErroAoSair] = useState('')
+  const [chegando, setChegando] = useState(false)
   const [foto, setFoto] = useState<string | null>(null)
   const pessoa = sessao?.user.id
   useEffect(() => {
@@ -97,15 +98,23 @@ function App() {
   // só o servidor diz que não há ninguém: falha ou nova consulta no meio não leva para a tela de entrar
   if (!sessao && ultima.current !== 'fora') return <Chegando demorou={demorou} />
 
-  if (!sessao) {
+  if (!sessao || chegando) {
     const entrar = async (usuario: string, senha: string) => {
-      const { error: erro } = await auth.signIn.username({ username: usuario, password: senha })
-      return erro ? erro.status : null
+      // a sessão nova já trocaria a tela: segura a entrada até o ponto chegar ao topo da escada
+      setChegando(true)
+      try {
+        const { error: erro } = await auth.signIn.username({ username: usuario, password: senha })
+        if (erro) setChegando(false)
+        return erro ? erro.status : null
+      } catch (falha) {
+        setChegando(false)
+        throw falha
+      }
     }
     return (
       <main>
         <Routes>
-          {['/entrar', '/conectar'].map((rota) => <Route key={rota} path={rota} element={<Entrar entrar={entrar} />} />)}
+          {['/entrar', '/conectar'].map((rota) => <Route key={rota} path={rota} element={<Entrar entrar={entrar} aoChegar={() => setChegando(false)} />} />)}
           <Route path="*" element={<Navigate to="/entrar" replace />} />
         </Routes>
       </main>
