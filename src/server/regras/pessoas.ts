@@ -1,5 +1,6 @@
 import { and, count, eq, sql } from 'drizzle-orm'
 import type { Auth } from '../auth'
+import { desconectar } from '../conexoes'
 import { criarConta, trocarSenha } from '../contas'
 import { materia, questao, session, tentativa, user, type Db } from '../db/schema'
 
@@ -46,7 +47,7 @@ export async function gerarSenha(db: Db, auth: Auth, id: string): Promise<{ usua
   const [pessoa] = await db.update(user).set({ trocarSenha: true }).where(alvo(id)).returning({ usuario: user.username })
   if (!pessoa?.usuario) return null
   const senha = sortearSenha()
-  await trocarSenha(auth, pessoa.usuario, senha)
+  await trocarSenha(db, auth, pessoa.usuario, senha)
   // uma troca que a pessoa fazia neste instante pode ter tirado a marca
   await db.update(user).set({ trocarSenha: true }).where(alvo(id))
   return { usuario: pessoa.usuario, senha }
@@ -57,6 +58,7 @@ export async function bloquear(db: Db, id: string, bloqueado: boolean): Promise<
   if (!pessoa) return null
   // também ao desbloquear: uma sessão aberta no instante do bloqueio não volta a valer
   await db.delete(session).where(eq(session.userId, id))
+  await desconectar(db, id)
   return pessoa
 }
 

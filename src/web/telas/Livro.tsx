@@ -4,7 +4,9 @@ import type { Sugestao } from '../../server/sugestoes'
 import { api } from '../api'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 import { reduzir } from '../imagem'
+import { Escolha } from '../escolha'
 import { Destaque, type Livro as DadosDoLivro } from '../livro'
+import { doLivro, Mais } from '../opcoes'
 
 type Achado<T> = 'procurando' | 'nada' | { erro: string } | { valor: T } | null
 
@@ -26,7 +28,6 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
   const [capa, setCapa] = useState<Achado<string>>(null)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [apagando, setApagando] = useState(false)
   const seletor = useRef<HTMLInputElement>(null)
   const buscou = useRef(false)
 
@@ -79,7 +80,10 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
   return (
     <>
       <Destaque livro={l} titulo={l.nome}>
-        {l.situacao !== 'terminado' && <Link className="continuar" to={`/estante/${l.id}/ler`}>Ler agora</Link>}
+        <div className="fim">
+          {l.situacao !== 'terminado' && <Link className="continuar" to={`/estante/${l.id}/ler`}>Ler agora</Link>}
+          <Mais {...doLivro(l, () => void irPara('/estante', { replace: true }), true)} />
+        </div>
       </Destaque>
       <div className="pagina">
         {erro && <p role="alert" className="erro">{erro}</p>}
@@ -128,20 +132,12 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
           <h2>Dados do livro</h2>
           <label htmlFor="nome">Nome</label>
           <input id="nome" name="nome" required maxLength={200} defaultValue={nome} />
-          <label htmlFor="situacao">Situação</label>
-          <select id="situacao" name="situacao" defaultValue={situacao}>
-            <option value="quero">Quero ler</option>
-            <option value="lendo">Lendo</option>
-            <option value="terminado">Terminado</option>
-          </select>
-          <div className="trio">
+          <Escolha nome="situacao" rotulo="Situação" inicial={situacao} opcoes={{ quero: 'Quero ler', lendo: 'Lendo', terminado: 'Terminado' }} />
+          <div className="dupla">
             <div><label htmlFor="atual">Parei em</label><input id="atual" name="atual" type="number" inputMode="numeric" min={0} max={100000} required defaultValue={atual} /></div>
             <div><label htmlFor="total">Total</label><input id="total" name="total" type="number" inputMode="numeric" min={1} max={100000} defaultValue={total ?? ''} /></div>
-            <div>
-              <label htmlFor="unidade">Contar em</label>
-              <select id="unidade" name="unidade" defaultValue={unidade}><option value="paginas">Páginas</option><option value="capitulos">Capítulos</option></select>
-            </div>
           </div>
+          <Escolha nome="unidade" rotulo="Contar em" inicial={unidade} opcoes={{ paginas: 'Páginas', capitulos: 'Capítulos' }} />
           <label htmlFor="autor">Autor</label>
           <input id="autor" name="autor" maxLength={200} defaultValue={autor ?? ''} />
           <label htmlFor="editora">Editora</label>
@@ -150,20 +146,6 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
           <textarea id="resumo" name="resumo" rows={4} maxLength={1000} defaultValue={resumo ?? ''} />
           <button className="principal" disabled={enviando}>Salvar</button>
         </form>
-
-        {apagando ? (
-          <div role="group" aria-label="Apagar livro">
-            <p>Apagar este livro e o tempo de leitura dele? Não dá para desfazer.</p>
-            <p className="acoes">
-              <button type="button" disabled={enviando} onClick={() => {
-                setErro('')
-                setEnviando(true)
-                api(rota, { metodo: 'DELETE' }).then(() => irPara('/estante'), (e: Error) => { setErro(e.message); setEnviando(false) })
-              }}>Apagar</button>
-              <button type="button" autoFocus onClick={() => setApagando(false)}>Manter</button>
-            </p>
-          </div>
-        ) : <button type="button" onClick={() => setApagando(true)}>Apagar livro</button>}
       </div>
     </>
   )

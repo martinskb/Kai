@@ -7,7 +7,7 @@ export default defineConfig({
     // o login só aceita pedidos vindos de BASE_URL (porta 5173 por padrão)
     port: 5173,
     strictPort: true,
-    proxy: { '/api': 'http://127.0.0.1:8787' },
+    proxy: { '/api': 'http://127.0.0.1:8787', '/mcp': 'http://127.0.0.1:8787', '/.well-known': 'http://127.0.0.1:8787' },
     // substitui a lista padrão do Vite, por isso repete os itens dela; .dados tem os hashes de senha
     fs: { deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '*.kate-swp', '.dados*', '**/.dados*/**'] },
   },

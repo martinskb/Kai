@@ -41,7 +41,7 @@ export function Pessoas() {
 
   return (
     <>
-      <nav><Link to="/perfil">Perfil</Link></nav>
+      <Link className="volta" to="/perfil">Perfil</Link>
       <h1>Pessoas</h1>
       <form onSubmit={criar}>
         <label htmlFor="usuario">Novo login</label>

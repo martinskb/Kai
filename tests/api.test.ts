@@ -182,3 +182,12 @@ test('capa da matéria: a dona troca, a lista devolve, e o resto é recusado', a
   expect((await enviar('PUT', rota, JSON.stringify(capa), kaio)).status).toBe(200)
   expect((await (await get('/api/materias', kaio)).json()).find((x: { id: string }) => x.id === nova.id)).toMatchObject(capa)
 })
+
+test('questão: só a dona apaga', async () => {
+  const materia = await (await novaMateria('Apagar', kaio)).json()
+  const questao = await (await post(`/api/materias/${materia.id}/questoes`, ce, kaio)).json()
+  const apagar = (cookie: string) => app.request(`/api/questoes/${questao.id}`, { method: 'DELETE', headers: { cookie } })
+  expect((await apagar(maria)).status).toBe(404)
+  expect((await apagar(kaio)).status).toBe(200)
+  expect((await apagar(kaio)).status).toBe(404)
+})

@@ -1,26 +1,31 @@
 import { eq } from 'drizzle-orm'
+import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z, ZodError } from 'zod'
-import type { Auth } from './auth'
+import { enderecoDoMcp, type Auth } from './auth'
+import { desconectar, limparRegistros, listarConexoes, pessoaDoAcesso } from './conexoes'
 import { mudarPropriaSenha } from './contas'
 import { user, type Db } from './db/schema'
+import { appDoEndereco } from '../apps'
 import { QUANTAS, TIPOS, type TipoPedido } from '../rascunho'
 import { criarDoPdf, criarParecidas, lerGabarito, lerProva, PAGINAS } from './leitor'
 import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
 import { textoDoErro } from './log'
+import { lerEndereco } from './documento'
+import { criarMcp, type LerDocumento } from './mcp'
 import {
   apagarCapa, apagarLivro, buscarCapa, criarLivro, dadosDoLivro, editarLivro, guardarCapa, listarLivros, nomeDeLivro, novaCapa, novaLeitura,
   registrarLeitura,
 } from './regras/livros'
 import { apagarEstudo, criarEstudo, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
-  aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados,
+  apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados,
 } from './regras/materiais'
 import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
-import { atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
+import { apagarQuestao, atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
 import { sugerirCapa, sugerirDados } from './sugestoes'
 
@@ -39,6 +44,8 @@ const senhas = z.object({ atual: z.string(semSenhas).max(128, semSenhas), nova: 
 const novaPessoa = z.object({ usuario: z.string('Informe o usuário.') }, 'Informe o usuário.')
 const bloqueio = z.object({ bloqueado: z.boolean('Informe se é para bloquear.') }, 'Informe se é para bloquear.')
 const muitas = { erro: 'Muitas tentativas. Espere 5 minutos e tente de novo.' }
+const conexao = z.object({ app: z.enum(['claude', 'chatgpt', 'computador'], 'Escolha o que desconectar.') }, 'Escolha o que desconectar.')
+const registro = z.object({ redirect_uris: z.array(z.string()).min(1).max(10) })
 const MB = 1024 * 1024
 const UMA_HORA = 60 * 60 * 1000
 
@@ -50,7 +57,7 @@ async function corpo(c: Context): Promise<unknown> {
   return c.req.json().catch(() => { throw new RegraInvalida('O corpo enviado não é um JSON válido.') })
 }
 
-export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
+export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento: LerDocumento = lerEndereco) {
   const app = new Hono<{ Variables: { userId: string; sessaoId: string; admin: boolean } }>()
 
   app.notFound((c) => c.json({ erro: 'Não encontrado.' }, 404))
@@ -63,8 +70,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
 
   const ate = (maxSize: number, erro: string) => bodyLimit({ maxSize, onError: (c) => c.json({ erro }, 413) })
   const comum = ate(MB, 'Envio grande demais.')
+  // aberto a quem não entrou: pequeno, para não encher o banco
+  const doRegistro = ate(16 * 1024, 'Registro grande demais.')
+  const doTexto = ate(4 * MB, 'O texto do PDF é grande demais.')
   const doPdf = ate(20 * MB, 'O PDF passa de 20 MB.')
-  app.use('/api/*', (c, next) => (c.req.path === '/api/leitor' ? doPdf : comum)(c, next))
+  app.use('/api/*', (c, next) => (c.req.path === '/api/leitor' ? doPdf : c.req.path === '/api/materiais' ? doTexto : c.req.path === '/api/auth/oauth2/register' ? doRegistro : comum)(c, next))
 
   async function login(c: Context, pedido = c.req.raw) {
     const resposta = await auth.handler(pedido)
@@ -87,7 +97,57 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     if (resposta.ok) await zerarTentativas(db, chave)
     return resposta
   })
+
+  // login do Claude e do ChatGPT: a biblioteca cuida do protocolo, aqui ficam só as portas abertas
+  const cheio = { error: 'temporarily_unavailable', error_description: 'Muitas tentativas. Espere 5 minutos.' }
+  const daConexao = (c: Context, nome: string, maximo: number) => podeTentar(db, `${nome}:${chaveDaConexao(c.req.header('cf-connecting-ip'))}`, maximo)
+  app.get('/api/auth/oauth2/authorize', (c) => login(c))
+  app.post('/api/auth/oauth2/register', async (c) => {
+    const pedido = c.req.raw.clone()
+    const { redirect_uris } = registro.catch({ redirect_uris: [] }).parse(await corpo(c))
+    if (redirect_uris.length === 0 || new Set(redirect_uris.map(appDoEndereco)).size !== 1 || !appDoEndereco(redirect_uris[0])) {
+      return c.json({ error: 'invalid_redirect_uri', error_description: 'O Kai só aceita o Claude, o ChatGPT e aplicativos do próprio computador.' }, 400)
+    }
+    if (!(await daConexao(c, 'registro', 20))) return c.json(cheio, 429)
+    await limparRegistros(db)
+    return login(c, pedido)
+  })
+  for (const rota of ['token', 'revoke']) {
+    app.post(`/api/auth/oauth2/${rota}`, async (c) => (await daConexao(c, 'acesso', 120)) ? login(c) : c.json(cheio, 429))
+  }
+  app.post('/api/auth/oauth2/consent', async (c) => {
+    const pedido = c.req.raw.clone()
+    await corpo(c)
+    const sessao = await auth.api.getSession({ headers: c.req.raw.headers })
+    if (!sessao || sessao.user.bloqueado || sessao.user.trocarSenha) return c.json({ erro: 'Entre com seu usuário e senha.' }, 401)
+    return login(c, pedido)
+  })
   app.all('/api/auth/*', (c) => c.notFound())
+
+  const base = auth.options.baseURL
+  const mcp = enderecoDoMcp(base)
+  const servidorMcp = criarMcp(db, lerDocumento)
+  const metadados = oauthProviderAuthServerMetadata(auth)
+  // o endereço do login tem caminho (/api/auth), e a norma põe esse caminho depois do "well-known"
+  app.get('/.well-known/oauth-authorization-server/api/auth', (c) => metadados(c.req.raw))
+  for (const rota of ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp']) {
+    app.get(rota, (c) => c.json({
+      resource: mcp, resource_name: 'Kai', authorization_servers: [`${base}/api/auth`],
+      scopes_supported: ['estudos', 'offline_access'], bearer_methods_supported: ['header'],
+    }))
+  }
+  app.all('/mcp', async (c) => {
+    // páginas de outros sites não falam com o servidor por aqui
+    const origem = c.req.header('origin')
+    if (origem && origem !== base && !['https://claude.ai', 'https://claude.com', 'https://chatgpt.com'].includes(origem)) return c.json({ erro: 'Origem não permitida.' }, 403)
+    const pessoa = await pessoaDoAcesso(db, c.req.header('authorization'), mcp)
+    if (!pessoa) {
+      c.header('WWW-Authenticate', `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource/mcp", scope="estudos offline_access"`)
+      return c.json({ erro: 'Conecte o Kai de novo.' }, 401)
+    }
+    if (!(await podeTentar(db, `mcp:${pessoa.id}`, 300))) return c.json(muitas, 429)
+    return servidorMcp(c.req.raw, pessoa)
+  })
 
   app.use('/api/*', async (c, next) => {
     const sessao = await auth.api.getSession({ headers: c.req.raw.headers })
@@ -137,6 +197,13 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     })
   }
 
+  app.get('/api/conexoes', async (c) => c.json(await listarConexoes(db, c.get('userId'))))
+  app.delete('/api/conexoes', async (c) => {
+    const { app: qual } = conexao.parse(await corpo(c))
+    const achada = (await listarConexoes(db, c.get('userId'))).find((x) => x.app === qual)
+    if (achada) await desconectar(db, c.get('userId'), achada.ids)
+    return c.json({ desconectado: true })
+  })
   app.get('/api/perfil', async (c) => c.json(await resumoDaPessoa(db, c.get('userId'))))
   app.get('/api/perfil/foto', async (c) => c.json({ imagem: await buscarFoto(db, c.get('userId')) }))
   app.put('/api/perfil/foto', async (c) => {
@@ -197,6 +264,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     return total ? c.json(total) : c.notFound()
   })
 
+  app.delete('/api/questoes/:id', async (c) => (await apagarQuestao(db, c.get('userId'), c.req.param('id'))) ? c.json({ apagada: true }) : c.notFound())
   app.put('/api/questoes/:id', async (c) => {
     const dados = novaQuestao.parse(await corpo(c))
     const atualizada = await atualizarQuestao(db, c.get('userId'), c.req.param('id'), dados)
@@ -287,6 +355,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     const novo = await criarMaterial(db, c.get('userId'), novoMaterial.parse(await corpo(c)))
     return novo ? c.json(novo, 201) : c.notFound()
   })
+  app.delete('/api/materiais/:id', async (c) => (await apagarMaterial(db, c.get('userId'), c.req.param('id'))) ? c.json({ apagado: true }) : c.notFound())
   app.get('/api/materiais/:id', async (c) => {
     const m = await buscarMaterial(db, c.get('userId'), c.req.param('id'))
     return m ? c.json(m) : c.notFound()

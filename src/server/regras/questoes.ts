@@ -90,3 +90,10 @@ export async function atualizarQuestao(db: Db, userId: string, questaoId: string
   const [atualizada] = await db.update(questao).set(valores).where(eq(questao.id, questaoId)).returning()
   return atualizada
 }
+
+/** Leva junto as respostas dadas a ela. */
+export async function apagarQuestao(db: Db, userId: string, questaoId: string): Promise<boolean> {
+  if (!(await questaoDaPessoa(db, userId, questaoId))) return false
+  await db.delete(questao).where(eq(questao.id, questaoId))
+  return true
+}

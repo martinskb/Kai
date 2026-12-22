@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { QUANTAS, TIPOS, type TipoPedido } from '../rascunho'
 import { api } from './api'
+import { Espera } from './espera'
+import { Escolha } from './escolha'
 
 export function Pedido({ comTipo = false, ocupado, pedir }: { comTipo?: boolean; ocupado: boolean; pedir: (quantas: number, tipo: TipoPedido) => void }) {
   return (
     <form className="criar" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); pedir(Number(f.get('quantas')), (f.get('tipo') ?? 'misto') as TipoPedido) }}>
-      <label>Quantas<select name="quantas" defaultValue={10} disabled={ocupado}>{QUANTAS.map((n) => <option key={n} value={n}>{n} questões</option>)}</select></label>
-      {comTipo && <label>Tipo<select name="tipo" disabled={ocupado}>{Object.entries(TIPOS).map(([t, nome]) => <option key={t} value={t}>{nome}</option>)}</select></label>}
+      <Escolha nome="quantas" rotulo="Quantas questões" inicial="10" opcoes={Object.fromEntries(QUANTAS.map((n) => [n, String(n)]))} disabled={ocupado} />
+      {comTipo && <Escolha nome="tipo" rotulo="Tipo" inicial="misto" opcoes={TIPOS} disabled={ocupado} />}
       <button className="principal" disabled={ocupado}>Criar questões</button>
     </form>
   )
@@ -33,8 +35,7 @@ export function CriarParecidas({ materia }: { materia: string }) {
     <details className="a-mao">
       <summary>Criar parecidas</summary>
       <p className="aviso">Quem cria é o Gemini, do Google, e no plano grátis ele pode aproveitar suas questões.</p>
-      <Pedido ocupado={ocupado} pedir={(n) => void pedir(n)} />
-      {ocupado && <p role="status" className="lendo-pdf">Criando… Leva até um minuto, não feche.</p>}
+      {ocupado ? <Espera texto="Criando as questões" /> : <Pedido ocupado={false} pedir={(n) => void pedir(n)} />}
       {erro && <p role="alert" className="erro">{erro}</p>}
     </details>
   )

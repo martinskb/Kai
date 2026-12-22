@@ -1,10 +1,15 @@
+import { oauthProvider } from '@better-auth/oauth-provider'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError } from 'better-auth/api'
 import { username } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
+import { appDoEndereco } from '../apps'
 import * as schema from './db/schema'
 import { limparErro, textoDoErro } from './log'
+
+/** O endereço que o Claude e o ChatGPT usam, e o único lugar onde os acessos deles valem. */
+export const enderecoDoMcp = (baseURL: string) => `${baseURL}/mcp`
 
 export function criarAuth(db: schema.Db, opcoes: {
   segredo: string; baseURL: string
@@ -40,7 +45,23 @@ export function criarAuth(db: schema.Db, opcoes: {
     // o limite de tentativas é o de limite.ts, que também conta por usuário
     rateLimit: { enabled: false },
     advanced: { ipAddress: { disableIpTracking: true } },
-    plugins: [username()],
+    plugins: [username(), oauthProvider({
+      loginPage: '/conectar',
+      consentPage: '/conectar',
+      scopes: ['estudos', 'offline_access'],
+      // acesso guardado no banco, não assinado: cortar vale na hora
+      disableJwtPlugin: true,
+      resources: [enderecoDoMcp(opcoes.baseURL)],
+      clientRegistrationDefaultResources: [enderecoDoMcp(opcoes.baseURL)],
+      // os assistentes se registram sozinhos; app.ts só deixa passar os endereços conhecidos
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      clientRegistrationDefaultApplicationType: 'infer',
+      validateRedirectUri: (endereco, _registrados, confere) => confere && appDoEndereco(endereco) !== null,
+      // quem administra o Kai também não mexe nos aplicativos por estas rotas
+      clientPrivileges: () => false,
+      resourcePrivileges: () => false,
+    })],
     // o registro padrão da biblioteca imprime o erro inteiro
     logger: {
       log: (nivel, mensagem, ...args) => console[nivel](`[Better Auth] ${[mensagem, ...args].map(textoDoErro).join(' ')}`),

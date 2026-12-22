@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { letrasDe, perguntaDe, semResposta, type Rascunho } from '../../rascunho'
 import type { Gabaritos } from '../../server/leitor'
+import type { App } from '../../apps'
 import { api } from '../api'
 import { Sinal } from '../capa'
+import { Veio } from '../conexoes'
 import { Erro, Esqueleto, useDados } from '../comum'
+import { doMaterial, Mais } from '../opcoes'
 import { abrirPdf, desenharPagina, type Pdf } from '../pdf'
 import { abertos, enviarPdf } from './Importar'
 
-type Material = { id: string; estudoId: string; titulo: string; rascunhos: Rascunho[] }
+type Material = { id: string; estudoId: string; titulo: string; rascunhos: Rascunho[]; origem: App | null }
 
 const MOTIVOS = {
   texto: 'O texto não bate com o PDF. Compare com a página.',
@@ -25,7 +28,22 @@ export function Conferir() {
   const { dados, erro, recarregar } = useDados(() => api<Material>(`/api/materiais/${id}`))
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
-  return <Lista material={dados} />
+  return dados.rascunhos.length === 0 ? <Guardado material={dados} /> : <Lista material={dados} />
+}
+
+function Guardado({ material }: { material: Material }) {
+  const irPara = useNavigate()
+  return (
+    <>
+      <div className="titulo-e-selo">
+        <h1 className="nome">{material.titulo}</h1>
+        <Mais {...doMaterial({ ...material, faltam: 0 }, () => void irPara(`/estudos/${material.estudoId}`, { replace: true }))} />
+      </div>
+      <Veio origem={material.origem} escrito />
+      <p>Nada para conferir. As questões aprovadas ficam nas matérias, mesmo se você apagar este material.</p>
+      <p className="acoes"><Link className="botao principal" to={`/estudos/${material.estudoId}`}>Voltar ao estudo</Link></p>
+    </>
+  )
 }
 
 function Lista({ material }: { material: Material }) {
@@ -116,6 +134,7 @@ function Lista({ material }: { material: Material }) {
   return (
     <>
       <h1 className="nome">{material.titulo}</h1>
+      <Veio origem={material.origem} escrito />
       <p>
         {questoes(rascunhos.length)} para conferir.
         {semGabarito > 0 && ` ${semGabarito} sem resposta.`}

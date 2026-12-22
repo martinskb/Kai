@@ -1,5 +1,6 @@
 import { and, eq, exists, ne } from 'drizzle-orm'
 import type { Auth } from './auth'
+import { desconectar } from './conexoes'
 import { account, session, user, type Db } from './db/schema'
 import { RegraInvalida } from './regras/questoes'
 
@@ -35,7 +36,7 @@ export async function criarConta(auth: Auth, usuario: string, senha: string, pro
   return id
 }
 
-export async function trocarSenha(auth: Auth, usuario: string, senha: string): Promise<void> {
+export async function trocarSenha(db: Db, auth: Auth, usuario: string, senha: string): Promise<void> {
   validarSenha(senha)
   const ctx = await auth.$context
   const pessoa = await buscar(ctx, usuario.toLowerCase())
@@ -46,6 +47,7 @@ export async function trocarSenha(auth: Auth, usuario: string, senha: string): P
   if (contas.some((c) => c.providerId === 'credential')) await ctx.internalAdapter.updatePassword(pessoa.id, hash)
   else await ctx.internalAdapter.linkAccount(credencial(pessoa.id, hash))
   await ctx.internalAdapter.deleteUserSessions(pessoa.id)
+  await desconectar(db, pessoa.id)
 }
 
 /** Troca feita pela própria pessoa; a sessão em uso continua e as outras caem. */
@@ -69,4 +71,5 @@ export async function mudarPropriaSenha(
     exists(db.select({ id: account.id }).from(account).where(and(daPessoa, eq(account.password, hash)))),
   ))
   await db.delete(session).where(and(eq(session.userId, userId), ne(session.id, sessaoId)))
+  await desconectar(db, userId)
 }

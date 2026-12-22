@@ -5,8 +5,8 @@ import { passo } from '../src/web/passo'
 function andar(...alvos: string[]) {
   let pilha = ['/']
   for (const alvo of alvos) {
-    const [caminho, busca = ''] = alvo.split('?')
-    const { voltar, trocar } = passo(pilha, caminho, busca)
+    const [caminho] = alvo.split('?')
+    const { voltar, trocar } = passo(pilha, caminho)
     pilha = pilha.slice(0, pilha.length - voltar - (trocar ? 1 : 0)).concat(caminho)
   }
   return pilha
@@ -19,7 +19,7 @@ test('o Início é a base: chegar nele esvazia a pilha, e voltar dali sai do app
 })
 
 test('trocar de aba ou de estudo não empilha: voltar leva ao Início', () => {
-  expect(andar('/estante', '/perfil', '/importar', '/estante')).toEqual(['/', '/estante'])
+  expect(andar('/estante', '/perfil', '/estante')).toEqual(['/', '/estante'])
   expect(andar('/estante', '/estante/a', '/perfil')).toEqual(['/', '/perfil'])
   expect(andar('/estudos/a', '/materias/b', '/estudos/c')).toEqual(['/', '/estudos/c'])
 })

@@ -4,6 +4,7 @@ import type { Questao } from '../../server/regras/questoes'
 import type { registrarTentativa } from '../../server/regras/tentativas'
 import { api } from '../api'
 import { CapaMateria, Sinal, tomDaMateria } from '../capa'
+import { Veio } from '../conexoes'
 import { Erro, Esqueleto, useDados } from '../comum'
 import { Totais, type Placar } from './Materia'
 import type { ListaDeMaterias } from '../estudos'
@@ -134,6 +135,7 @@ function Rodada({ questoes, materia, rapido }: { questoes: Questao[]; materia: L
       <h1 ref={indice > 0 && !correcao ? foco : undefined} tabIndex={-1}>Questão {indice + 1} de {questoes.length}</h1>
       <p className="enunciado" id="enunciado">{questao.enunciado}</p>
       {questao.fonte && <p><small>Fonte: {questao.fonte}</small></p>}
+      <Veio origem={questao.origem} escrito />
 
       {rapido && <div className="fundo-da-materia" aria-hidden="true"><CapaMateria materia={{ ...materia, certas: 0 }} /></div>}
       {rapido && !correcao && (

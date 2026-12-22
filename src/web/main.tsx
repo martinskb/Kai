@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { oauthProviderClient } from '@better-auth/oauth-provider/client'
 import { inferAdditionalFields, usernameClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
 import { lazy, StrictMode, Suspense, useEffect, useLayoutEffect, useRef, useState, ViewTransition } from 'react'
@@ -25,6 +26,7 @@ import { Livro } from './telas/Livro'
 import { Materia } from './telas/Materia'
 import { Perfil } from './telas/Perfil'
 import { Pessoas } from './telas/Pessoas'
+import { Conectar } from './telas/Conectar'
 import { Responder } from './telas/Responder'
 import { TrocarSenha } from './telas/TrocarSenha'
 import { useVersaoNova } from './versao'
@@ -34,9 +36,13 @@ const Importar = lazy(() => import('./telas/Importar').then((m) => ({ default: m
 const Conferir = lazy(() => import('./telas/Conferir').then((m) => ({ default: m.Conferir })))
 
 // depois de uma publicação, a parte pedida pela versão antiga não existe mais: a página nova resolve
+// segurar o dedo em botão, link ou capa não abre o menu do navegador; nos textos e campos continua
+window.addEventListener('contextmenu', (e) => {
+  if ((e as PointerEvent).pointerType === 'touch' && (e.target as Element).closest('a, button, label, img, .menu')) e.preventDefault()
+})
 window.addEventListener('vite:preloadError', () => location.reload())
 
-const auth = createAuthClient({ plugins: [usernameClient(), inferAdditionalFields<Auth>()] })
+const auth = createAuthClient({ plugins: [oauthProviderClient(), usernameClient(), inferAdditionalFields<Auth>()] })
 
 /** Leitura em andamento, visível nas outras telas. */
 function Relogio({ pessoa }: { pessoa: string }) {
@@ -76,13 +82,14 @@ function App() {
   if (!sessao && error) return <main className="pagina"><Erro mensagem="Não foi possível falar com o servidor." tentar={() => void refetch()} /></main>
 
   if (!sessao) {
+    const entrar = async (usuario: string, senha: string) => {
+      const { error: erro } = await auth.signIn.username({ username: usuario, password: senha })
+      return erro ? erro.status : null
+    }
     return (
       <main>
         <Routes>
-          <Route path="/entrar" element={<Entrar entrar={async (usuario, senha) => {
-            const { error: erro } = await auth.signIn.username({ username: usuario, password: senha })
-            return erro ? erro.status : null
-          }} />} />
+          {['/entrar', '/conectar'].map((rota) => <Route key={rota} path={rota} element={<Entrar entrar={entrar} />} />)}
           <Route path="*" element={<Navigate to="/entrar" replace />} />
         </Routes>
       </main>
@@ -106,6 +113,7 @@ function App() {
       </main>
     )
   }
+  if (pathname === '/conectar') return <Conectar usuario={usuario} />
   if (convite.mostrar && pathname === '/') return <Convite {...convite} />
   const telaCheia = /\/(ler|treino)$/.test(pathname)
   return (

@@ -3,8 +3,9 @@ import { Adicionar } from '../adicionar'
 import { api } from '../api'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto, NaoEncontrado } from '../comum'
-import { Editar } from '../editar'
+import { Veio } from '../conexoes'
 import { daVez, situacao, totais, useEstudos, type Estudo as Dados } from '../estudos'
+import { daMateria, doEstudo, doMaterial, Mais, Segurar } from '../opcoes'
 
 /** No celular o treino rápido; no computador, as questões completas. Sem questões, o próximo passo. */
 export function Continuar({ estudo }: { estudo: Dados }) {
@@ -38,13 +39,14 @@ export function Estudo() {
         <CapaQueAnda materia={{ ...estudo, ...totais(estudo) }} />
         <div><h1>{estudo.nome}</h1><p className="aviso">{situacao(estudo)}</p></div>
         <Continuar estudo={estudo} />
+        <Mais {...doEstudo(estudo, { aoTrocar: recarregar, aoApagar: () => void irPara('/', { replace: true }) })} />
       </section>
       <div className="duas">
         <section>
           <h2>Matérias</h2>
           <ul className="fichas">
             {estudo.materias.map((m) => (
-              <li key={m.id}><Link to={`/materias/${m.id}`}><CapaQueAnda materia={m} /><b>{m.nome}</b><small>{m.totalQuestoes ? `${m.certas} de ${m.totalQuestoes}` : 'sem questões'}</small></Link></li>
+              <Segurar key={m.id} opcoes={daMateria(m, { aoTrocar: recarregar })}><Link to={`/materias/${m.id}`}><CapaQueAnda materia={m} /><b>{m.nome}</b><small>{m.totalQuestoes ? `${m.certas} de ${m.totalQuestoes}` : 'sem questões'}</small></Link></Segurar>
             ))}
             <li>
               <Adicionar className="ficha" pergunta="Qual é a matéria?" exemplo="Nome da matéria" maximo={120}
@@ -56,18 +58,17 @@ export function Estudo() {
           <h2>Materiais</h2>
           <ul className="fichas">
             {estudo.materiais.map((m) => (
-              <li key={m.id}>
-                {m.faltam > 0
-                  ? <Link to={`/importar/${m.id}`}><b>{m.titulo}</b><small className="pendente">{m.faltam} para conferir</small></Link>
-                  : <span><b>{m.titulo}</b><small>{m.aprovadas === 1 ? '1 questão' : `${m.aprovadas} questões`}</small></span>}
-              </li>
+              <Segurar key={m.id} opcoes={doMaterial(m, recarregar)}>
+                <Link to={`/importar/${m.id}`}><Veio origem={m.origem} /><b>{m.titulo}</b>
+                  {m.faltam > 0 ? <small className="pendente">{m.faltam} para conferir</small>
+                    : <small>{m.aprovadas > 0 ? (m.aprovadas === 1 ? '1 questão' : `${m.aprovadas} questões`) : m.paginas === 1 ? '1 página' : `${m.paginas} páginas`}</small>}
+                </Link>
+              </Segurar>
             ))}
             <li><Link className="vaga ficha" to={`/importar?estudo=${estudo.id}`}><i aria-hidden="true" /><b>Enviar PDF</b></Link></li>
           </ul>
         </section>
       </div>
-      <Editar de={{ ...estudo, ...totais(estudo) }} rota={`/api/estudos/${estudo.id}`} oQue="estudo" aoTrocar={recarregar} aoApagar={() => void irPara('/', { replace: true })}
-        perde={estudo.materias.length + estudo.materiais.length === 0 ? '' : 'as matérias, as questões, as respostas e os PDFs dele'} />
     </>
   )
 }
