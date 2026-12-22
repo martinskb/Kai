@@ -9,7 +9,6 @@ import { Esqueleto } from '../comum'
 const QUAIS = {
   claude: { nome: 'Claude', desenho: <Simbolo app="claude" /> },
   chatgpt: { nome: 'ChatGPT', desenho: <Simbolo app="chatgpt" /> },
-  code: { nome: 'Claude Code', desenho: <Simbolo app="claude" /> },
   opencode: { nome: 'OpenCode', desenho: <Desenho d="M16 6H8v12h8V6zm4 16H4V2h16v20z" /> },
   outros: { nome: 'Outro', desenho: <Desenho d="M10.5 4h3v6.5H20v3h-6.5V20h-3v-6.5H4v-3h6.5z" /> },
 }
@@ -64,16 +63,15 @@ export function Assistentes() {
               <li>Cole o endereço, que já está copiado, e dê o nome Kai.</li>
               <li>Toque em “Connect” e entre com sua conta do Kai.</li>
             </ol>
-          </>
-        )}
-        {aba === 'code' && (
-          <>
-            <Copiavel texto={`claude mcp add --transport http --scope user kai ${endereco}`} />
-            <ol>
-              <li>Cole no terminal.</li>
-              <li>Abra o Claude Code e digite <code>/mcp</code>.</li>
-              <li>Escolha kai e entre com sua conta.</li>
-            </ol>
+            <details className="so-terminal">
+              <summary>Usa só o Claude Code?</summary>
+              <Copiavel texto={`claude mcp add --transport http --scope user kai ${endereco}`} />
+              <ol>
+                <li>Cole no terminal.</li>
+                <li>Abra o Claude Code e digite <code>/mcp</code>.</li>
+                <li>Escolha kai e entre com sua conta.</li>
+              </ol>
+            </details>
           </>
         )}
         {aba === 'chatgpt' && (

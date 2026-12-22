@@ -224,7 +224,7 @@ function Editor({ estudo, antes, pronto }: { estudo: Estudo; antes: Etapa[]; pro
           </li>
         ))}
       </ol>
-      <p><button type="button" className="vaga ficha" onClick={nova}><i aria-hidden="true" /><b>Nova etapa</b></button></p>
+      <ul className="fichas"><li><button type="button" className="vaga ficha" onClick={nova}><i aria-hidden="true" /><b>Nova etapa</b></button></li></ul>
       {falha && <p role="alert" className="erro">{falha}</p>}
       <p className="acoes salvar">
         <button className="principal" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>

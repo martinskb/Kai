@@ -31,9 +31,11 @@ function useOpcoes(o: Opcoes) {
 
   function abrir(item: DOMRect, aceso = false) {
     const { innerWidth: w, innerHeight: h } = window
-    // o item fica aceso por um recorte no véu, sem passar por cima da barra
-    const barra = aceso && innerWidth < 896 ? document.querySelector('.menu nav')?.getBoundingClientRect().top ?? h : h
-    const veu = aceso ? `path(evenodd, "M0 0H${w}V${h}H0ZM${item.left} ${item.top}H${item.right}V${Math.max(item.top, Math.min(item.bottom, barra))}H${item.left}Z")` : undefined
+    // o item fica aceso por um recorte no véu, com os mesmos cantos redondos dele
+    const { left: e, right: d, top: t, bottom: b } = item
+    const r = Math.min(18, item.height / 2)
+    const canto = `A${r} ${r} 0 0 1`
+    const veu = aceso ? `path(evenodd, "M0 0H${w}V${h}H0ZM${e + r} ${t}H${d - r}${canto} ${d} ${t + r}V${b - r}${canto} ${d - r} ${b}H${e + r}${canto} ${e} ${b - r}V${t + r}${canto} ${e + r} ${t}Z")` : undefined
     tocou.current = false
     setOnde({ caixa: lugar(item, { largura: w, altura: h }), veu })
     setModo('opcoes')

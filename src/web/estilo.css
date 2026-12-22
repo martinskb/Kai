@@ -1,37 +1,43 @@
 :root {
   color-scheme: light dark;
   interpolate-size: allow-keywords;
-  --fundo: #f3f4f6;
-  --superficie: #fff;
-  --campo: #e3e5ea;
-  --borda: #858b96;
+  --fundo: #f5eef0;
+  --superficie: #ffffffa6;
+  --campo: #8c1d3517;
+  --borda: #94808a;
   --texto: #16181c;
-  --fraco: #565b64;
-  --vazio: #d3d6dc;
+  --fraco: #5f5157;
+  --vazio: #8c1d3529;
   --vermelho: #d91e2a;
   --vinho: #8c1d35;
   --vinho-fundo: #64122a;
   --azul: #2f6bff;
   --sinal-nao: #d3303b;
   --marca: var(--vinho);
-  --barra: #fff;
-  --vidro: #ffffffb0;
-  --borrado: blur(20px) saturate(1.6);
-  --sombra: 0 0 0 1px #1b203012, 0 10px 30px #1b203029;
+  --barra: #fffafbe0;
+  --borrado: blur(24px) saturate(1.6);
+  /* a luz na borda de cima é o que faz a superfície parecer vidro */
+  --fio: inset 0 1px 0 #fff, inset 0 0 0 1px #ffffffb3, 0 1px 3px #64122a14;
+  --sombra: var(--fio), 0 0 0 1px #64122a14, 0 14px 40px #64122a2e;
+  --brilho: radial-gradient(90% 55% at 15% -8%, #d9a3af8c, transparent 70%), radial-gradient(70% 45% at 105% 38%, #e6bfc880, transparent 70%);
+  --rubi: linear-gradient(#a62a4a, #821a31);
+  --canto: 1.15rem;
+  --canto-p: .8rem;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --fundo: #101113;
-    --superficie: #1b1d21;
-    --campo: #2a2d33;
-    --borda: #6b717c;
+    --fundo: #12090c;
+    --superficie: #ffffff0f;
+    --campo: #ffffff17;
+    --borda: #8d747d;
     --texto: #f3f4f6;
-    --fraco: #a7acb5;
-    --vazio: #33363c;
-    --marca: #d8405f;
-    --barra: #262a31;
-    --vidro: #262a31b0;
-    --sombra: 0 0 0 1px #ffffff12, 0 12px 32px #000000a6;
+    --fraco: #bfaeb4;
+    --vazio: #ffffff24;
+    --marca: #ee6480;
+    --barra: #2b131bd9;
+    --fio: inset 0 1px 0 #ffffff2b, inset 0 0 0 1px #ffffff12;
+    --sombra: var(--fio), 0 16px 44px #000000a6;
+    --brilho: radial-gradient(95% 55% at 12% -8%, #7d1a34b3, transparent 70%), radial-gradient(75% 45% at 108% 40%, #52112694, transparent 70%);
   }
 }
 * { box-sizing: border-box; }
@@ -82,10 +88,11 @@ input, textarea, select, button, .botao {
 input:not([type=radio]), textarea, select { width: 100%; }
 textarea { resize: vertical; }
 label textarea, label select { font-weight: 400; }
-button, .botao { background: var(--campo); border-color: transparent; cursor: pointer; font-weight: 600; text-align: center; text-decoration: none; }
+button, .botao { background: var(--campo); border: 0; cursor: pointer; font-weight: 600; text-align: center; text-decoration: none; }
 @media (hover: hover) { button:hover:enabled, .botao:hover { background: var(--vazio); } }
 .principal, .principal:hover:enabled, .principal:hover { background: var(--vinho); color: #fff; }
 .principal { padding-inline: 1.5rem; font-weight: 700; }
+.botao { display: inline-flex; align-items: center; justify-content: center; }
 :disabled { cursor: default; }
 button:disabled { opacity: .5; }
 .erro { background: var(--texto); color: var(--fundo); padding: .75rem 1rem; font-weight: 600; }
@@ -316,7 +323,7 @@ details .papel { width: 7rem; margin-top: 1rem; }
 .lista li { border-top: 1px solid var(--vazio); padding: .75rem 0; flex-wrap: nowrap; }
 .lista .figura { width: 44px; flex: none; }
 .amostras { max-width: 30rem; }
-.a-mao summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 6px; }
+.a-mao summary, .so-terminal summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 6px; }
 .amostras { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; margin-top: .75rem; }
 .amostras button { min-height: 44px; padding: 0; border: 0; }
 .amostras.cores button { background: var(--cor); }
@@ -477,8 +484,6 @@ details[open]::details-content { height: auto; }
 /* a barra não se mistura com a cópia antiga dela: fica sólida o tempo todo */
 ::view-transition-old(menu), ::view-transition-old(aqui) { display: none; }
 ::view-transition-new(menu), ::view-transition-new(aqui) { animation: none; }
-/* na troca de tela a barra vira uma imagem, e o desfoque precisa vir do grupo dela */
-@media (max-width: 55.99rem) { ::view-transition-group(menu) { -webkit-backdrop-filter: var(--borrado); backdrop-filter: var(--borrado); } }
 ::view-transition-old(.tela) { animation: sair .1s ease-in both; }
 ::view-transition-new(.tela) { animation: entrar .18s cubic-bezier(.2, .7, .2, 1) both; }
 button, .botao, .continuar{ transition: transform .12s ease-out, background-color .12s, color .12s; }
@@ -526,7 +531,10 @@ small .veio { vertical-align: -.25em; }
   .menu > .conectados { display: inline-flex; padding-inline: .75rem; }
   .titulo-e-selo .conectados { display: none; }
 }
-@media (prefers-reduced-transparency: reduce) { :root { --vidro: var(--barra); --borrado: none; } }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --superficie: #fff; --barra: #fff; --borrado: none; --brilho: none; }
+  @media (prefers-color-scheme: dark) { :root { --superficie: #26171c; --barra: #2b131b; } }
+}
 
 /* leitura e dúvidas */
 .leitura { max-width: 42rem; margin: 1.25rem 0 1.75rem; font-size: 1.125rem; line-height: 1.7; text-wrap: pretty; }
@@ -563,7 +571,7 @@ small .veio { vertical-align: -.25em; }
 /* a linha liga um marco ao seguinte; o trecho já andado fica cheio */
 .percurso > li:not(:last-child)::before { content: ''; position: absolute; left: calc(1.125rem - 1.5px); top: .75rem; bottom: -.75rem; width: 3px; background: var(--vazio); }
 .percurso > .feita:not(:last-child)::before { background: var(--vinho); }
-.marco { position: relative; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-top: .75rem; background: var(--campo); font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.marco { position: relative; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-top: .75rem; background: linear-gradient(var(--campo), var(--campo)), var(--fundo); font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
 .feita > .marco, .vez > .marco { background: var(--vinho); color: #fff; }
 .marco svg { width: 1.1rem; }
 .percurso .etapa { display: block; width: 100%; min-height: 3.75rem; padding: .7rem 1rem; background: none; text-align: left; line-height: 1.3; }
@@ -576,7 +584,7 @@ small .veio { vertical-align: -.25em; }
 .percurso .marco svg { width: 1.1rem; }
 .rever > .marco { background: #f2b705; color: #16181c; }
 .percurso p.etapa, .percurso p.dentro { margin: 0; }
-.percurso .dentro label { margin: 0 0 1rem; }
+.percurso .dentro label { display: block; margin: 0 0 1rem; }
 .percurso .dentro input, .percurso .dentro select { margin-top: .35rem; }
 .percurso .campos { padding-top: 1rem; }
 .editor { max-width: none; margin: 0; }
@@ -600,8 +608,6 @@ small .veio { vertical-align: -.25em; }
 .quais a { display: grid; justify-items: center; align-content: center; gap: .75rem; height: 100%; min-height: 8.25rem; padding: 1rem; background: var(--superficie); text-align: center; text-decoration: none; transition: background-color .15s ease-out, transform .15s ease-out; }
 .quais a:active { transform: scale(.97); }
 @media (hover: hover) { .quais a:hover { background: var(--campo); } }
-.quais li:last-child { grid-column: 1 / -1; }
-.quais li:last-child a { min-height: 5.5rem; grid-auto-flow: column; justify-content: center; align-items: center; }
 @media (min-width: 56rem) { .quais { grid-template-columns: repeat(4, 1fr); } }
 .tutorial { margin-top: 1.5rem; animation: surgir .22s ease-out; }
 .tutorial ol { margin: 1.25rem 0; padding-left: 1.35rem; display: grid; gap: .6rem; max-width: 40rem; }
@@ -643,3 +649,64 @@ small .veio { vertical-align: -.25em; }
   option:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
 }
 @media (prefers-reduced-motion: reduce) { ::picker(select), select::picker-icon, .quais a { transition: none; } }
+
+/* vidro cor de vinho: um clarão atrás de tudo, superfícies translúcidas com a borda acesa e cantos redondos.
+   Desfoque de verdade só no que flutua, para a rolagem não pesar no celular */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--brilho), var(--fundo); }
+html { background: var(--fundo); }
+body { background: none; }
+
+input:not([type=radio], [type=checkbox]), textarea, select, button, .botao, .continuar { border-radius: var(--canto-p); }
+input:not([type=radio], [type=checkbox]), textarea, select { border-width: 1px; }
+button:not(.principal, .mais, .trocar-foto, .alca, .etapa, .discreto, .vaga), .botao:not(.principal, .treino, .completas) { box-shadow: var(--fio); }
+.principal, .principal:hover, .principal:hover:enabled, .continuar, .continuar:hover:enabled, .escolha :checked + span { background: var(--rubi); box-shadow: inset 0 1px 0 #ffffff4d, inset 0 0 0 1px #ffffff1a, 0 4px 14px #64122a40; }
+.treino, .treino:hover { background: var(--rubi); box-shadow: inset 0 1px 0 #ffffff4d; }
+@media (min-width: 56rem) {
+  .completas, .completas:hover { background: var(--rubi); box-shadow: inset 0 1px 0 #ffffff4d; }
+  .treino, .treino:hover { background: var(--campo); box-shadow: var(--fio); }
+}
+@media (hover: hover) { .principal:hover, .continuar:hover { filter: brightness(1.08); } }
+
+.fichas li > :not(dialog), .estudo, .com-pdf, .achado, .duvida, .totais div, .quais a, .cartao, .percurso > li > div, .endereco, .convite, .entrada form, .par > *, .folha {
+  border-radius: var(--canto); box-shadow: var(--fio);
+}
+.fichas li > :not(dialog), .estudo, .com-pdf { overflow: clip; }
+.erro, .aperto, .motivo, .acesso { border-radius: var(--canto-p); }
+.aperto, .motivo { overflow: clip; }
+.fontes a, .avatar, .placa, .marco, .escolha span, .amostras button { border-radius: var(--canto-p); }
+.menu .avatar { border-radius: .7rem; }
+.pessoa .avatar { border-radius: 1.6rem; }
+.papel, .cabeca > .figura { border-radius: 1rem; }
+.pendente, .trilha span, .esqueleto .linha { border-radius: 99px; }
+.esqueleto i { border-radius: var(--canto); }
+
+/* a capa na lista vira o ícone do item, com folga em volta */
+.fichas .figura, .fichas .vaga i, .com-pdf i { width: 2.75rem; margin: .4rem 0 .4rem .4rem; border-radius: calc(var(--canto) - .4rem); }
+.outros .estudo > .figura, .vaga.estudo i { width: 4rem; margin: .45rem 0 .45rem .45rem; border-radius: calc(var(--canto) - .45rem); }
+.dos-estudos .figura { border-radius: .45rem; }
+.faixa { border-radius: var(--canto); overflow: clip; }
+.endereco { padding-right: .4rem; }
+
+.janela, .caixa { border-radius: 1.5rem; background: var(--barra); -webkit-backdrop-filter: var(--borrado); backdrop-filter: var(--borrado); }
+.caixa.opcoes { border-radius: var(--canto); }
+.caixa.opcoes button { border-radius: calc(var(--canto) - 4px); box-shadow: none; }
+.janela .com-pdf { background: var(--superficie); }
+.levando > div { background: var(--barra); -webkit-backdrop-filter: var(--borrado); backdrop-filter: var(--borrado); }
+.editor .salvar { background: linear-gradient(transparent, var(--fundo) 35%); }
+.menu i { border-radius: var(--canto-p); }
+@media (min-width: 56rem) {
+  .menu { border-radius: 1.5rem; -webkit-backdrop-filter: var(--borrado); backdrop-filter: var(--borrado); }
+  .menu nav a:hover { background: var(--campo); border-radius: var(--canto-p); }
+  .menu [aria-current] i { background: color-mix(in srgb, var(--marca) 20%, transparent); box-shadow: var(--fio); }
+  .grade li .estudo > .figura { width: auto; margin: 0; border-radius: 0; }
+}
+
+/* a lista de opções também é vidro */
+::picker(select) { border-radius: var(--canto); -webkit-backdrop-filter: var(--borrado); backdrop-filter: var(--borrado); }
+option { border-radius: calc(var(--canto) - 4px); }
+
+/* o treino usa a cor da matéria, não a do vinho */
+.tela-treino { position: relative; background: radial-gradient(90% 50% at 15% 0, #ffffff2e, transparent 70%), var(--funda); }
+.duelo button { border-radius: 1.4rem; box-shadow: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #ffffff26, 0 8px 22px #0000003d; }
+.duelo .nao-sei { box-shadow: none; }
+.tela-treino .principal { box-shadow: inset 0 1px 0 #ffffff80; }

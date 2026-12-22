@@ -127,6 +127,7 @@ perfil, leitor de provas com gabarito, questões criadas de um texto e parecidas
 - **Cronograma:** minutos por dia da semana e data da prova. O plano é refeito a partir de hoje a cada visita (`src/cronograma.ts`), então o atraso se espalha sozinho.
 - **Saíram** a estante e a barra de baixo. As tabelas dela foram apagadas com o sim do Kaio.
 - **Continuar** abre a trilha ou, sem ela, a última leitura na página em que parou (`lido_em`); sem o que ler, as questões.
+- **Visual** de vidro cor de vinho, com cantos redondos (referência: umbrelOS). Desfoque só no que flutua, para não pesar no celular.
 - **Textos** curtos, como alguém falaria, sem narrar o que o app faz.
 
 ## O que falta
