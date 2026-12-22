@@ -89,7 +89,7 @@ test('falha do Gemini vira aviso claro, sem vazar o motivo, e o arquivo é apaga
   vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: () => void) => { queueMicrotask(f) }) as unknown as typeof setTimeout)
   const pedidos = gemini(...Array.from({ length: 4 }, () => new Response('segredo', { status: 429 })))
   const cota = await enviar('/api/leitor?paginas=1')
-  expect([cota.status, (await cota.json()).erro]).toEqual([400, 'O limite grátis do Gemini acabou por agora. Tente mais tarde.'])
+  expect([cota.status, (await cota.json()).erro]).toEqual([400, 'O limite grátis de hoje acabou. Tente mais tarde.'])
   expect(pedidos.at(-1)).toContain('DELETE')
   gemini({ qualquer: 'coisa' })
   expect((await (await enviar('/api/leitor?paginas=1')).json()).erro).toContain('Não consegui ler')
