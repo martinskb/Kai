@@ -127,14 +127,14 @@ test('conectar, ler, criar rascunho e desconectar', async () => {
   expect(await (await app.request('/api/conexoes', { headers: { cookie } })).json()).toEqual([{ app: 'claude', nome: 'Claude', ids: [client_id] }])
 
   const { tools } = await pedir(token, 'tools/list')
-  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'enviar_material', 'completar_material', 'criar_materia', 'renomear', 'listar_livros', 'criar_livro', 'editar_livro', 'registrar_leitura', 'apagar'])
+  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'enviar_material', 'completar_material', 'criar_materia', 'listar_conteudos', 'ler_conteudo', 'criar_conteudo', 'editar_conteudo', 'renomear', 'listar_livros', 'criar_livro', 'editar_livro', 'registrar_leitura', 'apagar'])
 
   const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'INSS' })
   const guardado = await json('/api/materiais', { estudo, titulo: 'Apostila', rascunhos: [], paginas: ['A posse ocorre em 30 dias.\0', 'O EXERCÍCIO começa em 15 dias.'] }, cookie)
   expect(guardado.status).toBe(201)
   const { id: material } = await guardado.json()
   expect((await usar(token, 'listar_estudos'))[0].materiais).toEqual([{ id: material, titulo: 'Apostila', paginas: 2, aprovadas: 0, faltam: 0, origem: null }])
-  expect(await usar(token, 'ler_material', { material, de: 2 })).toEqual({ titulo: 'Apostila', total: 2, paginas: [{ numero: 2, texto: 'O EXERCÍCIO começa em 15 dias.' }] })
+  expect(await usar(token, 'ler_material', { material, de: 2 })).toEqual({ titulo: 'Apostila', estudoId: estudo, origem: null, total: 2, paginas: [{ numero: 2, texto: 'O EXERCÍCIO começa em 15 dias.' }] })
   expect(await usar(token, 'buscar_no_material', { estudo, termo: 'exercício' })).toMatchObject([{ material, pagina: 2 }])
 
   const q = { materia: 'Lei 8.112', tipo: 'certo_errado', enunciado: 'A posse ocorre em 30 dias.', gabarito: 'C', explicacao: 'Está no texto.', pagina: 1 }
@@ -314,4 +314,34 @@ test('o que o assistente muda avisa as telas da pessoa, e só as dela', async ()
   expect(await (await ouvir({ cookie: (await conectar('joao')).cookie })).json()).not.toEqual({ pessoa: avisados[0] })
   expect((await ouvir({})).status).toBe(401)
   expect((await ouvir({ cookie, origin: 'https://outro.com' })).status).toBe(403)
+})
+
+test('leitura: o assistente põe textos e links na matéria, só da pessoa e só com endereço seguro', async () => {
+  const { token, cookie } = await conectar('kaio')
+  const outra = await conectar('joao')
+  const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'Leitura' })
+  const { id: materia } = await usar(token, 'criar_materia', { estudo, nome: 'LGPD' })
+  const { id: conteudo } = await usar(token, 'criar_conteudo', { materia, titulo: 'Bases legais', texto: '## Consentimento\nPrecisa ser livre.' })
+  await usar(token, 'criar_conteudo', { materia, titulo: 'A lei', endereco: 'https://www.planalto.gov.br/lei' })
+  expect(await usar(token, 'listar_conteudos', { materia })).toMatchObject([
+    { titulo: 'Bases legais', endereco: null, origem: 'claude', comeco: expect.stringContaining('Consentimento') },
+    { titulo: 'A lei', endereco: 'https://www.planalto.gov.br/lei', letras: 0 },
+  ])
+  for (const endereco of ['javascript:alert(1)', 'data:text/html,oi', 'lei']) {
+    expect((await usar(token, 'criar_conteudo', { materia, titulo: 'x', endereco })).erro, endereco).toMatch('https://')
+  }
+  expect((await usar(token, 'criar_conteudo', { materia, titulo: 'vazio' })).erro).toMatch('texto ou um endereço')
+  expect(await usar(token, 'editar_conteudo', { conteudo, titulo: 'Bases' })).toEqual({ editado: true })
+  expect(await usar(token, 'ler_conteudo', { conteudo })).toMatchObject({ titulo: 'Bases', materia: 'LGPD', texto: expect.stringContaining('livre') })
+  expect((await usar(token, 'listar_estudos')).find((e: { id: string }) => e.id === estudo).materias[0].conteudos).toBe(2)
+
+  expect((await usar(outra.token, 'criar_conteudo', { materia, titulo: 'x', texto: 'y' })).erro).toBeTruthy()
+  for (const [ferramenta, args] of [['ler_conteudo', { conteudo }], ['editar_conteudo', { conteudo, titulo: 'meu' }], ['apagar', { tipo: 'conteudo', id: conteudo, confirmado: true }]] as const) {
+    expect((await usar(outra.token, ferramenta, args)).erro, ferramenta).toMatch('Não encontrei este conteúdo')
+  }
+  expect((await app.request(`/api/conteudos/${conteudo}`, { headers: { cookie: outra.cookie } })).status).toBe(404)
+  expect((await app.request(`/api/materias/${materia}/conteudos`, { headers: { cookie: outra.cookie } })).status).toBe(404)
+  expect((await app.request(`/api/conteudos/${conteudo}`, { headers: { cookie } })).status).toBe(200)
+  expect(await usar(token, 'apagar', { tipo: 'materia', id: materia })).toMatchObject({ apagado: false, perde: expect.stringContaining('2 conteúdo') })
+  expect(await usar(token, 'apagar', { tipo: 'conteudo', id: conteudo, confirmado: true })).toEqual({ apagado: true, nome: 'Bases' })
 })

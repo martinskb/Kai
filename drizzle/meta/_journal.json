@@ -71,6 +71,13 @@
       "when": 1797906700610,
       "tag": "0009_origem_do_livro",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797907570906,
+      "tag": "0010_leitura_e_duvidas",
+      "breakpoints": true
     }
   ]
 }

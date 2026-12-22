@@ -2,7 +2,7 @@ import { and, asc, between, desc, eq, notExists, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { App } from '../../apps'
 import { DUVIDAS, type Rascunho } from '../../rascunho'
-import { estudo, material, pagina, questao, type Db } from '../db/schema'
+import { conteudo, estudo, materia, material, pagina, questao, type Db } from '../db/schema'
 import { criarMateria, listarMaterias } from './materias'
 import { colunas, RegraInvalida } from './questoes'
 
@@ -43,10 +43,12 @@ export async function buscarMaterial(db: Db, userId: string, id: string) {
 
 // o banco grátis tem 512 MB para todo mundo
 const MAXIMO_POR_PESSOA = 50 * 1024 * 1024
-async function temEspaco(db: Db, userId: string) {
+export async function temEspaco(db: Db, userId: string) {
   const [{ usado }] = await db.select({ usado: sql<number>`coalesce(sum(pg_column_size(${pagina.texto})), 0)`.mapWith(Number) })
     .from(pagina).innerJoin(material, eq(material.id, pagina.materialId)).where(eq(material.userId, userId))
-  if (usado > MAXIMO_POR_PESSOA) throw new RegraInvalida('O espaço para textos acabou. Apague algum material antes.')
+  const [{ lido }] = await db.select({ lido: sql<number>`coalesce(sum(pg_column_size(${conteudo.texto})), 0)`.mapWith(Number) })
+    .from(conteudo).innerJoin(materia, eq(materia.id, conteudo.materiaId)).where(eq(materia.userId, userId))
+  if (usado + lido > MAXIMO_POR_PESSOA) throw new RegraInvalida('O espaço para textos acabou. Apague algum material antes.')
 }
 
 /** Nulo quando o estudo não é da pessoa. */
@@ -93,7 +95,7 @@ export async function lerPaginas(db: Db, userId: string, id: string, de: number,
   if (!m) return null
   const paginas = await db.select({ numero: pagina.numero, texto: pagina.texto }).from(pagina)
     .where(and(eq(pagina.materialId, id), between(pagina.numero, de, ate))).orderBy(asc(pagina.numero))
-  return { titulo: m.titulo, total: m.paginas, paginas }
+  return { titulo: m.titulo, estudoId: m.estudoId, origem: m.origem, total: m.paginas, paginas }
 }
 
 /** Trechos em volta do termo, sem diferenciar maiúsculas. */

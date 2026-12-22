@@ -1,6 +1,7 @@
 import { APPS } from '../../apps'
+import { sql } from 'drizzle-orm'
 import { index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
-import type { PgDatabase } from 'drizzle-orm/pg-core'
+import type { AnyPgColumn, PgDatabase } from 'drizzle-orm/pg-core'
 import { CORES, DESENHOS } from '../../capas'
 import type { Rascunho } from '../../rascunho'
 import { user } from './auth-schema'
@@ -63,11 +64,40 @@ export const material = pgTable('material', {
   criadoEm: quando('criado_em'),
 }, (t) => [index().on(t.userId), index().on(t.estudoId)])
 
+const ACENTOS = ['áàâãäéèêëíìîïóòôõöúùûüçºª°', 'aaaaaeeeeiiiiooooouuuuc   ']
+/** Palavras sem acento e reduzidas à raiz, para "protecao" achar "Proteção". O índice só vale se a busca usar esta mesma expressão. */
+export const paraBuscar = (texto: AnyPgColumn) =>
+  sql`to_tsvector('portuguese', translate(lower(${texto}), ${sql.raw(`'${ACENTOS[0]}', '${ACENTOS[1]}'`)}))`
+
 export const pagina = pgTable('pagina', {
   materialId: uuid('material_id').notNull().references(() => material.id, { onDelete: 'cascade' }),
   numero: integer().notNull(),
   texto: text().notNull(),
-}, (t) => [primaryKey({ columns: [t.materialId, t.numero] })])
+}, (t) => [primaryKey({ columns: [t.materialId, t.numero] }), index('pagina_busca').using('gin', paraBuscar(t.texto))])
+
+// o que ler numa matéria: um texto (resumo, explicação), um endereço de fora, ou os dois
+export const conteudo = pgTable('conteudo', {
+  id: uuid().primaryKey().defaultRandom(),
+  materiaId: uuid('materia_id').notNull().references(() => materia.id, { onDelete: 'cascade' }),
+  titulo: text().notNull(),
+  texto: text().notNull().default(''),
+  endereco: text(),
+  origem: origem(),
+  criadoEm: quando('criado_em'),
+}, (t) => [index().on(t.materiaId), index('conteudo_busca').using('gin', paraBuscar(t.texto))])
+
+export type Fonte = { titulo: string; topico: string; pagina: number | null; material: string | null; materia: string | null; conteudo: string | null }
+export const duvida = pgTable('duvida', {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  estudoId: estudoId(),
+  // pergunta e trechos embaralhados: a mesma dúvida sobre o mesmo material não gasta outro pedido
+  chave: text().notNull(),
+  pergunta: text().notNull(),
+  resposta: text().notNull(),
+  fontes: jsonb().$type<Fonte[]>().notNull(),
+  criadaEm: quando('criada_em'),
+}, (t) => [index().on(t.userId, t.estudoId)])
 
 export const limite = pgTable('limite', {
   chave: text().primaryKey(),

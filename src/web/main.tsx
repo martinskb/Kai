@@ -23,6 +23,8 @@ import { Estante } from './telas/Estante'
 import { Estudo } from './telas/Estudo'
 import { Foco } from './telas/Foco'
 import { Inicio } from './telas/Inicio'
+import { Duvidas } from './telas/Duvidas'
+import { LerConteudo, LerMaterial } from './telas/Ler'
 import { Livro } from './telas/Livro'
 import { Materia } from './telas/Materia'
 import { Perfil } from './telas/Perfil'
@@ -130,6 +132,9 @@ function App() {
           <Route path="/entrar" element={<Navigate to="/" replace />} />
           <Route path="/" element={<Inicio />} />
           <Route path="/estudos/:id" element={<Estudo />} />
+          <Route path="/estudos/:id/duvidas" element={<Duvidas />} />
+          <Route path="/materiais/:id" element={<LerMaterial />} />
+          <Route path="/materias/:id/ler/:conteudo" element={<LerConteudo />} />
           <Route path="/estante" element={<Estante />} />
           <Route path="/estante/:id" element={<Livro />} />
           <Route path="/estante/:id/ler" element={<Foco pessoa={pessoa!} />} />

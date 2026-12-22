@@ -11,9 +11,10 @@ import { daMateria, doEstudo, doMaterial, Mais, Segurar } from '../opcoes'
 export function Continuar({ estudo, aqui }: { estudo: Dados; aqui?: boolean }) {
   const materia = daVez(estudo)
   const pdf = estudo.materiais.find((m) => m.faltam > 0)
+  const temLeitura = estudo.materiais.length > 0 || estudo.materias.some((m) => m.conteudos > 0)
   if (!materia) {
     // já há o que ler: o próximo passo não é enviar mais um
-    if (!pdf && estudo.materiais.length > 0) return aqui ? null : <Link className="botao principal" to={`/estudos/${estudo.id}`}>Abrir</Link>
+    if (!pdf && temLeitura) return aqui ? null : <Link className="botao principal" to={`/estudos/${estudo.id}`}>Abrir</Link>
     return pdf
       ? <Link className="botao principal" to={`/importar/${pdf.id}`}>Conferir</Link>
       : <Link className="botao principal" to={`/importar?estudo=${estudo.id}`}>Enviar PDF</Link>
@@ -43,12 +44,15 @@ export function Estudo() {
         <Continuar estudo={estudo} aqui />
         <Mais {...doEstudo(estudo, { aoTrocar: recarregar, aoApagar: () => void irPara('/', { replace: true }) })} />
       </section>
+      {(estudo.materiais.some((m) => m.paginas > 0) || estudo.materias.some((m) => m.conteudos > 0)) && (
+        <p className="acoes"><Link className="botao" to={`/estudos/${estudo.id}/duvidas`}>Tirar dúvida</Link></p>
+      )}
       <div className="duas">
         <section>
           <h2>Matérias</h2>
           <ul className="fichas">
             {estudo.materias.map((m) => (
-              <Segurar key={m.id} opcoes={daMateria(m, { aoTrocar: recarregar })}><Link to={`/materias/${m.id}`}><CapaQueAnda materia={m} /><b>{m.nome}</b><small>{m.totalQuestoes ? `${m.certas} de ${m.totalQuestoes}` : 'sem questões'}</small></Link></Segurar>
+              <Segurar key={m.id} opcoes={daMateria(m, { aoTrocar: recarregar })}><Link to={`/materias/${m.id}`}><CapaQueAnda materia={m} /><b>{m.nome}</b><small>{m.totalQuestoes ? `${m.certas} de ${m.totalQuestoes}` : m.conteudos ? (m.conteudos === 1 ? '1 leitura' : `${m.conteudos} leituras`) : 'sem questões'}</small></Link></Segurar>
             ))}
             <li>
               <Adicionar className="ficha" pergunta="Qual é a matéria?" exemplo="Nome da matéria" maximo={120}
@@ -61,7 +65,7 @@ export function Estudo() {
           <ul className="fichas">
             {estudo.materiais.map((m) => (
               <Segurar key={m.id} opcoes={doMaterial(m, recarregar)}>
-                <Link to={`/importar/${m.id}`}><Veio origem={m.origem} /><b>{m.titulo}</b>
+                <Link to={m.faltam === 0 && m.paginas > 0 ? `/materiais/${m.id}` : `/importar/${m.id}`}><Veio origem={m.origem} /><b>{m.titulo}</b>
                   {m.faltam > 0 ? <small className="pendente">{m.faltam} para conferir</small>
                     : <small>{m.aprovadas > 0 ? (m.aprovadas === 1 ? '1 questão' : `${m.aprovadas} questões`) : m.paginas === 1 ? '1 página' : `${m.paginas} páginas`}</small>}
                 </Link>

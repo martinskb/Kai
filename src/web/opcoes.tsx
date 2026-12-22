@@ -119,7 +119,7 @@ type Materia = ListaDeMaterias[number]
 
 export const doEstudo = (e: Estudo, { aoTrocar, aoApagar = aoTrocar }: Depois): Opcoes => ({
   nome: e.nome, rota: `/api/estudos/${e.id}`, oQue: 'estudo', capa: { ...e, ...totais(e) }, aoTrocar, aoApagar,
-  perde: e.materias.length + e.materiais.length === 0 ? '' : 'as matérias, as questões, as respostas e os PDFs dele',
+  perde: e.materias.length + e.materiais.length === 0 ? '' : 'tudo o que está dentro dele',
   ir: [{ icone: 'enviar', texto: 'Enviar PDF', para: `/importar?estudo=${e.id}` }],
 })
 
@@ -127,7 +127,10 @@ export const enviarPara = (m: { estudoId: string; nome: string }) => `/importar?
 
 export const daMateria = (m: Materia, { aoTrocar, aoApagar = aoTrocar }: Depois): Opcoes => ({
   nome: m.nome, rota: `/api/materias/${m.id}`, oQue: 'matéria', capa: m, aoTrocar, aoApagar,
-  perde: m.totalQuestoes === 0 ? '' : m.totalQuestoes === 1 ? 'a questão dela e as suas respostas' : `as ${m.totalQuestoes} questões dela e as suas respostas`,
+  perde: [
+    m.conteudos > 0 && (m.conteudos === 1 ? 'a leitura dela' : `as ${m.conteudos} leituras dela`),
+    m.totalQuestoes > 0 && (m.totalQuestoes === 1 ? 'a questão dela com as suas respostas' : `as ${m.totalQuestoes} questões dela com as suas respostas`),
+  ].filter(Boolean).join(' e '),
   ir: [
     { icone: 'nova', texto: 'Nova questão', para: `/materias/${m.id}/questoes/nova` },
     { icone: 'enviar', texto: 'Enviar PDF', para: enviarPara(m) },
@@ -137,6 +140,10 @@ export const daMateria = (m: Materia, { aoTrocar, aoApagar = aoTrocar }: Depois)
 export const daQuestao = (q: { id: string; materiaId: string }, pergunta: string, aoApagar: () => void): Opcoes => ({
   nome: pergunta.length > 60 ? `${pergunta.slice(0, 60).trimEnd()}…` : pergunta, rota: `/api/questoes/${q.id}`, oQue: 'questão', perde: 'as suas respostas a ela', aoApagar,
   ir: [{ icone: 'editar', texto: 'Editar', para: `/materias/${q.materiaId}/questoes/${q.id}` }],
+})
+
+export const doConteudo = (c: { id: string; titulo: string }, aoApagar: () => void): Opcoes => ({
+  nome: c.titulo, rota: `/api/conteudos/${c.id}`, oQue: 'leitura', perde: '', ir: [], aoApagar,
 })
 
 export const doMaterial = (m: { id: string; titulo: string; faltam: number }, aoApagar: () => void): Opcoes => ({

@@ -27,6 +27,8 @@ export function situacao(e: Estudo): string {
   if (totalQuestoes > 0) return `${certas} de ${totalQuestoes} certas`
   if (faltam > 0) return `${faltam} para conferir`
   const n = e.materiais.length
+  const ler = e.materias.reduce((t, m) => t + m.conteudos, 0)
+  if (ler > 0) return ler === 1 ? '1 leitura' : `${ler} leituras`
   return n > 0 ? (n === 1 ? '1 material' : `${n} materiais`) : 'Comece com um PDF'
 }
 
