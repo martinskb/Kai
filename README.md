@@ -56,3 +56,5 @@ Na pasta `.dados/` (ou na pasta indicada em `PASTA_DADOS`).
 - **Copiar:** com o app fechado, copie a pasta para fora do projeto, por exemplo `mkdir -p ~/copias && cp -r .dados ~/copias/estudos-$(date +%F)`.
 - **Restaurar:** com o app fechado, tire a `.dados/` atual do caminho (renomeie ou mova para fora) e ponha a cópia de volta com o nome `.dados`.
 - **Antes de atualizar o projeto,** faça uma cópia: a versão nova pode mudar o banco.
+
+Para ligar a busca de livros no app publicado, coloque `GEMINI_API_KEY=` no `.env` e rode `npm run segredos -- gemini`. Isso não desconecta ninguém.

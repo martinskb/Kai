@@ -1,4 +1,6 @@
 import { and, count, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { z } from 'zod'
+import { CORES, DESENHOS, type Cor, type Desenho } from '../../capas'
 import { materia, questao, tentativa, type Db } from '../db/schema'
 import { RegraInvalida } from './questoes'
 
@@ -19,10 +21,18 @@ export async function criarMateria(db: Db, userId: string, nome: string): Promis
   return nova
 }
 
+export const capaEscolhida = z.object({
+  desenho: z.enum(DESENHOS, 'Esse desenho não existe.'), cor: z.enum(CORES, 'Essa cor não existe.'),
+}, 'Escolha o desenho e a cor.')
+
+export async function trocarCapa(db: Db, userId: string, id: string, capa: z.output<typeof capaEscolhida>): Promise<boolean> {
+  return (await db.update(materia).set(capa).where(daPessoa(userId, id)).returning({ id: materia.id })).length > 0
+}
+
 /** `respondidas` e `certas` olham só a última resposta de cada questão, sem contar as em branco. */
 export async function listarMaterias(
   db: Db, userId: string,
-): Promise<{ id: string; nome: string; totalQuestoes: number; respondidas: number; certas: number }[]> {
+): Promise<{ id: string; nome: string; desenho: Desenho | null; cor: Cor | null; totalQuestoes: number; respondidas: number; certas: number }[]> {
   const ultima = db
     .selectDistinctOn([tentativa.questaoId], { questaoId: tentativa.questaoId, resposta: tentativa.resposta })
     .from(tentativa)
@@ -31,7 +41,7 @@ export async function listarMaterias(
     .as('ultima')
   const linhas = await db
     .select({
-      id: materia.id, nome: materia.nome, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
+      id: materia.id, nome: materia.nome, desenho: materia.desenho, cor: materia.cor, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
       certas: sql`count(*) filter (where ${ultima.resposta} = ${questao.gabarito})`.mapWith(Number),
     })
     .from(materia)

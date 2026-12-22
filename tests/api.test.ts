@@ -60,7 +60,7 @@ test('fluxo completo', async () => {
 
   const lista = await get('/api/materias', kaio)
   expect(lista.status).toBe(200)
-  expect(await lista.json()).toContainEqual({ id: nova.id, nome: 'Química', totalQuestoes: 1, respondidas: 1, certas: 1 })
+  expect(await lista.json()).toContainEqual({ id: nova.id, nome: 'Química', desenho: null, cor: null, totalQuestoes: 1, respondidas: 1, certas: 1 })
 
   const editada = await enviar('PUT', `/api/questoes/${id}`, JSON.stringify({ ...ce, enunciado: 'Novo' }), kaio)
   expect(editada.status).toBe(200)
@@ -167,4 +167,14 @@ test('perfil: foto e resumo são só da própria pessoa', async () => {
 
   expect((await app.request('/api/perfil/foto', { method: 'DELETE', headers: { cookie: ana } })).status).toBe(200)
   expect(await foto(ana)).toBeNull()
+})
+
+test('capa da matéria: a dona troca, a lista devolve, e o resto é recusado', async () => {
+  const nova = await (await post('/api/materias', { nome: 'Capas' }, kaio)).json()
+  const rota = `/api/materias/${nova.id}/capa`
+  const capa = { desenho: 'globo', cor: 'rosa' }
+  expect((await enviar('PUT', rota, JSON.stringify(capa), maria)).status).toBe(404)
+  expect((await enviar('PUT', rota, JSON.stringify({ desenho: 'nada', cor: 'rosa' }), kaio)).status).toBe(400)
+  expect((await enviar('PUT', rota, JSON.stringify(capa), kaio)).status).toBe(200)
+  expect((await (await get('/api/materias', kaio)).json()).find((x: { id: string }) => x.id === nova.id)).toMatchObject(capa)
 })

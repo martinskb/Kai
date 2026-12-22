@@ -1,5 +1,6 @@
 import { index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
+import { CORES, DESENHOS } from '../../capas'
 import { user } from './auth-schema'
 
 export * from './auth-schema'
@@ -13,6 +14,9 @@ export const materia = pgTable('materia', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),
   nome: text().notNull(),
+  // nulos: a tela escolhe pelo nome
+  desenho: text({ enum: DESENHOS }),
+  cor: text({ enum: CORES }),
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.userId)])
 
@@ -47,3 +51,33 @@ export const tentativa = pgTable('tentativa', {
   resposta: text(),
   respondidaEm: quando('respondida_em'),
 }, (t) => [index().on(t.userId, t.questaoId)])
+
+export const livro = pgTable('livro', {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  nome: text().notNull(),
+  autor: text(),
+  editora: text(),
+  resumo: text(),
+  situacao: text({ enum: ['quero', 'lendo', 'terminado'] }).notNull().default('quero'),
+  unidade: text({ enum: ['paginas', 'capitulos'] }).notNull().default('paginas'),
+  atual: integer().notNull().default(0),
+  total: integer(),
+  mexidoEm: quando('mexido_em'),
+}, (t) => [index().on(t.userId)])
+
+// separada de "livro" para as imagens não virem junto com a lista; a versão muda o endereço quando a capa troca
+export const capa = pgTable('capa', {
+  livroId: uuid('livro_id').primaryKey().references(() => livro.id, { onDelete: 'cascade' }),
+  versao: uuid().notNull(),
+  imagem: text().notNull(),
+})
+
+export const leitura = pgTable('leitura', {
+  id: uuid().primaryKey(),
+  livroId: uuid('livro_id').notNull().references(() => livro.id, { onDelete: 'cascade' }),
+  minutos: integer().notNull(),
+  de: integer().notNull(),
+  ate: integer().notNull(),
+  lidaEm: quando('lida_em'),
+}, (t) => [index().on(t.livroId)])

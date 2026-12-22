@@ -7,11 +7,16 @@ import { mudarPropriaSenha } from './contas'
 import { user, type Db } from './db/schema'
 import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
 import { textoDoErro } from './log'
-import { criarMateria, listarMaterias } from './regras/materias'
+import {
+  apagarCapa, apagarLivro, buscarCapa, criarLivro, dadosDoLivro, editarLivro, guardarCapa, listarLivros, nomeDeLivro, novaCapa, novaLeitura,
+  registrarLeitura,
+} from './regras/livros'
+import { capaEscolhida, criarMateria, listarMaterias, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
 import { atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
+import { sugerirCapa, sugerirDados } from './sugestoes'
 
 const nomeDeMateria = z.object({ nome: z.string('Informe o nome da matéria.') }, 'Informe o nome da matéria.')
 const falha = { erro: 'Algo deu errado. Tente de novo.' }
@@ -35,7 +40,7 @@ async function corpo(c: Context): Promise<unknown> {
   return c.req.json().catch(() => { throw new RegraInvalida('O corpo enviado não é um JSON válido.') })
 }
 
-export function criarApp(db: Db, auth: Auth) {
+export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
   const app = new Hono<{ Variables: { userId: string; sessaoId: string; admin: boolean } }>()
 
   app.notFound((c) => c.json({ erro: 'Não encontrado.' }, 404))
@@ -112,7 +117,7 @@ export function criarApp(db: Db, auth: Auth) {
     const feito = await bloquear(db, c.req.param('id'), bloqueado)
     return feito ? c.json(feito) : c.notFound()
   })
-  for (const rota of ['/api/materias/:id/*', '/api/questoes/:id/*']) {
+  for (const rota of ['/api/materias/:id/*', '/api/questoes/:id/*', '/api/livros/:id/*']) {
     app.use(rota, async (c, next) => {
       if (!z.guid().safeParse(c.req.param('id')).success) return c.notFound()
       await next()
@@ -136,6 +141,11 @@ export function criarApp(db: Db, auth: Auth) {
   app.post('/api/materias', async (c) => {
     const { nome } = nomeDeMateria.parse(await corpo(c))
     return c.json(await criarMateria(db, c.get('userId'), nome), 201)
+  })
+
+  app.put('/api/materias/:id/capa', async (c) => {
+    const capa = capaEscolhida.parse(await corpo(c))
+    return await trocarCapa(db, c.get('userId'), c.req.param('id'), capa) ? c.json(capa) : c.notFound()
   })
 
   app.get('/api/materias/:id/questoes', async (c) => {
@@ -164,6 +174,48 @@ export function criarApp(db: Db, auth: Auth) {
     const { resposta, id } = respostaDada.parse(await corpo(c))
     const correcao = await registrarTentativa(db, c.get('userId'), c.req.param('id'), resposta, id)
     return correcao ? c.json(correcao, 201) : c.notFound()
+  })
+
+  app.get('/api/livros', async (c) => c.json(await listarLivros(db, c.get('userId'))))
+  app.post('/api/livros', async (c) => {
+    const { nome } = nomeDeLivro.parse(await corpo(c))
+    return c.json(await criarLivro(db, c.get('userId'), nome), 201)
+  })
+  app.put('/api/livros/:id', async (c) => {
+    const dados = dadosDoLivro.parse(await corpo(c))
+    return await editarLivro(db, c.get('userId'), c.req.param('id'), dados) ? c.json({ salvo: true }) : c.notFound()
+  })
+  app.delete('/api/livros/:id', async (c) =>
+    await apagarLivro(db, c.get('userId'), c.req.param('id')) ? c.json({ apagado: true }) : c.notFound())
+  app.post('/api/livros/:id/leituras', async (c) => {
+    const dados = novaLeitura.parse(await corpo(c))
+    return await registrarLeitura(db, c.get('userId'), c.req.param('id'), dados) ? c.json({ salva: true }, 201) : c.notFound()
+  })
+  app.get('/api/livros/:id/capa', async (c) => {
+    const imagem = await buscarCapa(db, c.get('userId'), c.req.param('id'))
+    if (!imagem) return c.notFound()
+    const bytes = Uint8Array.from(atob(imagem.slice(imagem.indexOf(',') + 1)), (letra) => letra.charCodeAt(0))
+    // só no aparelho da pessoa; trocar a capa muda o endereço
+    return c.body(bytes, 200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=604800', 'x-content-type-options': 'nosniff' })
+  })
+  app.put('/api/livros/:id/capa', async (c) => {
+    const { imagem } = novaCapa.parse(await corpo(c))
+    const versao = await guardarCapa(db, c.get('userId'), c.req.param('id'), imagem)
+    return versao ? c.json({ capa: versao }) : c.notFound()
+  })
+  app.delete('/api/livros/:id/capa', async (c) =>
+    await apagarCapa(db, c.get('userId'), c.req.param('id')) ? c.json({ capa: null }) : c.notFound())
+
+  // separadas: o texto chega em segundos e o catálogo de capas às vezes demora
+  app.post('/api/sugestoes/livro', async (c) => {
+    const { nome } = nomeDeLivro.parse(await corpo(c))
+    if (!(await podeTentar(db, `livro:${c.get('userId')}`, 15))) return c.json(muitas, 429)
+    return c.json({ sugestao: await sugerirDados(chaveGemini, nome) })
+  })
+  app.post('/api/sugestoes/capa', async (c) => {
+    const { nome } = nomeDeLivro.parse(await corpo(c))
+    if (!(await podeTentar(db, `capa:${c.get('userId')}`, 15))) return c.json(muitas, 429)
+    return c.json({ imagem: await sugerirCapa(nome) })
   })
 
   return app

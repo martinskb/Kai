@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import type { criarPessoa, listarPessoas } from '../../server/regras/pessoas'
 import { api } from '../api'
-import { Carregando, Erro, useDados } from '../comum'
+import { Erro, Esqueleto, useDados } from '../comum'
 
 // as datas chegam em texto pelo JSON
 type Pessoa = Omit<Awaited<ReturnType<typeof listarPessoas>>[number], 'criadaEm' | 'ultimoAcesso'> & { criadaEm: string; ultimoAcesso: string | null }
@@ -12,7 +12,7 @@ const dia = (data: string) => new Date(data).toLocaleDateString('pt-BR')
 const quantos = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
 export function Pessoas() {
-  const { dados, erro, recarregar } = useDados(() => api<Pessoa[]>('/api/pessoas'))
+  const { dados, erro, recarregar } = useDados(() => api<Pessoa[]>('/api/pessoas'), 'pessoas')
   const [usuario, setUsuario] = useState('')
   const [acesso, setAcesso] = useState<Acesso>()
   const [falha, setFalha] = useState('')
@@ -53,7 +53,7 @@ export function Pessoas() {
       </form>
       {falha && <p role="alert" className="erro">{falha}</p>}
       {acesso && <NovoAcesso key={acesso.senha} acesso={acesso} fechar={() => setAcesso(undefined)} />}
-      {erro ? <Erro mensagem={erro} tentar={recarregar} /> : !dados ? <Carregando /> : (
+      {erro ? <Erro mensagem={erro} tentar={recarregar} /> : !dados ? <Esqueleto /> : (
         <ul className="lista pessoas">
           {dados.map((p) => <Linha key={p.id} pessoa={p} enviando={enviando} fazer={fazer} />)}
         </ul>

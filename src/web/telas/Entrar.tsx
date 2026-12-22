@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Logo } from '../marca'
+import { Aneis, Logo } from '../marca'
 
 export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) => Promise<number | null> }) {
   const [usuario, setUsuario] = useState('')
@@ -22,17 +22,20 @@ export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) =>
   }
 
   return (
-    <form onSubmit={enviar}>
-      <Logo />
-      <h1>Entrar</h1>
-      <label htmlFor="usuario">Usuário</label>
-      <input id="usuario" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false}
-        value={usuario} onChange={(e) => setUsuario(e.target.value)} />
-      <label htmlFor="senha">Senha</label>
-      <input id="senha" type="password" required autoComplete="current-password"
-        value={senha} onChange={(e) => setSenha(e.target.value)} />
-      {erro && <p role="alert" className="erro">{erro}</p>}
-      <button className="principal" disabled={enviando}>Entrar</button>
+    <form onSubmit={enviar} className="porta">
+      {/* cada campo preenchido fecha um anel; o último fecha enquanto entra */}
+      <Aneis partes={[usuario ? 100 : 0, Math.min(100, (senha.length / 8) * 100), enviando ? 100 : 0]}><Logo /></Aneis>
+      <div className="painel">
+        <h1>Vamos<br />estudar</h1>
+        <label htmlFor="usuario">Usuário</label>
+        <input id="usuario" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false}
+          value={usuario} onChange={(e) => setUsuario(e.target.value)} />
+        <label htmlFor="senha">Senha</label>
+        <input id="senha" type="password" required autoComplete="current-password"
+          value={senha} onChange={(e) => setSenha(e.target.value)} />
+        {erro && <p role="alert" className="erro">{erro}</p>}
+        <button className="continuar" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
+      </div>
     </form>
   )
 }
