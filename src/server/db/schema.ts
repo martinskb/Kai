@@ -152,6 +152,8 @@ export const simulado = pgTable('simulado', {
   estudoId: estudoId(),
   minutos: integer().notNull(),
   anulam: integer().notNull(),
+  // mede o que a pessoa já sabe: aqui, em branco quer dizer "não sei"
+  diagnostico: boolean().notNull().default(false),
   // o id da tentativa já nasce aqui: corrigir duas vezes não conta em dobro
   questoes: jsonb().$type<{ id: string; tentativa: string }[]>().notNull(),
   respostas: jsonb().$type<Record<string, string>>().notNull().default({}),

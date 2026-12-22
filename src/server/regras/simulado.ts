@@ -37,7 +37,7 @@ export async function criarSimulado(db: Db, userId: string, estudoId: string, { 
 const comQuestoes = async (db: Db, s: Linha) => {
   const achadas = s.questoes.length === 0 ? [] : await db.select({
     id: questao.id, tipo: questao.tipo, enunciado: questao.enunciado, alternativas: questao.alternativas, gabarito: questao.gabarito,
-    explicacao: questao.explicacao, materia: { id: materia.id, nome: materia.nome },
+    explicacao: questao.explicacao, fonte: questao.fonte, materia: { id: materia.id, nome: materia.nome },
   }).from(questao).innerJoin(materia, eq(materia.id, questao.materiaId)).where(inArray(questao.id, s.questoes.map((q) => q.id)))
   return s.questoes.flatMap(({ id }) => achadas.find((q) => q.id === id) ?? [])
 }
@@ -74,6 +74,9 @@ async function fechar(db: Db, antes: Linha, respostas?: Record<string, string>):
 
 const emDia = async (db: Db, s: Linha) => (s.terminouEm || Date.now() > fimDe(s) + FOLGA ? fechar(db, s) : s)
 
+/** Entregue sem nenhuma resposta não diz nada. */
+export const valeComoDiagnostico = (s: Pick<Linha, 'diagnostico' | 'resultado' | 'respostas'>) => s.diagnostico && s.resultado !== null && Object.keys(s.respostas).length > 0
+
 /** O que já foi feito e as regras para o próximo: as do último, senão as do edital. */
 export async function simuladosDoEstudo(db: Db, userId: string, estudoId: string) {
   const [[e], linhas] = await Promise.all([
@@ -82,10 +85,11 @@ export async function simuladosDoEstudo(db: Db, userId: string, estudoId: string
   ])
   if (!e) return null
   const feitos = await Promise.all(linhas.map((s) => emDia(db, s)))
-  const [ultimo] = feitos
+  const ultimo = feitos.find((s) => !s.diagnostico)
   return {
     regras: ultimo ? { questoes: ultimo.questoes.length, minutos: ultimo.minutos, anulam: ultimo.anulam } : e.regras,
-    feitos: feitos.map((s) => ({ id: s.id, comecouEm: s.comecouEm, total: s.questoes.length, nota: s.resultado?.nota ?? null })),
+    diagnosticado: feitos.some(valeComoDiagnostico),
+    feitos: feitos.map((s) => ({ id: s.id, diagnostico: s.diagnostico, comecouEm: s.comecouEm, total: s.questoes.length, nota: s.resultado?.nota ?? null })),
   }
 }
 
@@ -95,7 +99,7 @@ export async function verSimulado(db: Db, userId: string, id: string) {
   if (!linha) return null
   const s = await emDia(db, linha)
   const questoes = await comQuestoes(db, s)
-  const comum = { id: s.id, estudoId: s.estudoId, anulam: s.anulam, respostas: s.respostas }
+  const comum = { id: s.id, estudoId: s.estudoId, diagnostico: s.diagnostico, anulam: s.anulam, respostas: s.respostas }
   return s.resultado
     ? { ...comum, resultado: s.resultado, questoes, restam: 0 }
     : { ...comum, resultado: null, questoes: questoes.map((q) => ({ ...q, gabarito: null, explicacao: null })), restam: Math.max(0, Math.round((fimDe(s) - Date.now()) / 1000)) }

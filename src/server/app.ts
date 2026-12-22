@@ -17,6 +17,7 @@ import { comecoDoPdf, descobrirTipo } from './tipo'
 import { acharCapitulos, capitulosEscolhidos, exercitarCapitulo, montarLivro, verLivro } from './livro'
 import { guardarCronograma, novoCronograma, verCronograma } from './regras/cronograma'
 import { concluirEtapa, definirTrilha, novaTrilha, verTrilha } from './regras/trilha'
+import { criarDiagnostico } from './diagnostico'
 import { guardarVideo, resumirVideo } from './video'
 import { oQueMaisCai, separarPorAssunto } from './assuntos'
 import { criarPrograma, escreverResumos, lerEdital, montarTrilha, pedidoDoEdital, programa, textoDaMateria } from './edital'
@@ -383,6 +384,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.post('/api/estudos/:id/simulados', async (c) => {
     const novo = await criarSimulado(db, c.get('userId'), c.req.param('id'), novoSimulado.parse(await corpo(c)))
     return novo ? c.json(novo, 201) : c.notFound()
+  })
+  app.post('/api/estudos/:id/diagnostico', async (c) => {
+    if (!(await simuladosDoEstudo(db, c.get('userId'), c.req.param('id')))) return c.notFound()
+    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    return c.json(await criarDiagnostico(db, chaveGemini, c.get('userId'), c.req.param('id')), 201)
   })
   app.get('/api/simulados/:id', async (c) => {
     const s = await verSimulado(db, c.get('userId'), c.req.param('id'))

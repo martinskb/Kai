@@ -1,0 +1,1 @@
+ALTER TABLE "simulado" ADD COLUMN "diagnostico" boolean DEFAULT false NOT NULL;

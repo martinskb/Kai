@@ -53,6 +53,12 @@ export function Cronograma() {
               <ul className="fichas">{semTrilha.map((e) => <li key={e.id}><Link to={`/estudos/${e.id}/trilha`}><b>{e.nome}</b><small>montar</small></Link></li>)}</ul>
             </>
           )}
+          {valem.some((e) => e.diagnosticar) && (
+            <>
+              <h2>Sem diagnóstico ainda</h2>
+              <ul className="fichas">{valem.filter((e) => e.diagnosticar).map((e) => <li key={e.id}><Link to={`/estudos/${e.id}/simulados`}><b>{e.nome}</b><small>fazer</small></Link></li>)}</ul>
+            </>
+          )}
           {valem.some((e) => e.fim || e.prova) && (
             <>
               <h2>Quando termina</h2>

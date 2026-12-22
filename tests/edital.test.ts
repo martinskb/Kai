@@ -6,7 +6,7 @@ import { criarConta } from '../src/server/contas'
 import { readFileSync } from 'node:fs'
 import { sql } from 'drizzle-orm'
 import { somarDias } from '../src/cronograma'
-import { dataDe, maisTempo } from '../src/server/regras/cronograma'
+import { dataDe, maisTempo, tempoPeloAcerto } from '../src/server/regras/cronograma'
 import { ehEdital } from '../src/rascunho'
 import { dividir, notaDe } from '../src/simulado'
 import { pesos } from '../src/server/edital'
@@ -474,4 +474,52 @@ test('vídeo do YouTube: guarda pelo link, resume uma vez e só para quem é don
   expect((await pedir(`/api/conteudos/${video}`)).corpo.texto).toBe('## Regra\n\nFusão de a com a.')
   expect((await pedir(`/api/conteudos/${video}/resumo`, {})).status).toBe(200)
   expect(f).toHaveBeenCalledTimes(2)
+})
+
+test('tempo pelo acerto: quem sabe menos leva mais, e poucas respostas puxam pouco', () => {
+  expect([tempoPeloAcerto(0, 0), tempoPeloAcerto(9, 10)]).toEqual([1, 0.6])
+  expect(tempoPeloAcerto(5, 10)).toBeCloseTo(1)
+  expect(tempoPeloAcerto(0, 4)).toBeGreaterThan(tempoPeloAcerto(0, 1))
+  expect(tempoPeloAcerto(0, 1)).toBeGreaterThan(1)
+  expect(tempoPeloAcerto(4, 4)).toBeLessThan(1)
+})
+
+test('diagnóstico: cria só o que falta, fica com as conferidas e o branco puxa tempo no cronograma', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Do zero' })).corpo
+  const rota = `/api/estudos/${estudo}/diagnostico`
+  expect((await pedir(rota, {}, maria)).status).toBe(404)
+  expect((await pedir(rota, {})).status).toBe(400)
+  const { id: a } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Direito' })).corpo
+  const { id: b } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Lógica' })).corpo
+  for (const n of [1, 2, 3, 4, 5]) await pedir(`/api/materias/${a}/questoes`, { tipo: 'certo_errado', enunciado: `Direito ${n}.`, gabarito: 'C' })
+
+  const nova = (n: number, pagina = 1) => ({ trecho: '', pagina, tipo: 'certo_errado', enunciado: `Lógica ${n}.`, alternativas: [], gabarito: 'C', explicacao: 'Porque sim.' })
+  const f = gemini({ materia: '', questoes: [nova(1), nova(2), nova(3), nova(4, 9)] }, { respostas: [{ numero: 1, resposta: 'C' }, { numero: 2, resposta: 'E' }, { numero: 3, resposta: 'C' }, { numero: 4, resposta: 'C' }] })
+  f.mockClear()
+  const feito = await pedir(rota, {})
+  expect(feito.status).toBe(201)
+  expect(JSON.stringify(f.mock.calls[0])).toContain('1. Lógica')
+  expect(JSON.stringify(f.mock.calls[0])).not.toContain('. Direito')
+  const prova = (await pedir(`/api/simulados/${feito.corpo.id}`)).corpo
+  expect(prova).toMatchObject({ diagnostico: true, resultado: null })
+  // a que ele errou ao responder de novo e a de matéria que não existe ficam de fora
+  expect(prova.questoes.map((q: { enunciado: string }) => q.enunciado)).toEqual(['Direito 1.', 'Direito 2.', 'Direito 3.', 'Direito 4.', 'Lógica 1.', 'Lógica 3.'])
+  expect(prova.questoes[4]).toMatchObject({ gabarito: null, explicacao: null })
+
+  const cronograma = async () => (await pedir('/api/cronograma')).corpo.estudos.find((e: { id: string }) => e.id === estudo)
+  expect((await cronograma()).diagnosticar).toBe(true)
+  const respostas = Object.fromEntries(prova.questoes.slice(0, 4).map((q: { id: string }) => [q.id, 'C']))
+  expect((await pedir(`/api/simulados/${feito.corpo.id}/entregar`, { respostas })).status).toBe(200)
+  expect((await cronograma()).diagnosticar).toBe(false)
+  const lista = (await pedir(`/api/estudos/${estudo}/simulados`)).corpo
+  expect(lista).toMatchObject({ diagnosticado: true, regras: null })
+
+  await db.execute(sql`update estudo set fora_do_cronograma = true where id <> ${estudo}`)
+  const leituras = await db.insert(conteudo).values([a, b].map((materiaId) => ({ materiaId, titulo: 'Texto', texto: 'a'.repeat(20_000) }))).returning({ id: conteudo.id })
+  expect((await pedir(`/api/estudos/${estudo}/trilha`, { etapas: [a, b].map((materia, i) => ({ titulo: materia, materia, orientacao: '', leitura: leituras[i].id })) }, kaio, 'PUT')).status).toBe(200)
+  await pedir('/api/cronograma', { semana: [600, 600, 600, 600, 600, 600, 600], estudos: [] }, kaio, 'PUT')
+  const blocos = (await pedir('/api/cronograma')).corpo.dias.flatMap((d: { blocos: { titulo: string; minutos: number }[] }) => d.blocos)
+  const minutos = (id: string) => blocos.filter((x: { titulo: string }) => x.titulo === id).reduce((n: number, x: { minutos: number }) => n + x.minutos, 0)
+  // sem o diagnóstico, a primeira levaria mais, por ter mais questões
+  expect([minutos(a), minutos(b)]).toEqual([25, 35])
 })

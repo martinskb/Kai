@@ -1,3 +1,4 @@
+import { Espera } from '../espera'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import type { simuladosDoEstudo, verSimulado } from '../../server/regras/simulado'
@@ -33,17 +34,39 @@ export function Simulados() {
       <Link className="volta" to={`/estudos/${id}`}>{estudo.nome}</Link>
       <h1>Simulado</h1>
       {aberto ? <p className="acoes"><Link className="botao principal" to={`/simulados/${aberto.id}/prova`}>Continuar a prova</Link></p>
-        : tem === 0 ? <p>Este estudo ainda não tem questões.</p>
+        : tem === 0 ? estudo.materias.length === 0 && <p>Este estudo ainda não tem matérias.</p>
         : <Montar estudo={id!} tem={tem} regras={dados.regras ?? { questoes: 20, minutos: 60, anulam: /cebraspe|cespe/i.test(estudo.banca ?? '') ? 1 : 0 }} />}
+      {!aberto && !dados.diagnosticado && estudo.materias.length > 0 && <Diagnostico estudo={id!} primeiro={tem === 0} />}
       {feitos.length > 0 && (
         <section>
           <h2>Já feitos</h2>
           <ul className="fichas">
-            {feitos.map((s) => <li key={s.id}><Link to={`/simulados/${s.id}`}><b>{new Date(s.comecouEm).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}</b><small>{s.total} questões, nota {numero(s.nota!)}</small></Link></li>)}
+            {feitos.map((s) => <li key={s.id}><Link to={`/simulados/${s.id}`}><b>{new Date(s.comecouEm).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}</b><small>{s.diagnostico ? `Diagnóstico, ${s.total} questões` : <>{s.total} questões, nota {numero(s.nota!)}</>}</small></Link></li>)}
           </ul>
         </section>
       )}
     </>
+  )
+}
+
+function Diagnostico({ estudo, primeiro }: { estudo: string; primeiro: boolean }) {
+  const irPara = useNavigate()
+  const [fazendo, setFazendo] = useState(false)
+  const [falha, setFalha] = useState('')
+  function fazer() {
+    setFalha('')
+    setFazendo(true)
+    api<{ id: string }>(`/api/estudos/${estudo}/diagnostico`, { metodo: 'POST' })
+      .then(({ id }) => irPara(`/simulados/${id}/prova`), (e: Error) => { setFalha(e.message); setFazendo(false) })
+  }
+  if (fazendo) return <Espera texto="Montando a prova" />
+  return (
+    <section>
+      <h2>Diagnóstico</h2>
+      <p>Uma prova curta para ver o que você já sabe. Não chute: deixe em branco.</p>
+      {falha && <p role="alert" className="erro">{falha}</p>}
+      <p className="acoes"><button type="button" className={primeiro ? 'principal' : undefined} onClick={fazer}>Começar diagnóstico</button></p>
+    </section>
   )
 }
 
@@ -204,15 +227,18 @@ export function Resultado() {
   return (
     <>
       <Link className="volta" to={`/estudos/${dados.estudoId}/simulados`}>Simulados</Link>
-      <h1>Sua nota</h1>
-      <p className="nota">{numero(nota)}</p>
-      <p className="aviso">de 100{dados.anulam > 0 && (dados.anulam === 1 ? ', com cada errada anulando uma certa' : `, com ${dados.anulam} erradas anulando uma certa`)}</p>
+      <h1>{dados.diagnostico ? 'Seu ponto de partida' : 'Sua nota'}</h1>
+      {!dados.diagnostico && <p className="nota">{numero(nota)}</p>}
+      {dados.diagnostico ? dados.questoes.some((q) => q.fonte?.startsWith('Criada por IA')) && <p className="aviso">Tem questão feita por IA. Vale conferir o que for importante.</p> : <p className="aviso">de 100{dados.anulam > 0 && (dados.anulam === 1 ? ', com cada errada anulando uma certa' : `, com ${dados.anulam} erradas anulando uma certa`)}</p>}
       <Totais acertos={certas} erros={erradas} emBranco={emBranco} />
       <div className="duas">
         <section>
           <h2>Por matéria</h2>
           <ul className="fichas">{materias.map((m) => <li key={m.id}><Link to={`/materias/${m.id}`}><b>{m.nome}</b><small>{m.certas} de {m.total}</small></Link></li>)}</ul>
-          {erradas > 0 && <p className="acoes"><Link className="botao" to={`/estudos/${dados.estudoId}/erros`}>Caderno de erros</Link></p>}
+          <p className="acoes">
+            {dados.diagnostico && <Link className="botao principal" to="/perfil/cronograma">Ver cronograma</Link>}
+            {erradas > 0 && <Link className="botao" to={`/estudos/${dados.estudoId}/erros`}>Caderno de erros</Link>}
+          </p>
         </section>
         <section>
           <h2>Questões</h2>
@@ -226,6 +252,7 @@ export function Resultado() {
                     {q.tipo === 'multipla' && <ol type="A">{opcoesDe(q).map(([l, t]) => <li key={l}>{t}</li>)}</ol>}
                     <p>{sua ? `Você marcou ${nomeDe(q, sua)}. ` : 'Em branco. '}Gabarito: {nomeDe(q, q.gabarito!)}.</p>
                     {q.explicacao && <p>{q.explicacao}</p>}
+                    {q.fonte?.startsWith('Criada por IA') && <p><Link to={`/materias/${q.materia.id}/questoes/${q.id}`}>Corrigir questão</Link></p>}
                   </div>
                 </details></li>
               )
