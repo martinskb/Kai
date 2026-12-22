@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api'
-import { CapaMateria } from '../capa'
+import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto } from '../comum'
 import { situacao, totais, useEstudos, type Estudo } from '../estudos'
 import { Continuar } from './Estudo'
 
-const Capa = ({ estudo }: { estudo: Estudo }) => <CapaMateria materia={{ ...estudo, ...totais(estudo) }} />
+const Capa = ({ estudo }: { estudo: Estudo }) => <CapaQueAnda materia={{ ...estudo, ...totais(estudo) }} />
 
 export function Inicio() {
   const { dados, erro, recarregar } = useEstudos()

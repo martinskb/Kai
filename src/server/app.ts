@@ -5,18 +5,19 @@ import { z, ZodError } from 'zod'
 import type { Auth } from './auth'
 import { mudarPropriaSenha } from './contas'
 import { user, type Db } from './db/schema'
-import { lerGabarito, lerProva, PAGINAS } from './leitor'
+import { QUANTAS, TIPOS, type TipoPedido } from '../rascunho'
+import { criarDoPdf, criarParecidas, lerGabarito, lerProva, PAGINAS } from './leitor'
 import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
 import { textoDoErro } from './log'
 import {
   apagarCapa, apagarLivro, buscarCapa, criarLivro, dadosDoLivro, editarLivro, guardarCapa, listarLivros, nomeDeLivro, novaCapa, novaLeitura,
   registrarLeitura,
 } from './regras/livros'
-import { criarEstudo, listarEstudos, nomeDeEstudo, trocarCapaDoEstudo } from './regras/estudos'
+import { apagarEstudo, criarEstudo, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
   aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados,
 } from './regras/materiais'
-import { capaEscolhida, criarMateria, listarMaterias, trocarCapa } from './regras/materias'
+import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
 import { atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
@@ -30,6 +31,9 @@ const respostaDada = z.object({
   resposta: z.string(semResposta).nullable(),
   id: z.guid('Identificador de resposta inválido.').optional(),
 }, semResposta)
+const quantidade = z.coerce.number().refine((n) => (QUANTAS as readonly number[]).includes(n), 'Escolha quantas questões criar.')
+const parecidas = z.object({ quantas: quantidade }, 'Escolha quantas questões criar.')
+const doTipo = z.enum(Object.keys(TIPOS) as [TipoPedido, ...TipoPedido[]], 'Escolha o tipo das questões.')
 const semSenhas = 'Informe a senha atual e a nova.'
 const senhas = z.object({ atual: z.string(semSenhas).max(128, semSenhas), nova: z.string(semSenhas) }, semSenhas)
 const novaPessoa = z.object({ usuario: z.string('Informe o usuário.') }, 'Informe o usuário.')
@@ -152,6 +156,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     const { nome } = nomeDeEstudo.parse(await corpo(c))
     return c.json(await criarEstudo(db, c.get('userId'), nome), 201)
   })
+  app.put('/api/estudos/:id', async (c) => {
+    const { nome } = nomeDeEstudo.parse(await corpo(c))
+    return await renomearEstudo(db, c.get('userId'), c.req.param('id'), nome) ? c.json({ nome }) : c.notFound()
+  })
+  app.delete('/api/estudos/:id', async (c) => (await apagarEstudo(db, c.get('userId'), c.req.param('id')) ? c.json({}) : c.notFound()))
   app.put('/api/estudos/:id/capa', async (c) => {
     const capa = capaEscolhida.parse(await corpo(c))
     return await trocarCapaDoEstudo(db, c.get('userId'), c.req.param('id'), capa) ? c.json(capa) : c.notFound()
@@ -162,6 +171,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     return nova ? c.json(nova, 201) : c.notFound()
   })
 
+  app.put('/api/materias/:id', async (c) => {
+    const { nome } = nomeDeMateria.parse(await corpo(c))
+    return await renomearMateria(db, c.get('userId'), c.req.param('id'), nome) ? c.json({ nome }) : c.notFound()
+  })
+  app.delete('/api/materias/:id', async (c) => (await apagarMateria(db, c.get('userId'), c.req.param('id')) ? c.json({}) : c.notFound()))
   app.put('/api/materias/:id/capa', async (c) => {
     const capa = capaEscolhida.parse(await corpo(c))
     return await trocarCapa(db, c.get('userId'), c.req.param('id'), capa) ? c.json(capa) : c.notFound()
@@ -249,7 +263,25 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     if (!(await podeTentar(db, `leitor:${c.get('userId')}`, 6))) return c.json({ erro: 'Muitos arquivos seguidos. Espere 5 minutos.' }, 429)
     if (c.req.query('como') === 'gabarito') return c.json(await lerGabarito(chaveGemini, pdf, tamanho))
     const materias = (await listarMaterias(db, c.get('userId'))).map((m) => m.nome)
+    if (c.req.query('como') === 'criar') {
+      return c.json(await criarDoPdf(chaveGemini, pdf, tamanho, paginas, materias, quantidade.parse(c.req.query('quantas')), doTipo.parse(c.req.query('tipo'))))
+    }
     return c.json(await lerProva(chaveGemini, pdf, tamanho, paginas, materias, c.req.query('como') === 'questoes'))
+  })
+  app.post('/api/materias/:id/parecidas', async (c) => {
+    const { quantas } = parecidas.parse(await corpo(c))
+    const dona = (await listarMaterias(db, c.get('userId'))).find((m) => m.id === c.req.param('id'))
+    const todas = dona && await listarQuestoes(db, c.get('userId'), dona.id)
+    if (!todas) return c.notFound()
+    if (todas.length === 0) throw new RegraInvalida('Esta matéria ainda não tem questões para servir de modelo.')
+    if (!(await podeTentar(db, `leitor:${c.get('userId')}`, 6))) return c.json({ erro: 'Muitos pedidos seguidos. Espere 5 minutos.' }, 429)
+    // uma amostra diferente a cada vez, para variar os pontos cobrados
+    const modelos = todas.map((q) => ({ q, sorte: Math.random() })).sort((a, b) => a.sorte - b.sorte).slice(0, 15).map(({ q }) => q)
+    const novas = await criarParecidas(chaveGemini, dona.nome, modelos, quantas)
+    return c.json(await criarMaterial(db, c.get('userId'), {
+      estudo: dona.estudoId, titulo: `Parecidas: ${dona.nome}`,
+      rascunhos: novas.map(({ trecho: _, confere, ...q }) => ({ ...q, numero: null, pagina: null, materia: dona.nome.slice(0, 80), duvida: confere ? null : 'resposta' as const })),
+    }), 201)
   })
   app.post('/api/materiais', async (c) => {
     const novo = await criarMaterial(db, c.get('userId'), novoMaterial.parse(await corpo(c)))

@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
 import { inferAdditionalFields, usernameClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
-import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useLayoutEffect, useRef, useState, ViewTransition } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { Erro, Esqueleto, NaoEncontrado } from './comum'
 import '@fontsource-variable/golos-text'
 import './estilo.css'
@@ -52,6 +52,9 @@ function App() {
   const { pathname } = useLocation()
   const { data: sessao, isPending, error, refetch } = auth.useSession()
   const convite = useConvite()
+  const vindo = useNavigationType()
+  // tela nova começa do alto; na volta, o navegador devolve a posição
+  useLayoutEffect(() => { if (vindo !== 'POP') scrollTo(0, 0) }, [pathname])
   useVersaoNova(pathname)
   const carregou = useRef(false)
   const [erroAoSair, setErroAoSair] = useState('')
@@ -106,9 +109,10 @@ function App() {
     <ComEstudos key={pessoa}>
     <div className={telaCheia ? undefined : 'casco'}>
       {!telaCheia && <Menu foto={foto} usuario={usuario} relogio={<Relogio key={pathname} pessoa={pessoa!} />} />}
+      {/* remonta a tela ao trocar de endereço, para não sobrar dado do anterior; a troca é animada pelo navegador */}
+      <ViewTransition key={pathname} enter="tela" exit="tela" default="none">
       <main className={telaCheia ? undefined : pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
-        {/* remonta a tela ao trocar de endereço ou de conta, para não sobrar dado do anterior */}
-        <Suspense fallback={<Esqueleto />}><Routes key={`${pessoa} ${pathname}`}>
+        <Suspense fallback={<Esqueleto />}><Routes>
           <Route path="/entrar" element={<Navigate to="/" replace />} />
           <Route path="/" element={<Inicio />} />
           <Route path="/estudos/:id" element={<Estudo />} />
@@ -128,6 +132,7 @@ function App() {
           <Route path="*" element={<NaoEncontrado />} />
         </Routes></Suspense>
       </main>
+      </ViewTransition>
     </div>
     </ComEstudos>
   )

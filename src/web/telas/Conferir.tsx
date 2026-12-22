@@ -14,6 +14,8 @@ const MOTIVOS = {
   texto: 'O texto não bate com o PDF. Compare com a página.',
   escaneado: 'Página escaneada: a leitura pode trocar palavras. Compare com a página.',
   figura: 'Depende de uma figura, que não foi copiada.',
+  trecho: 'Não achei no PDF a frase que sustenta esta questão. Compare com a página.',
+  resposta: 'Respondendo de novo, a IA chegou a outra resposta. Confira antes de aprovar.',
 }
 const pronta = (r: Rascunho) => !r.duvida && !semResposta(r) && (r.tipo === 'certo_errado' || (r.alternativas.length >= 2 && r.alternativas.length <= 5 && r.alternativas.every((a) => a.trim())))
 const questoes = (n: number) => (n === 1 ? '1 questão' : `${n} questões`)
@@ -106,6 +108,7 @@ function Lista({ material }: { material: Material }) {
     )
   }
 
+  const criadas = rascunhos.some((r) => r.explicacao !== undefined)
   const prontas = rascunhos.filter(pronta)
   const ordenadas = [...rascunhos.filter((r) => !pronta(r)), ...prontas]
   const semGabarito = rascunhos.filter(semResposta).length
@@ -118,11 +121,12 @@ function Lista({ material }: { material: Material }) {
         {semGabarito > 0 && ` ${semGabarito} sem resposta.`}
         {anuladas > 0 && ` ${questoes(anuladas)} de fora por anulação.`}
       </p>
+      {criadas && <p className="aviso">{rascunhos.some((r) => r.pagina) ? 'Criadas por IA a partir do PDF.' : 'Criadas por IA a partir das suas questões, sem um texto para comparar.'} Leia antes de aprovar: ela pode errar.</p>}
       {faltando.length > 0 && <p className="motivo">Não consegui copiar {faltando.length === 1 ? 'a questão' : 'as questões'} {faltando.join(', ')}. Se {faltando.length === 1 ? 'ela existir' : 'existirem'} na prova, crie à mão.</p>}
       <p className="acoes">
         {prontas.length > 0 && <button type="button" className="principal" disabled={!!ocupado} onClick={() => void fazer('Aprovando…', () => aprovar(prontas.map((r) => r.id)))}>Aprovar {prontas.length === 1 ? 'a pronta' : `as ${prontas.length} prontas`}</button>}
-        {semGabarito > 0 && <label className="botao arquivo" aria-disabled={!!ocupado}>Enviar gabarito<input type="file" accept="application/pdf" className="so-leitor" disabled={!!ocupado} onChange={lerGabarito} /></label>}
-        {!pdf && <label className="botao arquivo" aria-disabled={!!ocupado}>Abrir o PDF para comparar<input type="file" accept="application/pdf" className="so-leitor" disabled={!!ocupado} onChange={reabrir} /></label>}
+        {semGabarito > 0 && !criadas && <label className="botao arquivo" aria-disabled={!!ocupado}>Enviar gabarito<input type="file" accept="application/pdf" className="so-leitor" disabled={!!ocupado} onChange={lerGabarito} /></label>}
+        {!pdf && rascunhos.some((r) => r.pagina) && <label className="botao arquivo" aria-disabled={!!ocupado}>Abrir o PDF para comparar<input type="file" accept="application/pdf" className="so-leitor" disabled={!!ocupado} onChange={reabrir} /></label>}
       </p>
       <p role="status" className={ocupado ? 'lendo-pdf' : undefined}>{ocupado || aviso}</p>
       {erro && <p role="alert" className="erro">{erro}</p>}
@@ -150,11 +154,11 @@ function Lista({ material }: { material: Material }) {
 
       <h2>Questões</h2>
       <ul className="lista conferir">
-        {ordenadas.map((r) => (
+        {ordenadas.map((r, i) => (
           <li key={r.id}>
             <details open={aberta === r.id}>
               <summary onClick={(e) => { e.preventDefault(); setAberta(aberta === r.id ? null : r.id) }}>
-                <b>{r.numero ?? '?'}</b>
+                <b>{r.numero ?? i + 1}</b>
                 <span className="resumida">{perguntaDe(r.enunciado)}</span>
                 <small className={pronta(r) ? undefined : 'pendente'}>{pronta(r) ? 'pronta' : r.duvida ? 'conferir' : semResposta(r) ? 'sem resposta' : 'conferir'}</small>
               </summary>
@@ -192,8 +196,9 @@ function Cartao({ rascunho: r, pdf, ocupado, aprovar, descartar }: {
   const [enunciado, setEnunciado] = useState(r.enunciado)
   const [alternativas, setAlternativas] = useState(r.alternativas)
   const [gabarito, setGabarito] = useState(semResposta(r) ? null : r.gabarito)
+  const [explicacao, setExplicacao] = useState(r.explicacao)
   return (
-    <form className="cartao-lido" onSubmit={(e) => { e.preventDefault(); aprovar({ ...r, enunciado, alternativas, gabarito, duvida: null }) }}>
+    <form className="cartao-lido" onSubmit={(e) => { e.preventDefault(); aprovar({ ...r, enunciado, alternativas, gabarito, explicacao, duvida: null }) }}>
       {r.duvida && <p className="motivo">{MOTIVOS[r.duvida]}</p>}
       {pdf && r.pagina && <Pagina pdf={pdf} numero={r.pagina} aberta={!!r.duvida} />}
       <textarea aria-label="Enunciado" required rows={Math.min(14, Math.ceil(enunciado.length / 42) + 1)} value={enunciado} onChange={(e) => setEnunciado(e.target.value)} />
@@ -212,6 +217,7 @@ function Cartao({ rascunho: r, pdf, ocupado, aprovar, descartar }: {
           </label>
         ))}
       </fieldset>
+      {explicacao !== undefined && <label>Explicação<textarea rows={Math.min(10, Math.ceil(explicacao.length / 42) + 2)} maxLength={5000} value={explicacao} onChange={(e) => setExplicacao(e.target.value)} /></label>}
       <p className="acoes">
         <button className="principal" disabled={ocupado}>Aprovar</button>
         <button type="button" disabled={ocupado} onClick={descartar}>Descartar</button>

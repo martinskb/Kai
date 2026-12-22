@@ -11,8 +11,17 @@ export const nomeDeEstudo = z.object({
 export const criarEstudo = async (db: Db, userId: string, nome: string) =>
   (await db.insert(estudo).values({ userId, nome }).returning({ id: estudo.id }))[0]
 
+const daPessoa = (userId: string, id: string) => and(eq(estudo.id, id), eq(estudo.userId, userId))
+
+export const renomearEstudo = async (db: Db, userId: string, id: string, nome: string): Promise<boolean> =>
+  (await db.update(estudo).set({ nome }).where(daPessoa(userId, id)).returning({ id: estudo.id })).length > 0
+
+/** Leva junto matérias, questões, respostas e PDFs do estudo. */
+export const apagarEstudo = async (db: Db, userId: string, id: string): Promise<boolean> =>
+  (await db.delete(estudo).where(daPessoa(userId, id)).returning({ id: estudo.id })).length > 0
+
 export const trocarCapaDoEstudo = async (db: Db, userId: string, id: string, capa: z.output<typeof capaEscolhida>): Promise<boolean> =>
-  (await db.update(estudo).set(capa).where(and(eq(estudo.id, id), eq(estudo.userId, userId))).returning({ id: estudo.id })).length > 0
+  (await db.update(estudo).set(capa).where(daPessoa(userId, id)).returning({ id: estudo.id })).length > 0
 
 /** Tudo de uma vez, com o estudado por último na frente. */
 export async function listarEstudos(db: Db, userId: string) {

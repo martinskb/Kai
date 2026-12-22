@@ -1,4 +1,4 @@
-import type { QuestaoLida, Rascunho } from '../rascunho'
+import type { QuestaoCriada, QuestaoLida, Rascunho } from '../rascunho'
 
 // espaços, hífens de fim de linha e aspas mudam entre o texto do PDF e a cópia sem mudar o sentido
 const liso = (texto: string) => texto.normalize('NFKC').replace(/[\s\u00ad\-‐‑–—"“”'‘’]/g, '')
@@ -22,5 +22,20 @@ export function conferir(questoes: QuestaoLida[], paginas: string[]): Omit<Rascu
     const semTexto = pagina ? lisas[pagina - 1].length < 80 : tudo.length < 80
     const duvida = !trechos.every(acha) ? (semTexto ? 'escaneado' : 'texto') : figura ? 'figura' : null
     return { ...q, pagina, duvida }
+  })
+}
+
+/** Questão criada não está no PDF; o que precisa estar é o trecho que a sustenta. */
+export function conferirCriadas(questoes: QuestaoCriada[], paginas: string[]): Omit<Rascunho, 'id'>[] {
+  const lisas = paginas.map(liso)
+  const tudo = lisas.join('')
+  return questoes.map(({ trecho, confere, explicacao, ...q }) => {
+    const base = liso(trecho)
+    const achada = base ? lisas.findIndex((t) => t.includes(base)) : -1
+    const pagina = achada >= 0 ? achada + 1 : q.pagina && q.pagina >= 1 && q.pagina <= paginas.length ? q.pagina : null
+    // sem letras na página, só a pessoa pode comparar
+    const semTexto = pagina ? lisas[pagina - 1].length < 80 : tudo.length < 80
+    const duvida = !confere ? 'resposta' : base && tudo.includes(base) ? null : semTexto ? 'escaneado' : 'trecho'
+    return { ...q, numero: null, pagina, duvida, explicacao: `${explicacao}\n\nNo texto: “${trecho}”`.slice(0, 5000) }
   })
 }

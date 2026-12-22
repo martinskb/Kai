@@ -1,11 +1,21 @@
 /** Por que a pessoa precisa olhar a questão antes de aprovar. */
-export const DUVIDAS = ['texto', 'escaneado', 'figura'] as const
+export const DUVIDAS = ['texto', 'escaneado', 'figura', 'trecho', 'resposta'] as const
 
 export type QuestaoLida = {
   numero: number | null; pagina: number | null; materia: string; tipo: 'certo_errado' | 'multipla'
   enunciado: string; alternativas: string[]; gabarito: string | null; figura: boolean
 }
-export type Rascunho = Omit<QuestaoLida, 'figura'> & { id: string; duvida: (typeof DUVIDAS)[number] | null }
+/** `trecho`: a frase do PDF que sustenta a questão. `confere`: respondida de novo, às cegas, deu a mesma resposta. */
+export type QuestaoCriada = Omit<QuestaoLida, 'numero' | 'figura'> & { explicacao: string; trecho: string; confere: boolean }
+export type Rascunho = Omit<QuestaoLida, 'figura'> & {
+  id: string; duvida: (typeof DUVIDAS)[number] | null
+  /** Só nas criadas por IA; as copiadas não têm. */
+  explicacao?: string
+}
+
+export const QUANTAS = [5, 10, 20] as const
+export const TIPOS = { misto: 'Misturado', certo_errado: 'Certo ou errado', multipla: 'Múltipla escolha' } as const
+export type TipoPedido = keyof typeof TIPOS
 
 export const letrasDe = (r: Pick<QuestaoLida, 'tipo' | 'alternativas'>) =>
   r.tipo === 'certo_errado' ? ['C', 'E'] : ['A', 'B', 'C', 'D', 'E'].slice(0, r.alternativas.length)
