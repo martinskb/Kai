@@ -8,7 +8,7 @@ import { ComoInstalar, useInstalar } from '../instalar'
 import { Capa, progresso, tempo, type Livro } from '../livro'
 import { CapaMateria } from '../capa'
 import { Avatar } from '../marca'
-import type { ListaDeMaterias } from './Materias'
+import type { ListaDeMaterias } from '../estudos'
 
 export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
   usuario: string; admin: boolean; foto: string | null; trocarFoto: (foto: string | null) => void; sair: () => void; erroAoSair: string

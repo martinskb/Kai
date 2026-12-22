@@ -5,12 +5,17 @@ import { z, ZodError } from 'zod'
 import type { Auth } from './auth'
 import { mudarPropriaSenha } from './contas'
 import { user, type Db } from './db/schema'
+import { lerGabarito, lerProva, PAGINAS } from './leitor'
 import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
 import { textoDoErro } from './log'
 import {
   apagarCapa, apagarLivro, buscarCapa, criarLivro, dadosDoLivro, editarLivro, guardarCapa, listarLivros, nomeDeLivro, novaCapa, novaLeitura,
   registrarLeitura,
 } from './regras/livros'
+import { criarEstudo, listarEstudos, nomeDeEstudo, trocarCapaDoEstudo } from './regras/estudos'
+import {
+  aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados,
+} from './regras/materiais'
 import { capaEscolhida, criarMateria, listarMaterias, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
@@ -30,6 +35,7 @@ const senhas = z.object({ atual: z.string(semSenhas).max(128, semSenhas), nova: 
 const novaPessoa = z.object({ usuario: z.string('Informe o usuário.') }, 'Informe o usuário.')
 const bloqueio = z.object({ bloqueado: z.boolean('Informe se é para bloquear.') }, 'Informe se é para bloquear.')
 const muitas = { erro: 'Muitas tentativas. Espere 5 minutos e tente de novo.' }
+const MB = 1024 * 1024
 const UMA_HORA = 60 * 60 * 1000
 
 // exigir JSON impede que outro site grave em nome da pessoa com um formulário comum
@@ -51,7 +57,10 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     return c.json(falha, 500)
   })
 
-  app.use('/api/*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ erro: 'Envio grande demais.' }, 413) }))
+  const ate = (maxSize: number, erro: string) => bodyLimit({ maxSize, onError: (c) => c.json({ erro }, 413) })
+  const comum = ate(MB, 'Envio grande demais.')
+  const doPdf = ate(20 * MB, 'O PDF passa de 20 MB.')
+  app.use('/api/*', (c, next) => (c.req.path === '/api/leitor' ? doPdf : comum)(c, next))
 
   async function login(c: Context, pedido = c.req.raw) {
     const resposta = await auth.handler(pedido)
@@ -117,7 +126,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     const feito = await bloquear(db, c.req.param('id'), bloqueado)
     return feito ? c.json(feito) : c.notFound()
   })
-  for (const rota of ['/api/materias/:id/*', '/api/questoes/:id/*', '/api/livros/:id/*']) {
+  for (const rota of ['/api/estudos/:id/*', '/api/materias/:id/*', '/api/questoes/:id/*', '/api/livros/:id/*', '/api/materiais/:id/*']) {
     app.use(rota, async (c, next) => {
       if (!z.guid().safeParse(c.req.param('id')).success) return c.notFound()
       await next()
@@ -138,9 +147,19 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
 
   app.get('/api/materias', async (c) => c.json(await listarMaterias(db, c.get('userId'))))
 
-  app.post('/api/materias', async (c) => {
+  app.get('/api/estudos', async (c) => c.json(await listarEstudos(db, c.get('userId'))))
+  app.post('/api/estudos', async (c) => {
+    const { nome } = nomeDeEstudo.parse(await corpo(c))
+    return c.json(await criarEstudo(db, c.get('userId'), nome), 201)
+  })
+  app.put('/api/estudos/:id/capa', async (c) => {
+    const capa = capaEscolhida.parse(await corpo(c))
+    return await trocarCapaDoEstudo(db, c.get('userId'), c.req.param('id'), capa) ? c.json(capa) : c.notFound()
+  })
+  app.post('/api/estudos/:id/materias', async (c) => {
     const { nome } = nomeDeMateria.parse(await corpo(c))
-    return c.json(await criarMateria(db, c.get('userId'), nome), 201)
+    const nova = await criarMateria(db, c.get('userId'), c.req.param('id'), nome)
+    return nova ? c.json(nova, 201) : c.notFound()
   })
 
   app.put('/api/materias/:id/capa', async (c) => {
@@ -216,6 +235,38 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     const { nome } = nomeDeLivro.parse(await corpo(c))
     if (!(await podeTentar(db, `capa:${c.get('userId')}`, 15))) return c.json(muitas, 429)
     return c.json({ imagem: await sugerirCapa(nome) })
+  })
+
+  // recebe o PDF cru e só repassa; quem confere e guarda é a tela, que tem o texto do arquivo
+  app.post('/api/leitor', async (c) => {
+    // tipo que um formulário de outro site não consegue enviar
+    if (c.req.header('content-type') !== 'application/pdf') throw new RegraInvalida('Envie um arquivo PDF.')
+    const tamanho = Number(c.req.header('content-length'))
+    const pdf = c.req.raw.body
+    if (!pdf || !(tamanho > 0)) throw new RegraInvalida('O arquivo chegou vazio.')
+    const paginas = Number(c.req.query('paginas'))
+    if (!Number.isInteger(paginas) || paginas < 1 || paginas > PAGINAS) throw new RegraInvalida(`O PDF pode ter até ${PAGINAS} páginas.`)
+    if (!(await podeTentar(db, `leitor:${c.get('userId')}`, 6))) return c.json({ erro: 'Muitos arquivos seguidos. Espere 5 minutos.' }, 429)
+    if (c.req.query('como') === 'gabarito') return c.json(await lerGabarito(chaveGemini, pdf, tamanho))
+    const materias = (await listarMaterias(db, c.get('userId'))).map((m) => m.nome)
+    return c.json(await lerProva(chaveGemini, pdf, tamanho, paginas, materias, c.req.query('como') === 'questoes'))
+  })
+  app.post('/api/materiais', async (c) => {
+    const novo = await criarMaterial(db, c.get('userId'), novoMaterial.parse(await corpo(c)))
+    return novo ? c.json(novo, 201) : c.notFound()
+  })
+  app.get('/api/materiais/:id', async (c) => {
+    const m = await buscarMaterial(db, c.get('userId'), c.req.param('id'))
+    return m ? c.json(m) : c.notFound()
+  })
+  app.put('/api/materiais/:id', async (c) => {
+    const { rascunhos } = rascunhosEditados.parse(await corpo(c))
+    return await guardarRascunhos(db, c.get('userId'), c.req.param('id'), rascunhos) ? c.json({ rascunhos }) : c.notFound()
+  })
+  app.post('/api/materiais/:id/aprovar', async (c) => {
+    const { ids } = aprovadas.parse(await corpo(c))
+    const rascunhos = await aprovar(db, c.get('userId'), c.req.param('id'), ids)
+    return rascunhos ? c.json({ rascunhos }) : c.notFound()
   })
 
   return app

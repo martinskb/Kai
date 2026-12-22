@@ -7,7 +7,7 @@ export type Cor = (typeof CORES)[number]
 const PISTAS: [RegExp, Desenho, Cor][] = [
   [/lgpd|protecao|privacidade|seguranca/, 'cadeado', 'verde'],
   [/program|informatica|computa|algoritmo|codigo|software|python|javascript|dados|sql/, 'codigo', 'azul'],
-  [/direito|constitu|lei\b|legisla|penal|civil|etica|politic|administrativ/, 'templo', 'azul'],
+  [/concurso|direito|constitu|lei\b|legisla|penal|civil|etica|politic|administrativ/, 'templo', 'azul'],
   [/logic/, 'escada', 'amarelo'],
   [/matemat|calculo|algebra|geometria/, 'contas', 'amarelo'],
   [/estatist|econom|financ|contab|administra/, 'grafico', 'verde'],

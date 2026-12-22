@@ -18,6 +18,10 @@ let q: { id: string }
 const enviar = (metodo: string, rota: string, corpo: string, cookie: string, tipo = 'application/json') =>
   app.request(rota, { method: metodo, headers: { cookie, 'content-type': tipo }, body: corpo })
 const post = (rota: string, corpo: unknown, cookie: string) => enviar('POST', rota, JSON.stringify(corpo), cookie)
+const novaMateria = async (nome: string, cookie: string) => {
+  const { id } = await (await post('/api/estudos', { nome }, cookie)).json()
+  return post(`/api/estudos/${id}/materias`, { nome }, cookie)
+}
 const get = (rota: string, cookie: string) => app.request(rota, { headers: { cookie } })
 
 async function entrar(usuario: string) {
@@ -37,7 +41,7 @@ beforeAll(async () => {
   app = criarApp(db, auth)
   kaio = await entrar('kaio')
   maria = await entrar('maria')
-  m = await (await post('/api/materias', { nome: 'Física' }, kaio)).json()
+  m = await (await novaMateria('Física', kaio)).json()
   q = await (await post(`/api/materias/${m.id}/questoes`, ce, kaio)).json()
 })
 afterAll(() => { vi.restoreAllMocks() })
@@ -48,7 +52,7 @@ test.each(['/api/perfil', '/api/perfil/foto', '/api/materias', `/api/materias/${
 })
 
 test('fluxo completo', async () => {
-  const criada = await post('/api/materias', { nome: 'Química' }, kaio)
+  const criada = await novaMateria('Química', kaio)
   expect(criada.status).toBe(201)
   const nova = await criada.json()
   const questao = await post(`/api/materias/${nova.id}/questoes`, ce, kaio)
@@ -60,7 +64,7 @@ test('fluxo completo', async () => {
 
   const lista = await get('/api/materias', kaio)
   expect(lista.status).toBe(200)
-  expect(await lista.json()).toContainEqual({ id: nova.id, nome: 'Química', desenho: null, cor: null, totalQuestoes: 1, respondidas: 1, certas: 1 })
+  expect(await lista.json()).toContainEqual({ id: nova.id, estudoId: nova.estudoId, respondidaEm: expect.any(String), nome: 'Química', desenho: null, cor: null, totalQuestoes: 1, respondidas: 1, certas: 1 })
 
   const editada = await enviar('PUT', `/api/questoes/${id}`, JSON.stringify({ ...ce, enunciado: 'Novo' }), kaio)
   expect(editada.status).toBe(200)
@@ -114,14 +118,14 @@ test.each([
   ['corpo null', 'null', 'application/json'],
   ['nome em branco', '{"nome":"  "}', 'application/json'],
 ])('%s é 400', async (_, corpo, tipo) => {
-  const r = await enviar('POST', '/api/materias', corpo, kaio, tipo)
+  const r = await enviar('POST', '/api/estudos', corpo, kaio, tipo)
   expect(r.status).toBe(400)
   const { erro } = await r.json()
-  expect(erro).toMatch(/[çãáéíóú]|precisa|Envie/)
+  expect(erro).toMatch(/[çãáéíóú]|precisa|Envie|Informe/)
 })
 
 test('corpo acima de 1 MB é recusado', async () => {
-  const r = await post('/api/materias', { nome: 'a'.repeat(1024 * 1024) }, kaio)
+  const r = await post('/api/estudos', { nome: 'a'.repeat(1024 * 1024) }, kaio)
   expect([r.status, await r.json()]).toEqual([413, { erro: expect.any(String) }])
 })
 
@@ -129,7 +133,7 @@ test('erro inesperado: mensagem genérica, e o log não leva os valores da consu
   const quebrado = await abrirBanco()
   await (quebrado as unknown as { $client: { close(): Promise<void> } }).$client.close()
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-  const r = await criarApp(quebrado, auth).request('/api/materias', {
+  const r = await criarApp(quebrado, auth).request('/api/estudos', {
     method: 'POST',
     headers: { cookie: kaio, 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'valor-sigiloso' }),
@@ -152,7 +156,7 @@ test('perfil: foto e resumo são só da própria pessoa', async () => {
   expect((await mandar({ imagem: imagem.replace('4AAQ', '5AAQ') })).status).toBe(200)
   expect([await foto(ana), await foto(bia)]).toEqual([imagem.replace('4AAQ', '5AAQ'), null])
 
-  const materia = await (await post('/api/materias', { nome: 'História' }, ana)).json()
+  const materia = await (await novaMateria('História', ana)).json()
   const questao = await (await post(`/api/materias/${materia.id}/questoes`, ce, ana)).json()
   const placar = async () => {
     const [x] = await (await get('/api/materias', ana)).json()
@@ -170,7 +174,7 @@ test('perfil: foto e resumo são só da própria pessoa', async () => {
 })
 
 test('capa da matéria: a dona troca, a lista devolve, e o resto é recusado', async () => {
-  const nova = await (await post('/api/materias', { nome: 'Capas' }, kaio)).json()
+  const nova = await (await novaMateria('Capas', kaio)).json()
   const rota = `/api/materias/${nova.id}/capa`
   const capa = { desenho: 'globo', cor: 'rosa' }
   expect((await enviar('PUT', rota, JSON.stringify(capa), maria)).status).toBe(404)

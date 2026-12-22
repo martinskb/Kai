@@ -39,7 +39,7 @@ export const novaQuestao = z.discriminatedUnion('tipo', [
 export type NovaQuestao = z.infer<typeof novaQuestao>
 
 // valida de novo para quem não passa pela API; campo ausente vira null e apaga o valor antigo
-function colunas(dados: NovaQuestao) {
+export function colunas(dados: unknown) {
   const d = novaQuestao.parse(dados)
   return {
     tipo: d.tipo,

@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { inferAdditionalFields, usernameClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
-import { StrictMode, useEffect, useRef, useState } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { Erro, Esqueleto, NaoEncontrado } from './comum'
@@ -9,21 +9,31 @@ import '@fontsource-variable/golos-text'
 import './estilo.css'
 import type { Auth } from '../server/auth'
 import { api } from './api'
+import { ComEstudos } from './estudos'
 import { Convite, useConvite } from './instalar'
-import { Avatar, Logo } from './marca'
+import { Logo } from './marca'
+import { Menu } from './menu'
 import { decorrido, relogio, useSessao } from './sessao'
 import { EditarQuestao } from './telas/EditarQuestao'
 import { Entrar } from './telas/Entrar'
 import { Estante } from './telas/Estante'
+import { Estudo } from './telas/Estudo'
 import { Foco } from './telas/Foco'
+import { Inicio } from './telas/Inicio'
 import { Livro } from './telas/Livro'
 import { Materia } from './telas/Materia'
-import { Materias } from './telas/Materias'
 import { Perfil } from './telas/Perfil'
 import { Pessoas } from './telas/Pessoas'
 import { Responder } from './telas/Responder'
 import { TrocarSenha } from './telas/TrocarSenha'
 import { useVersaoNova } from './versao'
+
+// o leitor de PDF é grande: só baixa quem abrir estas telas
+const Importar = lazy(() => import('./telas/Importar').then((m) => ({ default: m.Importar })))
+const Conferir = lazy(() => import('./telas/Conferir').then((m) => ({ default: m.Conferir })))
+
+// depois de uma publicação, a parte pedida pela versão antiga não existe mais: a página nova resolve
+window.addEventListener('vite:preloadError', () => location.reload())
 
 const auth = createAuthClient({ plugins: [usernameClient(), inferAdditionalFields<Auth>()] })
 
@@ -93,22 +103,15 @@ function App() {
   if (convite.mostrar && pathname === '/') return <Convite {...convite} />
   const telaCheia = /\/(ler|treino)$/.test(pathname)
   return (
-    <>
-      <header className="topo" hidden={telaCheia}>
-        <Link to="/" aria-label="Kai, ir para as matérias"><Logo /></Link>
-        <nav className="menu" aria-label="Principal">
-          <NavLink to="/" end>Hoje</NavLink>
-          <NavLink to="/estante">Estante</NavLink>
-        </nav>
-        {/* a chave relê o relógio a cada troca de tela */}
-        {!telaCheia && <Relogio key={`${pessoa} ${pathname}`} pessoa={pessoa!} />}
-        <Link to="/perfil" aria-label="Seu perfil"><Avatar foto={foto} usuario={usuario} /></Link>
-      </header>
-      <main className={pathname === '/' || telaCheia || pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
+    <ComEstudos key={pessoa}>
+    <div className={telaCheia ? undefined : 'casco'}>
+      {!telaCheia && <Menu foto={foto} usuario={usuario} relogio={<Relogio key={pathname} pessoa={pessoa!} />} />}
+      <main className={telaCheia ? undefined : pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
         {/* remonta a tela ao trocar de endereço ou de conta, para não sobrar dado do anterior */}
-        <Routes key={`${pessoa} ${pathname}`}>
+        <Suspense fallback={<Esqueleto />}><Routes key={`${pessoa} ${pathname}`}>
           <Route path="/entrar" element={<Navigate to="/" replace />} />
-          <Route path="/" element={<Materias />} />
+          <Route path="/" element={<Inicio />} />
+          <Route path="/estudos/:id" element={<Estudo />} />
           <Route path="/estante" element={<Estante />} />
           <Route path="/estante/:id" element={<Livro />} />
           <Route path="/estante/:id/ler" element={<Foco pessoa={pessoa!} />} />
@@ -120,10 +123,13 @@ function App() {
           <Route path="/materias/:id/questoes/:questaoId" element={<EditarQuestao />} />
           <Route path="/materias/:id/responder" element={<Responder />} />
           <Route path="/materias/:id/treino" element={<Responder rapido />} />
+          <Route path="/importar" element={<Importar />} />
+          <Route path="/importar/:id" element={<Conferir />} />
           <Route path="*" element={<NaoEncontrado />} />
-        </Routes>
+        </Routes></Suspense>
       </main>
-    </>
+    </div>
+    </ComEstudos>
   )
 }
 
