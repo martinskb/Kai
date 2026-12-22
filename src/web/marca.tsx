@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 export const Logo = () => (
   <svg className="logo" role="img" aria-label="Kai" viewBox="0 10 184 110">
     <path fill="currentColor" d="M0 10h16v110H0z M16 78 42 50h22L16 101z M24 86 38 72 69 120H47z M168 50h16v70h-16z" />
-    <path className="ponto" d="M168 20h16v16h-16z M105 73h24v24h-24z" />
+    <path className="ponto" d="M168 20h16v16h-16z" />
+    <path className="ponto olho" d="M105 73h24v24h-24z" />
     <path d="M82 57h63v56H89V80" fill="none" stroke="currentColor" strokeWidth="14" />
   </svg>
 )

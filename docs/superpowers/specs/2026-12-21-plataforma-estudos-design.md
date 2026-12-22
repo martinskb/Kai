@@ -128,7 +128,7 @@ perfil, leitor de provas com gabarito, questões criadas de um texto e parecidas
 - **Saíram** a estante e a barra de baixo. As tabelas dela foram apagadas com o sim do Kaio.
 - **Continuar** abre a trilha ou, sem ela, a última leitura na página em que parou (`lido_em`); sem o que ler, as questões.
 - **Visual** de vidro cor de vinho, com cantos redondos (referência: umbrelOS). Desfoque só no que flutua, para não pesar no celular.
-- **Cor** escolhida por pessoa no perfil, entre seis tons com a força do vinho; muda site, logo e ícone do app.
+- **Cor** escolhida por pessoa no perfil, entre seis tons com a força do vinho; muda site e logo. O ícone do app é preto e branco, igual para todos.
 - **Textos** curtos, como alguém falaria, sem narrar o que o app faz.
 
 ## O que falta

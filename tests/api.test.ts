@@ -192,7 +192,7 @@ test('questão: só a dona apaga', async () => {
   expect((await apagar(kaio)).status).toBe(404)
 })
 
-test('a cor escolhida vale só para a pessoa e chega ao ícone do app', async () => {
+test('a cor escolhida vale só para a pessoa', async () => {
   const ana = await entrar('cora'), bia = await entrar('dina')
   const mandar = (corpo: unknown) => enviar('PUT', '/api/perfil/tom', JSON.stringify(corpo), ana)
   const tom = async (cookie: string) => (await (await get('/api/auth/get-session', cookie)).json()).user.tom
@@ -200,8 +200,4 @@ test('a cor escolhida vale só para a pessoa e chega ao ícone do app', async ()
   expect((await mandar({ tom: 'rosa-choque' })).status).toBe(400)
   expect((await mandar({ tom: 'azul' })).status).toBe(200)
   expect([await tom(ana), await tom(bia)]).toEqual(['azul', 'vinho'])
-
-  const icone = async (cookie: string) => (await (await get('/kai.webmanifest', cookie)).json()).icons[0].src
-  expect(await icone('tom=azul')).toBe('/tons/azul/icone-192.png')
-  expect(await icone('tom=../../x')).toBe('/tons/vinho/icone-192.png')
 })

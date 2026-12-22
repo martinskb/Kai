@@ -726,3 +726,27 @@ option { border-radius: calc(var(--canto) - 4px); }
 .tons input:checked { outline: 2px solid var(--texto); outline-offset: 3px; }
 .tons input:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
 .tons .erro { flex-basis: 100%; }
+.tons input { transition: scale .35s cubic-bezier(.3, 1.8, .5, 1); }
+.tons input:active { scale: .8; }
+
+/* a gota: a tela inteira é uma imagem só, sem o menu à parte */
+.gota * { view-transition-name: none !important; }
+.gota::view-transition-old(root), .gota::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* o Kai acordando */
+.despertar { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; overflow: hidden; background: var(--brilho), var(--fundo); }
+.despertar .aneis { display: grid; place-items: center; background: none; }
+.despertar .aneis > * { grid-area: 1 / 1; }
+.despertar .aneis > svg { width: min(82vw, 60dvh); overflow: visible; }
+.despertar .aneis .centro { position: static; width: min(30vw, 22dvh); aspect-ratio: 1; background: none; color: var(--texto); }
+.despertar .aneis .logo { width: 100%; height: auto; margin: 0; }
+.despertar rect { stroke: var(--tom); stroke-width: 26; transform-origin: 300px 300px; animation: surgir .5s .3s backwards, ressonar 1.8s .3s ease-in-out infinite alternate; }
+.despertar g:nth-child(2) rect { animation-delay: .15s, .15s; }
+.despertar g:nth-child(3) rect { animation-delay: 0s, 0s; }
+.despertar .olho { transform-box: fill-box; transform-origin: center; transform: scaleY(.16); transition: transform .22s cubic-bezier(.3, 1.6, .5, 1); }
+.despertar.acordado { pointer-events: none; animation: sair .3s .28s ease-in both; }
+.despertar.acordado .olho { transform: none; }
+.despertar.acordado .aneis > svg { animation: afastar .58s cubic-bezier(.5, 0, .8, .4) both; }
+@keyframes ressonar { from { opacity: .3; transform: scale(.95); } to { opacity: .85; transform: scale(1.02); } }
+@keyframes afastar { to { transform: scale(2.2); } }
+@media (prefers-reduced-motion: reduce) { .despertar rect, .despertar.acordado .aneis > svg { animation: none; } }

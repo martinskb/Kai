@@ -2,14 +2,12 @@ import { eq } from 'drizzle-orm'
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { getCookie } from 'hono/cookie'
 import { z, ZodError } from 'zod'
 import { enderecoDoMcp, type Auth } from './auth'
 import { desconectar, limparRegistros, listarConexoes, pessoaDoAcesso } from './conexoes'
 import { mudarPropriaSenha } from './contas'
 import { user, type Db } from './db/schema'
 import { appDoEndereco } from '../apps'
-import { ehTom, manifesto } from '../tons'
 import { QUANTAS, TIPOS, type TipoPedido } from '../rascunho'
 import { criarDoPdf, criarParecidas, lerGabarito, lerProva, PAGINAS, criarDoTexto } from './leitor'
 import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
@@ -82,12 +80,6 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   const doTexto = ate(4 * MB, 'O texto do PDF é grande demais.')
   const doPdf = ate(20 * MB, 'O PDF passa de 20 MB.')
   app.use('/api/*', (c, next) => (c.req.path === '/api/leitor' ? doPdf : /^\/api\/materiais(\/[^/]+\/paginas)?$/.test(c.req.path) ? doTexto : c.req.path === '/api/auth/oauth2/register' ? doRegistro : comum)(c, next))
-
-  // sai daqui, e não de um arquivo, para o ícone do app instalado seguir a cor da pessoa
-  app.get('/kai.webmanifest', (c) => {
-    const tom = getCookie(c, 'tom')
-    return c.json(manifesto(ehTom(tom) ? tom : 'vinho'), 200, { 'content-type': 'application/manifest+json', 'cache-control': 'private, no-cache' })
-  })
 
   async function login(c: Context, pedido = c.req.raw) {
     const resposta = await auth.handler(pedido)

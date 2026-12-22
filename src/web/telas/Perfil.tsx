@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 import type { resumoDaPessoa } from '../../server/regras/perfil'
 import { api } from '../api'
@@ -9,7 +10,7 @@ import { ComoInstalar, useInstalar } from '../instalar'
 import { CapaMateria } from '../capa'
 import { Avatar } from '../marca'
 import { NOMES_DOS_TONS, TONS, type Tom } from '../../tons'
-import { vestir } from '../tom'
+import { pingar, vestir } from '../tom'
 import type { ListaDeMaterias } from '../estudos'
 
 export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sair, erroAoSair }: {
@@ -49,10 +50,9 @@ export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sai
 
   const [cor, setCor] = useState(tom)
   const [erroDaCor, setErroDaCor] = useState('')
-  async function pintar(nova: Tom) {
+  async function pintar(nova: Tom, amostra: Element) {
     setErroDaCor('')
-    setCor(nova)
-    vestir(nova)
+    pingar(amostra, () => { flushSync(() => setCor(nova)); vestir(nova) })
     try {
       await api('/api/perfil/tom', { metodo: 'PUT', corpo: { tom: nova } })
       aoTrocarTom()
@@ -79,7 +79,7 @@ export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sai
       </section>
       <fieldset className="tons">
         <legend>Cor</legend>
-        {NOMES_DOS_TONS.map((t) => <label key={t} title={TONS[t].nome}><input type="radio" name="tom" aria-label={TONS[t].nome} checked={cor === t} onChange={() => void pintar(t)} style={{ background: `linear-gradient(${TONS[t].alto}, ${TONS[t].baixo})` }} /></label>)}
+        {NOMES_DOS_TONS.map((t) => <label key={t} title={TONS[t].nome}><input type="radio" name="tom" aria-label={TONS[t].nome} checked={cor === t} onChange={(e) => void pintar(t, e.target)} style={{ background: `linear-gradient(${TONS[t].alto}, ${TONS[t].baixo})` }} /></label>)}
         {erroDaCor && <p role="alert" className="erro">{erroDaCor}</p>}
       </fieldset>
       {erro && <Erro mensagem={erro} tentar={recarregar} />}

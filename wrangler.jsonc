@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "dist", "not_found_handling": "single-page-application", "run_worker_first": ["/kai.webmanifest", "/api/*", "/mcp", "/.well-known/*"] },
+  "assets": { "directory": "dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/mcp", "/.well-known/*"] },
   "vars": { "BASE_URL": "https://kai.jeitinho.workers.dev" },
   "secrets": { "required": ["DATABASE_URL", "BETTER_AUTH_SECRET"] },
   "durable_objects": { "bindings": [{ "name": "SENHAS", "class_name": "Senhas" }, { "name": "LEITOR", "class_name": "Leitor" }, { "name": "AVISOS", "class_name": "Avisos" }] },

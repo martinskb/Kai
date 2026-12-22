@@ -16,6 +16,7 @@ import { historico, porBase, recomecar } from './historico'
 import { Convite, useConvite } from './instalar'
 import { Logo } from './marca'
 import { Menu } from './menu'
+import { Despertar } from './despertar'
 import { ehTom } from '../tons'
 import { vestir } from './tom'
 import { EditarQuestao } from './telas/EditarQuestao'
@@ -78,7 +79,7 @@ function App() {
 
   // sem sessão a biblioteca volta a "pendente" a cada nova consulta; só a primeira troca a tela
   if (!isPending) carregou.current = true
-  if (!carregou.current) return <><header className="topo"><Logo /></header><main className="pagina"><Esqueleto /></main></>
+  if (!carregou.current) return null
   if (!sessao && error) return <main className="pagina"><Erro mensagem="Não foi possível falar com o servidor." tentar={() => void refetch()} /></main>
 
   if (!sessao) {
@@ -154,10 +155,13 @@ function App() {
   )
 }
 
+const Abertura = () => <Despertar pronto={!auth.useSession().isPending} />
+
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
     <Roteador history={historico}>
       <App />
+      <Abertura />
     </Roteador>
   </StrictMode>,
 )
