@@ -149,7 +149,7 @@ test('livro: capítulos, trilha na ordem deles, exercícios de cada um e o erro 
 
   const trilha = `/api/estudos/${estudo}/trilha`
   let { corpo: vista } = await pedir(trilha)
-  expect(vista).toMatchObject({ rever: [], etapas: [{ titulo: '1 Variáveis', pagina: 2, questoes: { total: 0 } }, { titulo: '2 Laços', pagina: 3, questoes: { total: 1, rapidas: 1 } }] })
+  expect(vista).toMatchObject({ rever: [], etapas: [{ titulo: '1 Variáveis', pagina: 2, questoes: { total: 0 } }, { titulo: '2 Laços', pagina: 3, questoes: { total: 1 } }] })
   const { id: questao } = (await pedir(`/api/materias/${vista.etapas[0].materia.id}/questoes`)).corpo[0]
   const topico = { titulo: '2 Laços', leitura: { tipo: 'material', id: livro, pagina: expect.any(Number) } }
   const errada = (await pedir(`/api/questoes/${questao}/tentativas`, { resposta: 'E' })).corpo
@@ -227,4 +227,50 @@ test('continuar: a primeira leitura, depois a última aberta na página em que p
   expect((await pedir(`/api/materiais/${material}/lido`, { pagina: 2 }, kaio, 'PUT')).status).toBe(404)
   await pedir(`/api/materiais/${material}/lido`, { pagina: 2 }, maria, 'PUT')
   expect(await ler()).toBe(`/materiais/${material}?pagina=2`)
+})
+
+test('questões criadas seguem a banca do edital e as provas enviadas, só do próprio estudo', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Banca' })).corpo
+  const { id: edital } = (await pedir('/api/materiais', { estudo, titulo: 'Edital', rascunhos: [], paginas: ['Conteúdo programático'] })).corpo
+  const { id: materia } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Direito' })).corpo
+  await pedir('/api/materiais', { estudo, titulo: 'Lei', rascunhos: [], paginas: ['Art. 1º A lei vale para todos.'] }).then(({ corpo }) => pedir(`/api/materiais/${corpo.id}/materia`, { materia }, kaio, 'PUT'))
+  const banca = async () => (await pedir('/api/estudos')).corpo.find((e: { id: string }) => e.id === estudo).banca
+  const criar = async (tipo: string) => {
+    const q = { trecho: 'A lei vale para todos.', pagina: 0, tipo: 'certo_errado', enunciado: `Nova ${Math.random()}`, alternativas: [], gabarito: 'C', explicacao: 'Está no texto.' }
+    const f = gemini({ materia: 'Direito', questoes: [q] }, { respostas: [{ numero: 1, resposta: 'C' }] })
+    expect((await pedir(`/api/materias/${materia}/questoes-do-texto`, { quantas: 5, tipo })).status).toBe(201)
+    const pedido: string = JSON.stringify(JSON.parse(f.mock.calls.at(-2)![1]!.body as string).contents)
+    vi.restoreAllMocks()
+    return pedido
+  }
+  expect(await criar('misto')).not.toContain('ESTILO')
+
+  const programa = { tipo: 'multipla', materias: [{ nome: 'Direito', topicos: [] }] }
+  gemini({ cargos: [] }, { ...programa, banca: ' FGV ' })
+  await pedir(`/api/materiais/${edital}/edital`, {})
+  expect(await banca()).toBe('FGV')
+  expect(await criar('misto')).toContain('Todas com tipo=\\"multipla\\"')
+
+  // a que a pessoa escreveu fica, mesmo lendo o edital de novo; renomear sem falar da banca não apaga
+  await pedir(`/api/estudos/${estudo}`, { nome: 'Banca', banca: 'Cebraspe' }, kaio, 'PUT')
+  await pedir(`/api/estudos/${estudo}`, { nome: 'Banca 2' }, kaio, 'PUT')
+  gemini({ cargos: [] }, { ...programa, banca: 'FGV' })
+  await pedir(`/api/materiais/${edital}/edital`, {})
+  expect(await banca()).toBe('Cebraspe')
+
+  const copiada = (enunciado: string) => ({ numero: 1, pagina: 1, materia: 'Direito', tipo: 'multipla', enunciado, alternativas: ['a', 'b', 'c', 'd', 'e'], gabarito: 'A', duvida: null })
+  await pedir('/api/materiais', { estudo, titulo: 'Prova', rascunhos: [copiada('Assinale a opção correta.')] })
+  const { id: outro } = (await pedir('/api/estudos', { nome: 'Outro' })).corpo
+  await pedir('/api/materiais', { estudo: outro, titulo: 'Prova', rascunhos: [copiada('De outro estudo.')] })
+  const pedido = await criar('misto')
+  expect(pedido).toContain('Assinale a opção correta.')
+  expect(pedido).toContain('multipla: 5 alternativas')
+  // a prova enviada vale mais que o costume da banca
+  expect(pedido).toContain('Todas com tipo=\\"multipla\\"')
+  expect(pedido).toContain('Cebraspe')
+  expect(pedido).not.toContain('De outro estudo.')
+  // as que a própria IA criou não viram modelo
+  expect(pedido).not.toContain('Nova 0')
+  await pedir(`/api/estudos/${estudo}`, { nome: 'Banca', banca: '' }, kaio, 'PUT')
+  expect(await banca()).toBeNull()
 })

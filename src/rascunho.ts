@@ -22,7 +22,7 @@ export type Rascunho = Omit<QuestaoLida, 'figura'> & {
 }
 
 export const QUANTAS = [5, 10, 20] as const
-export const TIPOS = { misto: 'Misturado', certo_errado: 'Certo ou errado', multipla: 'Múltipla escolha' } as const
+export const TIPOS = { misto: 'Tanto faz', certo_errado: 'Certo ou errado', multipla: 'Múltipla escolha' } as const
 export type TipoPedido = keyof typeof TIPOS
 
 export const letrasDe = (r: Pick<QuestaoLida, 'tipo' | 'alternativas'>) =>

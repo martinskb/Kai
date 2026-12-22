@@ -94,7 +94,7 @@ export function Importar() {
     void irPara(`/importar/${id}`, { state: { anuladas: lido.anuladas, faltando: lido.faltando } })
   })
   const criar = (v: Visto, quantas: number, tipo: TipoPedido) => fazer('Criando as questões', async () => {
-    const novas = await enviarPdf<QuestaoCriada[]>(v.arquivo, v.pdf, `criar&quantas=${quantas}&tipo=${tipo}`)
+    const novas = await enviarPdf<QuestaoCriada[]>(v.arquivo, v.pdf, `criar&quantas=${quantas}&tipo=${tipo}&estudo=${estudo!.id}`)
     void irPara(`/importar/${await guardar(v, conferirCriadas(novas, v.textos))}`)
   })
   const soGuardar = (v: Visto, depois: 'edital' | 'livro' | '') => fazer('Guardando', async () => {

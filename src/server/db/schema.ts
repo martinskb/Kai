@@ -29,6 +29,8 @@ export const estudo = pgTable('estudo', {
   cor: text({ enum: CORES }),
   trilha: jsonb().$type<Trilha>(),
   prova: date(),
+  // quem faz a prova: as questões criadas seguem o jeito dela
+  banca: text(),
   foraDoCronograma: boolean('fora_do_cronograma').notNull().default(false),
   criadoEm: quando('criado_em'),
 }, (t) => [index().on(t.userId)])

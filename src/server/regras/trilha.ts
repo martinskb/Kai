@@ -53,16 +53,15 @@ export async function verTrilha(db: Db, userId: string, estudoId: string) {
     db.select({ trilha: estudo.trilha }).from(estudo).where(daPessoa(userId, estudoId)),
     db.select({ id: materia.id, nome: materia.nome }).from(materia).where(and(eq(materia.userId, userId), eq(materia.estudoId, estudoId))),
     leiturasDoEstudo(db, userId, estudoId),
-    db.select({ materia: questao.materiaId, topico: sql<string | null>`${questao.topico}->>'titulo'`, tipo: questao.tipo, n: sql`count(*)`.mapWith(Number) })
+    db.select({ materia: questao.materiaId, topico: sql<string | null>`${questao.topico}->>'titulo'`, n: sql`count(*)`.mapWith(Number) })
       .from(questao).innerJoin(materia, eq(materia.id, questao.materiaId)).where(and(eq(materia.userId, userId), eq(materia.estudoId, estudoId)))
-      .groupBy(questao.materiaId, sql`2`, questao.tipo),
+      .groupBy(questao.materiaId, sql`2`),
     paraRever(db, userId, estudoId),
   ])
   if (!e) return null
   const contar = (materiaId: string, topico: string | null) => {
     const estas = contagem.filter((c) => c.materia === materiaId && (topico === null || c.topico === topico))
-    const somar = (l: typeof estas) => l.reduce((n, c) => n + c.n, 0)
-    return { total: somar(estas), rapidas: somar(estas.filter((c) => c.tipo === 'certo_errado')) }
+    return { total: estas.reduce((n, c) => n + c.n, 0) }
   }
   return {
     origem: e.trilha?.origem ?? null,

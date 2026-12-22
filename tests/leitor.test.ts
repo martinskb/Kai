@@ -179,7 +179,7 @@ test('cria do PDF: tira malformada e repetida, segue a alternativa certa e apont
     ] },
     { respostas: [{ numero: 1, resposta: 'C' }, { numero: 2, resposta: 'SEM' }] },
   )
-  const r = await (await enviar('/api/leitor?paginas=3&como=criar&quantas=5&tipo=misto')).json()
+  const r = await (await enviar(`/api/leitor?paginas=3&como=criar&quantas=5&tipo=misto&estudo=${crypto.randomUUID()}`)).json()
   expect(r.map((q: { enunciado: string; confere: boolean }) => [q.enunciado, q.confere])).toEqual([['Um.', true], ['Dois.', false], ['Três.', false]])
   expect(r[2].alternativas['ABCD'.indexOf(r[2].gabarito)]).toBe('certa')
   expect(r[0].materia).toBe('Direito')

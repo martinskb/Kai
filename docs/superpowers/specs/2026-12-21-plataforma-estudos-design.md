@@ -142,7 +142,7 @@ O Kaio pediu o MCP primeiro: os itens 2 e 5 já estão prontos, faltando testar 
 3. (feito) **Tirar dúvidas** com o Gemini usando só o material da pessoa, com a página citada.
 4. **Importar por link:** só http/https, com limite de tamanho e de tempo.
 5. **MCP em `/mcp`, com OAuth:** Claude e ChatGPT primeiro, OpenCode e Muse depois. As questões que a IA cria são rascunho.
-6. **Provas antigas:** banco próprio de provas de bancas e do Enem, trazidas pelo MCP.
+6. **Provas em cada estudo**, no lugar do banco próprio: a pessoa envia as provas dela. (feito) As questões criadas copiam o jeito delas e da banca do estudo. Faltam o que mais cai, certificações com peso por matéria, caderno de erros e vídeo do YouTube por link, sem a API.
 7. **Simulados** com as regras do edital (desconto, nota mínima, peso; no Enem, a nota por TRI precisa de estudo antes).
 8. **Fichas** de revisão espaçada: ver a resposta, dizer se foi fácil ou difícil, e isso decide quando volta. Questão errada pode virar ficha. (proposta: logo depois do edital)
 9. **Redação:** guardar temas, sugerir os prováveis conforme o edital e corrigir textos.

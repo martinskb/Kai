@@ -399,6 +399,14 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 .duelo .vermelho, .duelo .vermelho:hover:enabled { background: var(--sinal-nao); }
 .duelo .nao-sei, .duelo .nao-sei:hover:enabled { grid-column: 1 / -1; min-height: 52px; background: none; }
 .tela-treino .principal, .tela-treino .principal:hover:enabled, .tela-treino .principal:hover { order: 2; margin-top: auto; display: grid; place-items: center; min-height: 52px; background: var(--clara); color: var(--funda); }
+.tela-treino .varias .enunciado { font-size: 1.2rem; line-height: 1.5; }
+.lista-de-opcoes { display: grid; gap: .6rem; margin: .5rem 0 1rem; }
+.lista-de-opcoes button { display: flex; align-items: center; gap: .85rem; min-height: 56px; padding: .75rem 1rem; background: #ffffff1f; color: #fff; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; }
+.lista-de-opcoes button > span { flex: 1; }
+.lista-de-opcoes .sinal { flex: none; width: 1.75rem; height: 1.75rem; }
+.lista-de-opcoes .certa { background: var(--azul); opacity: 1; }
+.lista-de-opcoes .errada { background: var(--sinal-nao); opacity: 1; }
+.lista-de-opcoes .nao-sei { justify-content: center; min-height: 52px; background: none; font-weight: 600; }
 .achado { background: var(--superficie); padding: 1.25rem; margin-bottom: 1.25rem; }
 .achado h2 { margin: 0; }
 .alto { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 600; text-align: left; }

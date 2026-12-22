@@ -22,7 +22,7 @@ import { apagarDuvida, listarDuvidas, novaDuvida, responderDuvida } from './duvi
 import { apagarConteudo, marcarLido, buscarConteudo, listarConteudos } from './regras/conteudos'
 import { lerEndereco } from './documento'
 import { criarMcp, type LerDocumento } from './mcp'
-import { apagarEstudo, criarEstudo, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
+import { apagarEstudo, criarEstudo, estiloDoEstudo, estudoEditado, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
   acrescentarPaginas, maisPaginas, MAXIMO_DO_LIVRO, apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial, marcarPagina } from './regras/materiais'
 import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
@@ -247,8 +247,8 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     return c.json(await criarEstudo(db, c.get('userId'), nome), 201)
   })
   app.put('/api/estudos/:id', async (c) => {
-    const { nome } = nomeDeEstudo.parse(await corpo(c))
-    return await renomearEstudo(db, c.get('userId'), c.req.param('id'), nome) ? c.json({ nome }) : c.notFound()
+    const { nome, banca } = estudoEditado.parse(await corpo(c))
+    return await renomearEstudo(db, c.get('userId'), c.req.param('id'), nome, banca) ? c.json({ nome }) : c.notFound()
   })
   app.delete('/api/estudos/:id', async (c) => (await apagarEstudo(db, c.get('userId'), c.req.param('id')) ? c.json({}) : c.notFound()))
   app.put('/api/estudos/:id/capa', async (c) => {
@@ -317,7 +317,8 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     if (c.req.query('como') === 'gabarito') return c.json(await lerGabarito(chaveGemini, pdf, tamanho))
     const materias = (await listarMaterias(db, c.get('userId'))).map((m) => m.nome)
     if (c.req.query('como') === 'criar') {
-      return c.json(await criarDoPdf(chaveGemini, pdf, tamanho, paginas, materias, quantidade.parse(c.req.query('quantas')), doTipo.parse(c.req.query('tipo'))))
+      const estudo = z.guid('Escolha o estudo.').parse(c.req.query('estudo'))
+      return c.json(await criarDoPdf(chaveGemini, pdf, tamanho, paginas, materias, quantidade.parse(c.req.query('quantas')), doTipo.parse(c.req.query('tipo')), await estiloDoEstudo(db, c.get('userId'), estudo)))
     }
     return c.json(await lerProva(chaveGemini, pdf, tamanho, paginas, materias, c.req.query('como') === 'questoes'))
   })
@@ -392,7 +393,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const texto = await textoDaMateria(db, dona.id)
     if (!texto) throw new RegraInvalida('Falta um texto nesta matéria para criar questões.')
     if (!(await podeMontar(c))) return c.json(muitas, 429)
-    const novas = await criarDoTexto(chaveGemini, dona.nome, texto, quantas, tipo)
+    const novas = await criarDoTexto(chaveGemini, dona.nome, texto, quantas, tipo, await estiloDoEstudo(db, c.get('userId'), dona.estudoId))
     return c.json(await criarMaterial(db, c.get('userId'), {
       estudo: dona.estudoId, titulo: `Questões: ${dona.nome}`,
       rascunhos: novas.map(({ trecho, confere, ...q }) => ({ ...q, explicacao: `${q.explicacao}\n\nNo texto: “${trecho}”`.slice(0, 5000), numero: null, pagina: null, materia: dona.nome.slice(0, 80), duvida: confere ? null : 'resposta' as const })),

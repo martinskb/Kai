@@ -1,6 +1,7 @@
-import { and, asc, eq, ne } from 'drizzle-orm'
+import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { conteudo, estudo, materia, material, type Db } from '../db/schema'
+import type { Estilo } from '../leitor'
+import { conteudo, estudo, materia, material, questao, type Db } from '../db/schema'
 import { listarMateriais } from './materiais'
 import { listarMaterias, type capaEscolhida } from './materias'
 
@@ -8,13 +9,29 @@ export const nomeDeEstudo = z.object({
   nome: z.string('Informe o que você quer estudar.').trim().min(1, 'Informe o que você quer estudar.').max(120, 'O nome está comprido demais.'),
 }, 'Informe o que você quer estudar.')
 
+/** Sem banca no pedido, a que está fica; vazia, sai. */
+export const estudoEditado = nomeDeEstudo.extend({ banca: z.string().trim().max(60, 'O nome da banca está comprido demais.').transform((b) => b || null).optional() })
+
 export const criarEstudo = async (db: Db, userId: string, nome: string) =>
   (await db.insert(estudo).values({ userId, nome }).returning({ id: estudo.id }))[0]
 
 const daPessoa = (userId: string, id: string) => and(eq(estudo.id, id), eq(estudo.userId, userId))
 
-export const renomearEstudo = async (db: Db, userId: string, id: string, nome: string): Promise<boolean> =>
-  (await db.update(estudo).set({ nome }).where(daPessoa(userId, id)).returning({ id: estudo.id })).length > 0
+export const renomearEstudo = async (db: Db, userId: string, id: string, nome: string, banca?: string | null): Promise<boolean> =>
+  (await db.update(estudo).set({ nome, banca }).where(daPessoa(userId, id)).returning({ id: estudo.id })).length > 0
+
+/** A banca e uma amostra de questões copiadas de provas, para as criadas saírem com a mesma cara. As que a IA criou sempre têm explicação; as copiadas, não. */
+export async function estiloDoEstudo(db: Db, userId: string, id: string): Promise<Estilo> {
+  const [[e], prontas, conjuntos] = await Promise.all([
+    db.select({ banca: estudo.banca }).from(estudo).where(daPessoa(userId, id)),
+    db.select({ tipo: questao.tipo, enunciado: questao.enunciado, alternativas: questao.alternativas }).from(questao).innerJoin(materia, eq(materia.id, questao.materiaId))
+      .where(and(eq(materia.userId, userId), eq(materia.estudoId, id), isNull(questao.explicacao))).orderBy(sql`random()`).limit(8),
+    db.select({ rascunhos: material.rascunhos }).from(material).where(and(eq(material.userId, userId), eq(material.estudoId, id))),
+  ])
+  // prova recém-enviada, ainda por conferir, já serve de modelo
+  const porConferir = conjuntos.flatMap((m) => m.rascunhos).filter((r) => r.explicacao === undefined).map((r) => ({ r, sorte: Math.random() })).sort((a, b) => a.sorte - b.sorte).map(({ r }) => r)
+  return { banca: e?.banca ?? null, exemplos: [...prontas, ...porConferir].slice(0, 8).map(({ tipo, enunciado, alternativas }) => ({ tipo, enunciado, alternativas })) }
+}
 
 /** Leva junto matérias, questões, respostas e PDFs do estudo. */
 export const apagarEstudo = async (db: Db, userId: string, id: string): Promise<boolean> =>
@@ -39,7 +56,7 @@ function paraLer(leituras: Leitura[], materias: { id: string; totalQuestoes: num
 /** Tudo de uma vez, com o estudado por último na frente. */
 export async function listarEstudos(db: Db, userId: string) {
   const [estudos, materias, materiais, textos, paginas] = await Promise.all([
-    db.select({ id: estudo.id, nome: estudo.nome, desenho: estudo.desenho, cor: estudo.cor, trilha: estudo.trilha, criadoEm: estudo.criadoEm }).from(estudo).where(eq(estudo.userId, userId)),
+    db.select({ id: estudo.id, nome: estudo.nome, desenho: estudo.desenho, cor: estudo.cor, banca: estudo.banca, trilha: estudo.trilha, criadoEm: estudo.criadoEm }).from(estudo).where(eq(estudo.userId, userId)),
     listarMaterias(db, userId),
     listarMateriais(db, userId),
     db.select({ id: conteudo.id, materiaId: conteudo.materiaId, estudoId: materia.estudoId, lidoEm: conteudo.lidoEm }).from(conteudo)

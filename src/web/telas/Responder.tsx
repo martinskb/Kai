@@ -20,13 +20,13 @@ const opcoesDe = (q: Questao): [string, string][] =>
 const POR_TREINO = 10
 
 function sortear(questoes: Questao[]): Questao[] {
-  const resto = questoes.filter((q) => q.tipo === 'certo_errado')
+  const resto = [...questoes]
   const sorteadas: Questao[] = []
   while (resto.length && sorteadas.length < POR_TREINO) sorteadas.push(...resto.splice(Math.floor(Math.random() * resto.length), 1))
   return sorteadas
 }
 
-/** `rapido`: só certo ou errado, até dez sorteadas, e o toque já responde. */
+/** `rapido`: até dez sorteadas, e o toque já responde. */
 export function Responder({ rapido = false }) {
   const { id } = useParams()
   const topico = useSearchParams()[0].get('topico')
@@ -44,9 +44,7 @@ export function Responder({ rapido = false }) {
     return (
       <div className={moldura}>
         <h1>Nada por aqui</h1>
-        <p>{rapido
-          ? 'Aqui não tem questão de certo ou errado.'
-          : 'Nenhuma questão ainda.'}</p>
+        <p>Nenhuma questão ainda.</p>
         <p className="acoes">
           <Link className="botao principal" to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
           <Link className="botao" to={`/materias/${id}`}>Voltar</Link>
@@ -122,7 +120,7 @@ function Rodada({ questoes, materia, rapido, daTrilha }: { questoes: Questao[]; 
   if (!questao) {
     return (
       <div className="rodada fim">
-        <h1 ref={foco} tabIndex={-1}>{rapido ? 'Terminou' : 'Terminou'}</h1>
+        <h1 ref={foco} tabIndex={-1}>Terminou</h1>
         <Totais {...placar} />
         {rever.length > 0 && (
           <section className="para-rever">
@@ -136,10 +134,11 @@ function Rodada({ questoes, materia, rapido, daTrilha }: { questoes: Questao[]; 
   }
 
   const opcoes = opcoesDe(questao)
+  const varias = questao.tipo === 'multipla'
   const nomeDe = (letra: string) => questao.tipo === 'certo_errado' ? opcoes.find(([l]) => l === letra)![1] : letra
 
   return (
-    <div className={rapido ? 'rodada rapida' : 'rodada'} style={tomDaMateria(materia)} onClickCapture={ignorarRepetido}>
+    <div className={rapido ? `rodada rapida${varias ? ' varias' : ''}` : 'rodada'} style={tomDaMateria(materia)} onClickCapture={ignorarRepetido}>
       <nav className="alto"><span>{materia.nome}</span><Link to={voltar}>Sair</Link></nav>
       <div className="trilha" aria-hidden="true">
         {questoes.map((q, i) => <span key={q.id} className={i < indice || (i === indice && correcao) ? 'feita' : i === indice ? 'atual' : ''} />)}
@@ -149,8 +148,20 @@ function Rodada({ questoes, materia, rapido, daTrilha }: { questoes: Questao[]; 
       {questao.fonte && <p><small>Fonte: {questao.fonte}</small></p>}
       <Veio origem={questao.origem} escrito />
 
-      {rapido && <div className="fundo-da-materia" aria-hidden="true"><CapaMateria materia={{ ...materia, certas: 0 }} /></div>}
-      {rapido && !correcao && (
+      {rapido && !varias && <div className="fundo-da-materia" aria-hidden="true"><CapaMateria materia={{ ...materia, certas: 0 }} /></div>}
+      {rapido && varias && (
+        <div className="lista-de-opcoes">
+          {opcoes.map(([letra, texto]) => (
+            <button key={letra} type="button" disabled={enviando || !!correcao} onClick={() => void gravar(letra)}
+              className={correcao?.gabarito === letra ? 'certa' : correcao?.resposta === letra ? 'errada' : undefined}>
+              <strong>{letra}</strong><span>{texto}{correcao?.gabarito === letra && <span className="so-leitor"> (gabarito)</span>}{correcao?.resposta === letra && <span className="so-leitor"> (sua resposta)</span>}</span>
+              {correcao?.gabarito === letra ? <Sinal certo /> : correcao?.resposta === letra && <Sinal certo={false} />}
+            </button>
+          ))}
+          {!correcao && <button type="button" className="nao-sei" disabled={enviando} onClick={() => void gravar(null)}>Não sei</button>}
+        </div>
+      )}
+      {rapido && !varias && !correcao && (
         <div className="duelo">
           {opcoes.map(([letra, texto]) => (
             <button key={letra} type="button" className={letra === 'C' ? 'azul' : 'vermelho'} disabled={enviando} onClick={() => void gravar(letra)}><Sinal certo={letra === 'C'} />{texto}</button>

@@ -6,6 +6,7 @@ import { estudo, material, materia, pagina, questao, type Capitulo, type Db } fr
 import { perguntar } from './gemini'
 import { criarDoTexto, DADO, lista, objeto, S, tentar } from './leitor'
 import { criarMateria, listarMaterias } from './regras/materias'
+import { estiloDoEstudo } from './regras/estudos'
 import { RegraInvalida } from './regras/questoes'
 import { definirTrilha, verTrilha } from './regras/trilha'
 
@@ -101,7 +102,7 @@ export async function exercitarCapitulo(db: Db, chaveGemini: string | undefined,
   // shortcut: capítulo com mais de 120 mil letras (umas 60 páginas) só vale até ali; dividir em partes se aparecer um assim
   const texto = paginas.map((p) => p.texto).join('\n').slice(0, 120_000)
   if (texto.trim().length < 300) throw new RegraInvalida('Este capítulo quase não tem texto.')
-  const novas = await criarDoTexto(chaveGemini, `${m.titulo}: ${cap.titulo}`, texto, POR_CAPITULO, 'misto')
+  const novas = await criarDoTexto(chaveGemini, `${m.titulo}: ${cap.titulo}`, texto, POR_CAPITULO, 'misto', await estiloDoEstudo(db, userId, m.estudoId))
   const rascunhos: Rascunho[] = conferirCriadas(novas.map((q) => ({ ...q, pagina: null, materia: m.materia!.slice(0, 80) })), paginas.map((p) => p.texto)).map((r) => {
     const onde = cap.de + (r.pagina ?? 1) - 1
     return { ...r, id: crypto.randomUUID(), pagina: onde, fonte: `${m.titulo}, página ${onde}`.slice(0, 300), topico: { titulo: cap.titulo, leitura: { tipo: 'material', id, pagina: onde } } }

@@ -80,7 +80,7 @@ export function Materia() {
     <>
       {cabeca}
       <p className="acoes">
-        {questoes.some((q) => q.tipo === 'certo_errado') && <Link className="botao treino" to={`/materias/${id}/treino`}>Treino rápido</Link>}
+        {questoes.length > 0 && <Link className="botao treino" to={`/materias/${id}/treino`}>Treino rápido</Link>}
         {questoes.length > 0 && <Link className="botao completas" to={`/materias/${id}/responder`}>Questões</Link>}
         {temLeitura && <Link className="botao" to={`/estudos/${materia.estudoId}/duvidas?materia=${id}`}>Tirar dúvida</Link>}
         {questoes.length === 0 && (

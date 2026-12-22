@@ -1,6 +1,6 @@
-import { and, asc, eq, isNotNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { z } from 'zod'
-import { conteudo, material, materia, pagina, type Db } from './db/schema'
+import { conteudo, estudo, material, materia, pagina, type Db } from './db/schema'
 import { procurar } from './duvidas'
 import { perguntar, perguntarComAcento } from './gemini'
 import { DADO, lista, objeto, S, tentar } from './leitor'
@@ -37,16 +37,23 @@ export async function lerEdital(db: Db, chaveGemini: string | undefined, userId:
       }))
       if (cargos.length > 1) return { cargos: [...new Set(cargos.map((c) => c.trim()).filter(Boolean))].slice(0, 100) }
     }
-    const lido = z.object({ tipo: z.enum(['certo_errado', 'multipla']), materias: z.array(z.object({ nome: z.string(), topicos: z.array(z.string()) })) }).parse(await perguntar(chave, {
+    const lido = z.object({ tipo: z.enum(['certo_errado', 'multipla']), banca: z.string().default(''), materias: z.array(z.object({ nome: z.string(), topicos: z.array(z.string()) })) }).parse(await perguntar(chave, {
       partes: partes(`Copie o conteúdo programático${cargo ? ` do cargo ${JSON.stringify(cargo)}: as matérias comuns a todos e as específicas dele, sem as dos outros` : ''}.
 materias: uma por disciplina, na ordem do edital. nome: curto, até 80 letras.
 topicos: o que o edital lista nela, com as palavras dele. Junte os subitens no tópico a que pertencem; no máximo 25 por matéria. Não acrescente nada.
 tipo: como são as questões objetivas da prova: certo_errado ou multipla.
+banca: nome curto de quem organiza a prova, como Cebraspe ou FGV; vazio se o edital não disser.
 Se o arquivo não trouxer conteúdo programático, materias vazia.`),
-      schema: objeto({ tipo: { type: 'STRING', enum: ['certo_errado', 'multipla'] }, materias: lista(objeto({ nome: S, topicos: lista(S) })) }), ...PACIENCIA, maximo: 30_000,
+      schema: objeto({ tipo: { type: 'STRING', enum: ['certo_errado', 'multipla'] }, banca: S, materias: lista(objeto({ nome: S, topicos: lista(S) })) }), ...PACIENCIA, maximo: 30_000,
     }))
     const materias = lido.materias.map((m) => ({ nome: m.nome.trim().slice(0, 80), topicos: m.topicos.map((t) => t.trim().slice(0, 600)).filter(Boolean).slice(0, 40) })).filter((m) => m.nome).slice(0, 40)
     if (materias.length === 0) throw new RegraInvalida('Não achei o conteúdo programático neste arquivo. Veja se ele está em um anexo separado.')
+    // a que a pessoa escreveu vale mais
+    const banca = lido.banca.trim().slice(0, 60)
+    if (banca) {
+      const dele = db.select({ id: material.estudoId }).from(material).where(and(eq(material.id, id), eq(material.userId, userId)))
+      await db.update(estudo).set({ banca }).where(and(inArray(estudo.id, dele), isNull(estudo.banca)))
+    }
     return { tipo: lido.tipo, materias }
   }, 'Não consegui ler o edital. Tente daqui a pouco.')
 }

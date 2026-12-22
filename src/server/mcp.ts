@@ -90,7 +90,7 @@ function criarServidor(db: Db, userId: string, app: App, lerDocumento: LerDocume
     title: 'Ver estudos', annotations: lendo,
     description: 'Tudo o que a pessoa estuda: cada estudo com suas matérias e materiais. "paginas" é quantas páginas de texto dá para ler (0: só as questões ficaram guardadas); "faltam" é quantas questões esperam conferência; "materia" é a matéria a que o material está ligado, ou null; "origem" é o assistente que mandou, ou null.',
   }, () => responder(async () => (await listarEstudos(db, userId)).map((e) => ({
-    id: e.id, nome: e.nome, trilha: e.trilha,
+    id: e.id, nome: e.nome, banca: e.banca, trilha: e.trilha,
     materias: e.materias.map((m) => ({ id: m.id, nome: m.nome, conteudos: m.conteudos, questoes: m.totalQuestoes, respondidas: m.respondidas, certas: m.certas })),
     materiais: e.materiais.map(({ id, titulo, paginas, aprovadas, faltam, origem, materiaId }) => ({ id, titulo, paginas, aprovadas, faltam, origem, materia: materiaId })),
   }))))

@@ -114,7 +114,7 @@ export function Trilha() {
                           : <Link className="botao" to={`/materias/${e.materia.id}`}>Abrir matéria</Link>}
                         {e.questoes.total > 0 && (
                           <>
-                            <Link className="botao no-celular" to={`${treino}${e.questoes.rapidas ? 'treino' : 'responder'}${quais}`}>Treinar</Link>
+                            <Link className="botao no-celular" to={`${treino}treino${quais}`}>Treinar</Link>
                             <Link className="botao no-computador" to={`${treino}responder${quais}`}>Treinar</Link>
                           </>
                         )}
