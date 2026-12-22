@@ -150,8 +150,10 @@ article.estudo small { font-size: .95rem; }
 @media (hover: hover) { .volta:hover { color: var(--texto); } }
 .fichas { list-style: none; margin: .75rem 0; padding: 0; display: grid; gap: .5rem; }
 .fichas li > :not(dialog) { display: flex; align-items: center; gap: .9rem; min-height: 3.5rem; padding-right: 1rem; background: var(--superficie); text-decoration: none; }
-.fichas li > :not(:has(.figura), .vaga, dialog) { padding-left: 1rem; }
+.fichas li > :not(:has(.figura, .capa), .vaga, dialog) { padding-left: 1rem; }
 .fichas .figura { width: 3.5rem; flex: none; }
+.fichas .capa { width: 2.6rem; flex: none; }
+.fichas .capa .titulo { display: none; }
 .fichas b { flex: 1; min-width: 0; padding: .5rem 0; font-weight: 600; line-height: 1.25; }
 .fichas small { flex: none; }
 @media (hover: hover) { .fichas a:hover b { text-decoration: underline; text-underline-offset: 4px; } }
@@ -415,8 +417,6 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 .achado h2 { margin: 0; }
 .com-capa { display: grid; grid-template-columns: 7rem 1fr; gap: 1.25rem; }
 .com-capa img { display: block; width: 100%; }
-.lista .capa { width: 44px; flex: none; }
-.lista .capa .titulo { display: none; }
 
 .tela-foco { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100dvh; --texto: #fff; background: var(--vinho); color: #fff; text-align: center; }
 .tela-foco > p { margin: 0; }

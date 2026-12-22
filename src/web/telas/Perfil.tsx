@@ -65,6 +65,7 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
 
       <Assistentes />
       {erroAoSair && <p role="alert" className="erro">{erroAoSair}</p>}
+      <h2>Conta</h2>
       <p className="acoes">
         {admin && <Link className="botao" to="/pessoas">Pessoas</Link>}
         <Link className="botao" to="/senha">Trocar senha</Link>
@@ -91,12 +92,9 @@ function Progresso({ resumo, materias }: { resumo: Awaited<ReturnType<typeof res
       {grupos.map(([titulo, lista]) => lista.length > 0 && (
         <section key={titulo}>
           <h2>{titulo}</h2>
-          <ul className="lista">
+          <ul className="fichas">
             {lista.map((m) => (
-              <li key={m.id}>
-                <CapaMateria materia={m} />
-                <span>{m.nome}<br /><small>{m.respondidas} de {m.totalQuestoes} respondidas</small></span>
-              </li>
+              <li key={m.id}><Link to={`/materias/${m.id}`}><CapaMateria materia={m} /><b>{m.nome}</b><small>{m.respondidas} de {m.totalQuestoes}</small></Link></li>
             ))}
           </ul>
         </section>
@@ -112,12 +110,9 @@ function Leituras({ livros }: { livros: Livro[] }) {
     <section key={titulo}>
       <h2>{titulo}</h2>
       {minutos > 0 && (i === 0 || grupos[0][1].length === 0) && <p>{tempo(minutos)} de leitura no total</p>}
-      <ul className="lista">
+      <ul className="fichas">
         {lista.map((l) => (
-          <li key={l.id}>
-            <Capa livro={l} />
-            <span><Link to={`/estante/${l.id}`}>{l.nome}</Link><br /><small>{l.situacao === 'lendo' ? progresso(l) : l.minutos > 0 ? tempo(l.minutos) : ''}</small></span>
-          </li>
+          <li key={l.id}><Link to={`/estante/${l.id}`}><Capa livro={l} /><b>{l.nome}</b><small>{l.situacao === 'lendo' ? progresso(l) : l.minutos > 0 ? tempo(l.minutos) : ''}</small></Link></li>
         ))}
       </ul>
     </section>
