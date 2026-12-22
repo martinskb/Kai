@@ -5,7 +5,7 @@ import type { Gabaritos } from '../../server/leitor'
 import { api } from '../api'
 import { Sinal } from '../capa'
 import { Erro, Esqueleto, useDados } from '../comum'
-import { Apagar } from '../editar'
+import { doMaterial, Mais } from '../opcoes'
 import { abrirPdf, desenharPagina, type Pdf } from '../pdf'
 import { abertos, enviarPdf } from './Importar'
 
@@ -33,10 +33,12 @@ function Guardado({ material }: { material: Material }) {
   const irPara = useNavigate()
   return (
     <>
-      <h1 className="nome">{material.titulo}</h1>
+      <div className="titulo-e-selo">
+        <h1 className="nome">{material.titulo}</h1>
+        <Mais {...doMaterial({ ...material, faltam: 0 }, () => void irPara(`/estudos/${material.estudoId}`, { replace: true }))} />
+      </div>
       <p>Nada para conferir. As questões aprovadas ficam nas matérias, mesmo se você apagar este material.</p>
       <p className="acoes"><Link className="botao principal" to={`/estudos/${material.estudoId}`}>Voltar ao estudo</Link></p>
-      <Apagar nome={material.titulo} rota={`/api/materiais/${material.id}`} oQue="material" perde="o texto dele" aoApagar={() => void irPara(`/estudos/${material.estudoId}`, { replace: true })} />
     </>
   )
 }

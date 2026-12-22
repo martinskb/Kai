@@ -6,6 +6,7 @@ import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 import { reduzir } from '../imagem'
 import { Escolha } from '../escolha'
 import { Destaque, type Livro as DadosDoLivro } from '../livro'
+import { doLivro, Mais } from '../opcoes'
 
 type Achado<T> = 'procurando' | 'nada' | { erro: string } | { valor: T } | null
 
@@ -27,7 +28,6 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
   const [capa, setCapa] = useState<Achado<string>>(null)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [apagando, setApagando] = useState(false)
   const seletor = useRef<HTMLInputElement>(null)
   const buscou = useRef(false)
 
@@ -80,7 +80,10 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
   return (
     <>
       <Destaque livro={l} titulo={l.nome}>
-        {l.situacao !== 'terminado' && <Link className="continuar" to={`/estante/${l.id}/ler`}>Ler agora</Link>}
+        <div className="fim">
+          {l.situacao !== 'terminado' && <Link className="continuar" to={`/estante/${l.id}/ler`}>Ler agora</Link>}
+          <Mais {...doLivro(l, () => void irPara('/estante', { replace: true }), true)} />
+        </div>
       </Destaque>
       <div className="pagina">
         {erro && <p role="alert" className="erro">{erro}</p>}
@@ -143,20 +146,6 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
           <textarea id="resumo" name="resumo" rows={4} maxLength={1000} defaultValue={resumo ?? ''} />
           <button className="principal" disabled={enviando}>Salvar</button>
         </form>
-
-        {apagando ? (
-          <div role="group" aria-label="Apagar livro">
-            <p>Apagar este livro e o tempo de leitura dele? Não dá para desfazer.</p>
-            <p className="acoes">
-              <button type="button" disabled={enviando} onClick={() => {
-                setErro('')
-                setEnviando(true)
-                api(rota, { metodo: 'DELETE' }).then(() => irPara('/estante'), (e: Error) => { setErro(e.message); setEnviando(false) })
-              }}>Apagar</button>
-              <button type="button" autoFocus onClick={() => setApagando(false)}>Manter</button>
-            </p>
-          </div>
-        ) : <button type="button" onClick={() => setApagando(true)}>Apagar livro</button>}
       </div>
     </>
   )

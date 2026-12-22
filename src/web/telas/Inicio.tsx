@@ -4,6 +4,7 @@ import { Adicionar, Comeco, espera, EXEMPLO, novoEstudo } from '../adicionar'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto } from '../comum'
 import { Conectados } from '../conexoes'
+import { doEstudo, Segurar } from '../opcoes'
 import { situacao, totais, useEstudos, type Estudo } from '../estudos'
 import { Continuar } from './Estudo'
 
@@ -26,25 +27,25 @@ export function Inicio() {
     <div className="estudos">
       <div className="titulo-e-selo"><h1>Seus estudos</h1><Conectados /></div>
       <div className={outros.length ? 'grade' : 'grade so-um'}>
-        <article className="estudo">
+        <Segurar como="article" className="estudo" opcoes={doEstudo(ultimo, { aoTrocar: recarregar })}>
           <Capa estudo={ultimo} />
           <div>
             <p><Link to={`/estudos/${ultimo.id}`}>{ultimo.nome}</Link><small>{situacao(ultimo)}</small></p>
             <Continuar estudo={ultimo} />
           </div>
-        </article>
-        {outros.length > 0 && <Cartoes estudos={outros.slice(0, 2)} />}
+        </Segurar>
+        {outros.length > 0 && <Cartoes estudos={outros.slice(0, 2)} aoTrocar={recarregar} />}
       </div>
-      <Cartoes estudos={outros.slice(2)}>
+      <Cartoes estudos={outros.slice(2)} aoTrocar={recarregar}>
         <li><Adicionar className="estudo" pergunta="O que você quer estudar?" exemplo={EXEMPLO} maximo={120} criar={criar} comPdf={comPdf}><b>Novo estudo</b></Adicionar></li>
       </Cartoes>
     </div>
   )
 }
 
-const Cartoes = ({ estudos, children }: { estudos: Estudo[]; children?: ReactNode }) => (
+const Cartoes = ({ estudos, aoTrocar, children }: { estudos: Estudo[]; aoTrocar: () => void; children?: ReactNode }) => (
   <ul className="outros">
-    {estudos.map((e) => <li key={e.id}><Link className="estudo" to={`/estudos/${e.id}`}><Capa estudo={e} /><p><b>{e.nome}</b><small>{situacao(e)}</small></p></Link></li>)}
+    {estudos.map((e) => <Segurar key={e.id} opcoes={doEstudo(e, { aoTrocar })}><Link className="estudo" to={`/estudos/${e.id}`}><Capa estudo={e} /><p><b>{e.nome}</b><small>{situacao(e)}</small></p></Link></Segurar>)}
     {children}
   </ul>
 )

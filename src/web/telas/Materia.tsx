@@ -6,8 +6,8 @@ import { api } from '../api'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 import { CriarParecidas } from '../criar'
-import { Editar } from '../editar'
 import { useEstudos, type ListaDeMaterias } from '../estudos'
+import { daMateria, Mais } from '../opcoes'
 
 export type Placar = NonNullable<Awaited<ReturnType<typeof resumo>>>
 
@@ -45,6 +45,7 @@ export function Materia() {
           <h1 className="nome">{materia.nome}</h1>
           <p className="aviso">{materia.totalQuestoes === 0 ? 'sem questões' : `${materia.certas} de ${materia.totalQuestoes} certas`}</p>
         </div>
+        <Mais {...daMateria(materia, { aoTrocar: recarregar, aoApagar: () => void irPara(`/estudos/${materia.estudoId}`, { replace: true }) })} />
       </section>
     </>
   )
@@ -73,8 +74,6 @@ export function Materia() {
           ))}
         </ol>
       )}
-      <Editar de={materia} rota={`/api/materias/${id}`} oQue="matéria" aoTrocar={recarregar} aoApagar={() => void irPara(`/estudos/${materia.estudoId}`, { replace: true })}
-        perde={materia.totalQuestoes === 0 ? '' : materia.totalQuestoes === 1 ? 'a questão dela e as suas respostas' : `as ${materia.totalQuestoes} questões dela e as suas respostas`} />
     </>
   )
 }

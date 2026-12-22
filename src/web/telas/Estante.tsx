@@ -3,6 +3,7 @@ import { Adicionar } from '../adicionar'
 import { api } from '../api'
 import { Erro, Esqueleto, useDados } from '../comum'
 import { Capa, Destaque, progresso, type Livro } from '../livro'
+import { doLivro, Segurar } from '../opcoes'
 
 export function Estante() {
   const { dados, erro, recarregar } = useDados(() => api<Livro[]>('/api/livros'), 'livros')
@@ -14,20 +15,20 @@ export function Estante() {
     <>
       {lendo && (
         <Destaque livro={lendo} titulo={<Link to={`/estante/${lendo.id}`}>{lendo.nome}</Link>}>
-          <Link className="continuar" to={`/estante/${lendo.id}/ler`}>Ler agora</Link>
+          <div className="fim"><Link className="continuar" to={`/estante/${lendo.id}/ler`}>Ler agora</Link></div>
         </Destaque>
       )}
       <section className="materias">
         {lendo ? <h2>Estante</h2> : <h1>Estante</h1>}
         <ul className="quadro">
           {dados.map((l) => (
-            <li key={l.id}>
+            <Segurar key={l.id} opcoes={doLivro(l, recarregar)}>
               <Link to={`/estante/${l.id}`}>
                 <Capa livro={l} />
                 <b>{l.nome}</b>
                 <small>{progresso(l)}</small>
               </Link>
-            </li>
+            </Segurar>
           ))}
           <li>
             <Adicionar className="livro" pergunta="Qual é o livro?" exemplo="Nome do livro" maximo={200}
