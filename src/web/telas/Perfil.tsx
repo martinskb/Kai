@@ -8,8 +8,10 @@ import { reduzir } from '../imagem'
 import { ComoInstalar, useInstalar } from '../instalar'
 import { CapaMateria } from '../capa'
 import { Avatar } from '../marca'
-import { NOMES_DOS_TONS, TONS, type Tom } from '../../tons'
-import { pingar, vestir } from '../tom'
+import { escreverTom, type Tom } from '../../tons'
+import { refazerAnterior } from '../historico'
+import { Roda } from '../roda'
+import { vestir } from '../tom'
 import type { ListaDeMaterias } from '../estudos'
 
 export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sair, erroAoSair }: {
@@ -47,23 +49,24 @@ export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sai
     })
   }
 
-  const [cor, setCor] = useState(tom)
+  const [paleta, setPaleta] = useState(false)
   const [erroDaCor, setErroDaCor] = useState('')
-  async function pintar(nova: Tom, amostra: Element) {
-    if (document.querySelector('.gota')) return // uma gota de cada vez
+  const guardada = useRef(tom)
+  // um pedido por vez, na ordem: a última cor escolhida é a que fica
+  const fila = useRef(Promise.resolve())
+  function pintar(nova: Tom) {
     setErroDaCor('')
-    setCor(nova)
-    const espalhou = pingar(amostra, nova)
-    try {
-      await api('/api/perfil/tom', { metodo: 'PUT', corpo: { tom: nova } })
-      await espalhou
-      aoTrocarTom()
-    } catch (e) {
-      await espalhou
-      setCor(tom)
-      vestir(tom)
-      setErroDaCor((e as Error).message)
-    }
+    fila.current = fila.current.then(async () => {
+      try {
+        await api('/api/perfil/tom', { metodo: 'PUT', corpo: { tom: escreverTom(nova) } })
+        guardada.current = nova
+        await refazerAnterior()
+        aoTrocarTom()
+      } catch (e) {
+        vestir(guardada.current)
+        setErroDaCor((e as Error).message)
+      }
+    })
   }
 
   const resumo = dados?.[0]
@@ -80,16 +83,17 @@ export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sai
           {erroDaFoto && <p role="alert" className="erro">{erroDaFoto}</p>}
         </div>
       </section>
-      <fieldset className="tons">
-        <legend>Cor</legend>
-        {NOMES_DOS_TONS.map((t) => <label key={t} title={TONS[t].nome}><input type="radio" name="tom" aria-label={TONS[t].nome} checked={cor === t} onChange={(e) => void pintar(t, e.target)} style={{ background: `linear-gradient(${TONS[t].alto}, ${TONS[t].baixo})` }} /></label>)}
-        {erroDaCor && <p role="alert" className="erro">{erroDaCor}</p>}
-      </fieldset>
       {erro && <Erro mensagem={erro} tentar={recarregar} />}
-      <div className={estudando.length > 0 ? 'duas' : undefined}>
+      <div className="ajustes">
         <ul className="fichas">
+          <li className="cor">
+            <button type="button" aria-expanded={paleta} onClick={() => setPaleta(!paleta)}><b>Cor</b><i className="amostra" /></button>
+            {paleta && <div className="paleta"><Roda tom={guardada.current} aoEscolher={pintar} />{erroDaCor && <p role="alert" className="erro">{erroDaCor}</p>}</div>}
+          </li>
           <li><Link to="/perfil/cronograma"><b>Cronograma</b></Link></li>
           <li><Link to="/perfil/assistentes"><b>Assistentes</b>{conectados.map((c) => <Simbolo key={c.app} app={c.app} />)}</Link></li>
+        </ul>
+        <ul className="fichas">
           {admin && <li><Link to="/pessoas"><b>Pessoas</b></Link></li>}
           <li><Link to="/senha"><b>Trocar senha</b></Link></li>
           {modo !== 'nada' && <li><button type="button" onClick={() => modo === 'botao' ? void instalar() : setAjuda(true)}><b>Instalar o app</b></button></li>}

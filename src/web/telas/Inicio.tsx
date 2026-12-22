@@ -6,7 +6,6 @@ import { Erro, Esqueleto } from '../comum'
 import { Conectados } from '../conexoes'
 import { doEstudo, Segurar } from '../opcoes'
 import { situacao, totais, useEstudos, type Estudo } from '../estudos'
-import { Continuar } from './Estudo'
 
 const Capa = ({ estudo }: { estudo: Estudo }) => <CapaQueAnda materia={{ ...estudo, ...totais(estudo) }} />
 
@@ -23,6 +22,7 @@ export function Inicio() {
   }
   if (dados.length === 0) return <Comeco pergunta="O que você quer estudar?" criar={criar} comPdf={comPdf} />
   const [ultimo, ...outros] = dados
+  const novo = <Adicionar className="estudo" pergunta="O que você quer estudar?" exemplo={EXEMPLO} maximo={120} criar={criar} comPdf={comPdf}><b>Novo estudo</b></Adicionar>
   return (
     <div className="estudos">
       <div className="titulo-e-selo"><h1>Seus estudos</h1><Conectados /></div>
@@ -31,14 +31,12 @@ export function Inicio() {
           <Capa estudo={ultimo} />
           <div>
             <p><Link to={`/estudos/${ultimo.id}`}>{ultimo.nome}</Link><small>{situacao(ultimo)}</small></p>
-            <Continuar estudo={ultimo} />
+            <Link className="botao principal" to={`/estudos/${ultimo.id}`}>Continuar</Link>
           </div>
         </Segurar>
-        {outros.length > 0 && <Cartoes estudos={outros.slice(0, 2)} aoTrocar={recarregar} />}
+        {outros.length > 0 ? <Cartoes estudos={outros.slice(0, 2)} aoTrocar={recarregar} /> : novo}
       </div>
-      <Cartoes estudos={outros.slice(2)} aoTrocar={recarregar}>
-        <li><Adicionar className="estudo" pergunta="O que você quer estudar?" exemplo={EXEMPLO} maximo={120} criar={criar} comPdf={comPdf}><b>Novo estudo</b></Adicionar></li>
-      </Cartoes>
+      {outros.length > 0 && <Cartoes estudos={outros.slice(2)} aoTrocar={recarregar}><li>{novo}</li></Cartoes>}
     </div>
   )
 }

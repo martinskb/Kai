@@ -38,3 +38,13 @@ test('em 401 volta para a tela de entrada', async () => {
   await expect(api('/api/materias')).rejects.toThrow('Entre com seu usuário e senha.')
   expect(recomecar).toHaveBeenCalledWith('/entrar')
 })
+
+test('ler insiste quando o servidor falha; gravar não repete', async () => {
+  const pedido = vi.fn(async () => (pedido.mock.calls.length < 3 ? new Response('', { status: 500 }) : Response.json({ ok: 1 })))
+  vi.stubGlobal('fetch', pedido)
+  expect(await api('/api/materias')).toEqual({ ok: 1 })
+  expect(pedido).toHaveBeenCalledTimes(3)
+  const gravar = responder(new Response('', { status: 500 }))
+  await expect(api('/api/materias', { corpo: {} })).rejects.toThrow()
+  expect(gravar).toHaveBeenCalledTimes(1)
+})

@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { NOMES_DOS_TONS, type Tom } from '../../tons'
+import { lerTom } from '../../tons'
 import { foto, questao, tentativa, user, type Db } from '../db/schema'
 
 const invalida = 'Envie uma foto JPEG de até 100 KB.'
@@ -22,9 +22,9 @@ export async function apagarFoto(db: Db, userId: string): Promise<void> {
   await db.delete(foto).where(eq(foto.userId, userId))
 }
 
-export const novoTom = z.object({ tom: z.enum(NOMES_DOS_TONS, 'Escolha uma das cores.') }, 'Escolha uma das cores.')
+export const novoTom = z.object({ tom: z.string().refine((tom) => lerTom(tom) !== null, 'Escolha uma cor da roda.') }, 'Escolha uma cor da roda.')
 
-export async function guardarTom(db: Db, userId: string, tom: Tom): Promise<void> {
+export async function guardarTom(db: Db, userId: string, tom: string): Promise<void> {
   await db.update(user).set({ tom }).where(eq(user.id, userId))
 }
 

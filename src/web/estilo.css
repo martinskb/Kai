@@ -3,7 +3,7 @@
   interpolate-size: allow-keywords;
   /* a cor da pessoa: luz, força e matiz. Tudo o que é tingido sai daqui */
   --l: .42; --c: .145; --h: 15;
-  --ponto: #d91e2a;
+  --ponto: oklch(calc(var(--l) * 3.2 - .76) calc(var(--c) * 1.5) var(--h));
   --tom: oklch(var(--l) var(--c) var(--h));
   --tom-fundo: oklch(calc(var(--l) - .1) calc(var(--c) * .75) var(--h));
   --tom-brilho: linear-gradient(oklch(calc(var(--l) + .06) var(--c) var(--h)), oklch(calc(var(--l) - .03) calc(var(--c) * .97) var(--h)));
@@ -26,13 +26,6 @@
   --canto: 1.15rem;
   --canto-p: .8rem;
 }
-/* também na logo sozinha, que muda antes do resto quando a gota passa por ela */
-[data-tom=vinho] { --ponto: #d91e2a; }
-[data-tom=azul] { --c: .125; --h: 258; --ponto: #2f7bff; }
-[data-tom=verde] { --c: .085; --h: 160; --ponto: #14a566; }
-[data-tom=amarelo] { --l: .48; --c: .1; --h: 84; --ponto: #e3a900; }
-[data-tom=laranja] { --l: .47; --c: .13; --h: 46; --ponto: #f0701a; }
-[data-tom=roxo] { --c: .15; --h: 295; --ponto: #8a5cff; }
 @media (prefers-color-scheme: dark) {
   :root {
     --fundo: oklch(.145 .018 var(--h));
@@ -298,7 +291,10 @@ details .papel { width: 7rem; margin-top: 1rem; }
   .materias { padding: 2.25rem 2.75rem 3rem; }
   .estudos { min-height: calc(100dvh - 5.25rem); gap: 1.5rem; }
   .estudos .grade { flex: 1; grid-template-columns: 1.45fr 1fr; gap: 1rem; min-height: 20rem; max-height: 34rem; }
-  .estudos .so-um { grid-template-columns: 1fr; }
+  /* com um estudo só, ele e o "Novo estudo" são dois cartões do mesmo tamanho */
+  .estudos .so-um { flex: none; grid-template-columns: 1fr 1fr; min-height: 0; }
+  .so-um article.estudo > .figura { flex: none; aspect-ratio: 5 / 2; }
+  .so-um .vaga.estudo { flex-direction: column; justify-content: center; height: 100%; padding: 1.5rem; }
   .grade .outros { grid-auto-rows: 1fr; gap: 1rem; min-height: 0; }
   .grade li { min-height: 0; }
   .grade li .estudo { height: 100%; }
@@ -308,12 +304,10 @@ details .papel { width: 7rem; margin-top: 1rem; }
   article.estudo > .figura { flex: 1; min-height: 0; aspect-ratio: auto; }
   article.estudo > div { padding: 1.1rem 1.35rem; }
   article.estudo p { font-size: 1.5rem; }
-  .so-um article.estudo { flex-direction: row; }
-  .so-um article.estudo > .figura { flex: 0 1 28rem; }
-  .so-um article.estudo > div { flex: 1; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 1.75rem; }
-  .so-um article.estudo p { flex: none; font-size: 2rem; }
   .cabeca { gap: 1.25rem; margin-bottom: 1.75rem; }
   .cabeca > .figura { width: 6rem; }
+  .ajustes { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 0 1.25rem; margin-top: 1rem; }
+  .ajustes > section { grid-column: 1 / -1; }
   .duas { display: grid; grid-template-columns: 1.45fr 1fr; gap: 2.5rem; }
   .duas h2 { margin-top: 0; }
   .no-celular { display: none; }
@@ -769,20 +763,19 @@ option { border-radius: calc(var(--canto) - 4px); }
 .tela-treino .principal { box-shadow: inset 0 1px 0 #ffffff80; }
 
 /* a cor do Kai, no perfil */
-.tons { flex-flow: row wrap; gap: .25rem; margin: 1.5rem 0; padding: 0; border: 0; }
-.tons legend { margin-bottom: .35rem; padding: 0; font-weight: 600; }
-.tons label { display: grid; place-items: center; width: 3rem; height: 3rem; margin: 0; cursor: pointer; }
-.tons input { appearance: none; width: 2.35rem; height: 2.35rem; margin: 0; border: 0; border-radius: .8rem; box-shadow: inset 0 1px 0 #ffffff4d; cursor: pointer; }
-.tons input:checked { outline: 2px solid var(--texto); outline-offset: 3px; }
-.tons input:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
-.tons .erro { flex-basis: 100%; }
-.tons input { transition: scale .35s cubic-bezier(.3, 1.8, .5, 1); }
-.tons input:active { scale: .8; }
+.fichas .cor { border-radius: var(--canto-p); background: var(--superficie); box-shadow: var(--fio); }
+.fichas .cor > button { width: 100%; background: none; box-shadow: none; }
+.amostra { width: 1.6rem; aspect-ratio: 1; flex: none; border-radius: 50%; background: var(--tom-brilho); box-shadow: inset 0 0 0 2px #ffffff59; }
+.fichas .cor > .paleta { display: grid; justify-items: center; gap: .75rem; padding: .5rem 1rem 1.5rem; background: none; box-shadow: none; animation: surgir .2s ease-out; }
+.roda { position: relative; width: min(100%, 15rem); aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1px #ffffff33, 0 10px 30px #0000004d; cursor: pointer; touch-action: none; }
+.roda i { position: absolute; width: 1.75rem; aspect-ratio: 1; translate: -50% -50%; border: 3px solid #fff; border-radius: 50%; background: var(--tom-brilho); box-shadow: 0 2px 8px #00000080; pointer-events: none; }
+.roda:focus-visible { outline: 3px solid var(--azul); outline-offset: 4px; }
 
-/* a gota passa entre o fundo e o conteúdo, que não aceita toques até ela acabar */
-body:has(.gota) #raiz { pointer-events: none; }
-.gota i { position: absolute; inset: 0; border-radius: 50%; }
-.gota { position: fixed; z-index: -1; pointer-events: none; border-radius: 50%; will-change: transform, opacity; }
+/* a cor nova cresce por cima da tela antiga, que fica parada embaixo; nada muda de lugar */
+.tingindo * { view-transition-name: none !important; }
+.tingindo::view-transition-group(root) { animation: none; }
+.tingindo::view-transition-old(root) { display: block; animation: none; }
+.tingindo::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* o Kai acordando */
 .despertar { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; overflow: hidden; background: var(--brilho), var(--fundo); }
@@ -801,3 +794,4 @@ body:has(.gota) #raiz { pointer-events: none; }
 @keyframes ressonar { from { opacity: .3; transform: scale(.95); } to { opacity: .85; transform: scale(1.02); } }
 @keyframes afastar { to { transform: scale(2.2); } }
 @media (prefers-reduced-motion: reduce) { .despertar rect, .despertar.acordado .aneis > svg { animation: none; } }
+.demora { position: fixed; z-index: 10; inset: auto 1rem max(1.5rem, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: var(--fraco); animation: surgir .3s ease-out; }

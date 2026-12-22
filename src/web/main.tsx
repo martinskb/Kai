@@ -5,7 +5,7 @@ import { createAuthClient } from 'better-auth/react'
 import { lazy, StrictMode, Suspense, useEffect, useLayoutEffect, useRef, useState, ViewTransition } from 'react'
 import { createRoot } from 'react-dom/client'
 import { unstable_HistoryRouter as Roteador, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router'
-import { Erro, Esqueleto, NaoEncontrado } from './comum'
+import { Esqueleto, NaoEncontrado } from './comum'
 import '@fontsource-variable/golos-text'
 import './estilo.css'
 import type { Auth } from '../server/auth'
@@ -17,7 +17,7 @@ import { Convite, useConvite } from './instalar'
 import { Logo } from './marca'
 import { Menu } from './menu'
 import { Despertar } from './despertar'
-import { ehTom } from '../tons'
+import { escreverTom, lerTom } from '../tons'
 import { vestir } from './tom'
 import { EditarQuestao } from './telas/EditarQuestao'
 import { Entrar } from './telas/Entrar'
@@ -52,7 +52,7 @@ window.addEventListener('contextmenu', (e) => {
 })
 window.addEventListener('vite:preloadError', () => location.reload())
 
-const auth = createAuthClient({ plugins: [oauthProviderClient(), usernameClient(), inferAdditionalFields<Auth>()] })
+const auth = createAuthClient({ fetchOptions: { timeout: 15_000 }, plugins: [oauthProviderClient(), usernameClient(), inferAdditionalFields<Auth>()] })
 
 function App() {
   const { pathname } = useLocation()
@@ -62,7 +62,7 @@ function App() {
   // tela nova começa do alto; na volta, o navegador devolve a posição
   useLayoutEffect(() => { if (vindo !== 'POP') scrollTo(0, 0) }, [pathname])
   useVersaoNova(pathname)
-  const carregou = useRef(false)
+  const ultima = useRef<'dentro' | 'fora' | null>(null)
   const [erroAoSair, setErroAoSair] = useState('')
   const [foto, setFoto] = useState<string | null>(null)
   const pessoa = sessao?.user.id
@@ -73,17 +73,29 @@ function App() {
     return () => { vivo = false }
   }, [pessoa])
 
-  const tom = sessao?.user.tom
-  useLayoutEffect(() => { if (ehTom(tom)) vestir(tom) }, [tom])
+  const tom = lerTom(sessao?.user.tom)
+  useLayoutEffect(() => { if (tom) vestir(tom) }, [tom && escreverTom(tom)])
+
+  // sem resposta, tenta de novo sozinho: a pessoa só vê o Kai abrindo
+  if (sessao) ultima.current = 'dentro'
+  else if (!isPending && !error) ultima.current = 'fora'
+  const semResposta = !sessao && !!error && ultima.current !== 'fora'
+  const tentativas = useRef(0)
+  const [demorou, setDemorou] = useState(false)
+  useEffect(() => {
+    if (sessao || (!isPending && !error)) { tentativas.current = 0; setDemorou(false); lembrar(!!sessao) }
+    if (!semResposta || isPending) return
+    if (tentativas.current > 3) setDemorou(true)
+    const relogio = setTimeout(() => void refetch(), Math.min(400 * 2 ** tentativas.current++, 2500))
+    return () => clearTimeout(relogio)
+  }, [sessao, error, isPending])
 
   useAoVivo(pessoa)
 
   useEffect(() => { if (pessoa) porBase() }, [pessoa])
 
-  // sem sessão a biblioteca volta a "pendente" a cada nova consulta; só a primeira troca a tela
-  if (!isPending) carregou.current = true
-  if (!carregou.current) return null
-  if (!sessao && error) return <main className="pagina"><Erro mensagem="Não foi possível falar com o servidor." tentar={() => void refetch()} /></main>
+  // só o servidor diz que não há ninguém: falha ou nova consulta no meio não leva para a tela de entrar
+  if (!sessao && ultima.current !== 'fora') return <Chegando demorou={demorou} />
 
   if (!sessao) {
     const entrar = async (usuario: string, senha: string) => {
@@ -145,7 +157,7 @@ function App() {
           <Route path="/materiais/:id" element={<LerMaterial />} />
           <Route path="/materias/:id/ler/:conteudo" element={<LerConteudo />} />
           <Route path="/materiais/:id/livro" element={<Livro />} />
-          <Route path="/perfil" element={<Perfil usuario={usuario} admin={sessao.user.admin === true} foto={foto} trocarFoto={setFoto} tom={ehTom(tom) ? tom : 'vinho'} aoTrocarTom={refetch} sair={sair} erroAoSair={erroAoSair} />} />
+          <Route path="/perfil" element={<Perfil usuario={usuario} admin={sessao.user.admin === true} foto={foto} trocarFoto={setFoto} tom={tom!} aoTrocarTom={refetch} sair={sair} erroAoSair={erroAoSair} />} />
           <Route path="/perfil/assistentes/:qual?" element={<Assistentes />} />
           <Route path="/perfil/cronograma" element={<Cronograma />} />
           <Route path="/senha" element={<TrocarSenha usuario={usuario} />} />
@@ -166,7 +178,36 @@ function App() {
   )
 }
 
-const Abertura = () => <Despertar pronto={!auth.useSession().isPending} />
+/** Neste aparelho alguém já entrou: a abertura pode mostrar a página se montando, em vez de só a logo. */
+const conhecido = () => { try { return localStorage.getItem('entrou') !== null } catch { return false } }
+const lembrar = (entrou: boolean) => { try { if (entrou) localStorage.setItem('entrou', '1'); else localStorage.removeItem('entrou') } catch { /* sem armazenamento, a logo espera sozinha */ } }
+
+function Chegando({ demorou }: { demorou: boolean }) {
+  const { pathname } = useLocation()
+  return (
+    <>
+      {conhecido() && (
+        <div className="casco">
+          <header className="menu"><span className="marca"><Logo /></span></header>
+          <main className="pagina"><Esqueleto tipo={pathname === '/' ? 'inicio' : 'pagina'} /></main>
+        </div>
+      )}
+      {demorou && <p role="status" className="demora">Sem conexão. Tentando de novo…</p>}
+    </>
+  )
+}
+
+function Abertura() {
+  const { data, isPending, error } = auth.useSession()
+  const [abrir, setAbrir] = useState(false)
+  // o servidor demorou: a logo sai e o resto da espera parece a página carregando
+  useEffect(() => {
+    if (!conhecido()) return
+    const relogio = setTimeout(() => setAbrir(true), 1300)
+    return () => clearTimeout(relogio)
+  }, [])
+  return <Despertar pronto={abrir || (!isPending && (!!data || !error))} />
+}
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>

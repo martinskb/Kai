@@ -197,7 +197,7 @@ test('a cor escolhida vale só para a pessoa', async () => {
   const mandar = (corpo: unknown) => enviar('PUT', '/api/perfil/tom', JSON.stringify(corpo), ana)
   const tom = async (cookie: string) => (await (await get('/api/auth/get-session', cookie)).json()).user.tom
   expect(await tom(ana)).toBe('vinho')
-  expect((await mandar({ tom: 'rosa-choque' })).status).toBe(400)
-  expect((await mandar({ tom: 'azul' })).status).toBe(200)
-  expect([await tom(ana), await tom(bia)]).toEqual(['azul', 'vinho'])
+  for (const ruim of ['rosa-choque', '360-50', '10-101', '10', 12]) expect((await mandar({ tom: ruim })).status).toBe(400)
+  expect((await mandar({ tom: '258-80' })).status).toBe(200)
+  expect([await tom(ana), await tom(bia)]).toEqual(['258-80', 'vinho'])
 })
