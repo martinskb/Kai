@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Estilo } from '../leitor'
 import { conteudo, estudo, materia, material, questao, type Db } from '../db/schema'
+import { contarFichas } from './revisao'
 import { listarMateriais } from './materiais'
 import { listarMaterias, type capaEscolhida } from './materias'
 
@@ -55,13 +56,14 @@ function paraLer(leituras: Leitura[], materias: { id: string; totalQuestoes: num
 
 /** Tudo de uma vez, com o estudado por último na frente. */
 export async function listarEstudos(db: Db, userId: string) {
-  const [estudos, materias, materiais, textos, paginas] = await Promise.all([
+  const [estudos, materias, materiais, textos, paginas, fichas] = await Promise.all([
     db.select({ id: estudo.id, nome: estudo.nome, desenho: estudo.desenho, cor: estudo.cor, banca: estudo.banca, trilha: estudo.trilha, criadoEm: estudo.criadoEm }).from(estudo).where(eq(estudo.userId, userId)),
     listarMaterias(db, userId),
     listarMateriais(db, userId),
     db.select({ id: conteudo.id, materiaId: conteudo.materiaId, estudoId: materia.estudoId, lidoEm: conteudo.lidoEm }).from(conteudo)
       .innerJoin(materia, eq(materia.id, conteudo.materiaId)).where(and(eq(materia.userId, userId), ne(conteudo.texto, ''))).orderBy(asc(conteudo.criadoEm)),
     db.select({ id: material.id, lidoEm: material.lidoEm, paginaLida: material.paginaLida }).from(material).where(eq(material.userId, userId)),
+    contarFichas(db, userId),
   ])
   const leituras: Leitura[] = [
     ...textos.map((t) => ({ ...t, rota: `/materias/${t.materiaId}/ler/${t.id}` })),
@@ -76,6 +78,7 @@ export async function listarEstudos(db: Db, userId: string) {
     const doEstudo = leituras.filter((l) => l.estudoId === e.id)
     const mexidoEm = Math.max(criadoEm.getTime(), ...doEstudo.map((l) => l.lidoEm?.getTime() ?? 0), ...dentro.map((m) => m.respondidaEm?.getTime() ?? 0))
     const etapas = trilha?.etapas.filter((x) => dentro.some((m) => m.id === x.materia)) ?? []
-    return { ...e, ler: paraLer(doEstudo, dentro), trilha: { total: etapas.length, feitas: etapas.filter((x) => x.feitaEm).length, proxima: etapas.find((x) => !x.feitaEm)?.titulo ?? null }, mexidoEm, materias: dentro, materiais: materiais.filter((m) => m.estudoId === e.id) }
+    const { total = 0, hoje = 0 } = fichas.find((f) => f.estudoId === e.id) ?? {}
+    return { ...e, erros: { total, hoje }, ler: paraLer(doEstudo, dentro), trilha: { total: etapas.length, feitas: etapas.filter((x) => x.feitaEm).length, proxima: etapas.find((x) => !x.feitaEm)?.titulo ?? null }, mexidoEm, materias: dentro, materiais: materiais.filter((m) => m.estudoId === e.id) }
   }).sort((a, b) => b.mexidoEm - a.mexidoEm)
 }

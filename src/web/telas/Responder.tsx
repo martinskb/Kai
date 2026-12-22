@@ -17,6 +17,13 @@ const opcoesDe = (q: Questao): [string, string][] =>
     ? [['C', 'Certo'], ['E', 'Errado']]
     : (q.alternativas ?? []).map((texto, i) => ['ABCDE'[i], texto])
 
+/** O segundo clique de um clique duplo cairia no botão que apareceu no lugar do primeiro. */
+export function ignorarRepetido(evento: MouseEvent) {
+  if (evento.detail < 2) return
+  evento.preventDefault()
+  evento.stopPropagation()
+}
+
 const POR_TREINO = 10
 
 function sortear(questoes: Questao[]): Questao[] {
@@ -108,13 +115,6 @@ function Rodada({ questoes, materia, rapido, daTrilha }: { questoes: Questao[]; 
     setEscolha(null)
     setCorrecao(undefined)
     setErro('')
-  }
-
-  // o segundo clique de um clique duplo cairia no botão que apareceu no lugar do primeiro
-  function ignorarRepetido(evento: MouseEvent) {
-    if (evento.detail < 2) return
-    evento.preventDefault()
-    evento.stopPropagation()
   }
 
   if (!questao) {

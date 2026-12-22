@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { questao, tentativa, type Db } from '../db/schema'
 import { materiaExiste } from './materias'
+import { guardarErro } from './revisao'
 import { opcoes, questaoDaPessoa, RegraInvalida, type Questao } from './questoes'
 
 export async function registrarTentativa(
@@ -19,6 +20,7 @@ export async function registrarTentativa(
     if (!gravada) return null
     resposta = gravada.resposta
   }
+  if (resposta !== q.gabarito) await guardarErro(db, questaoId)
   return { resposta, acertou: resposta === null ? null : resposta === q.gabarito, gabarito: q.gabarito, explicacao: q.explicacao, questao: q }
 }
 

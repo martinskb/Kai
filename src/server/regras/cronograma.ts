@@ -12,7 +12,7 @@ export const novoCronograma = z.object({
 
 const MOSTRAR = 14
 const LETRAS_POR_MINUTO = 800
-const dataDe = (quando: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(quando)
+export const dataDe = (quando: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(quando)
 
 export async function guardarCronograma(db: Db, userId: string, { semana, estudos }: z.output<typeof novoCronograma>) {
   await db.insert(rotina).values({ userId, semana }).onConflictDoUpdate({ target: rotina.userId, set: { semana } })

@@ -53,10 +53,15 @@ export function Estudo() {
           {temLeitura && <Link className="botao" to={`/estudos/${estudo.id}/duvidas`}>Tirar dúvida</Link>}
         </p>
       )}
-      {estudo.trilha.total > 0 && (
-        <ul className="fichas"><li><Link to={`/estudos/${estudo.id}/trilha`}>
+      {(estudo.trilha.total > 0 || estudo.erros.total > 0) && (
+        <ul className="fichas">
+          {estudo.trilha.total > 0 && <li><Link to={`/estudos/${estudo.id}/trilha`}>
           <span className="com-comeco"><b>Trilha</b><span>{estudo.trilha.proxima ?? 'Tudo concluído'}</span></span><small>{estudo.trilha.feitas} de {estudo.trilha.total}</small>
-        </Link></li></ul>
+          </Link></li>}
+          {estudo.erros.total > 0 && <li><Link to={`/estudos/${estudo.id}/erros`}>
+            <b>Caderno de erros</b>{estudo.erros.hoje > 0 ? <small className="pendente">{estudo.erros.hoje} para hoje</small> : <small>{estudo.erros.total}</small>}
+          </Link></li>}
+        </ul>
       )}
       <div className="duas">
         <section>

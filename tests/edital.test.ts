@@ -2,6 +2,10 @@ import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { criarApp } from '../src/server/app'
 import { criarAuth } from '../src/server/auth'
 import { criarConta } from '../src/server/contas'
+import { readFileSync } from 'node:fs'
+import { sql } from 'drizzle-orm'
+import { somarDias } from '../src/cronograma'
+import { dataDe } from '../src/server/regras/cronograma'
 import { perguntarComAcento } from '../src/server/gemini'
 import { abrirBanco } from '../src/server/db/local'
 import { conteudo } from '../src/server/db/schema'
@@ -273,4 +277,42 @@ test('questões criadas seguem a banca do edital e as provas enviadas, só do pr
   expect(pedido).not.toContain('Nova 0')
   await pedir(`/api/estudos/${estudo}`, { nome: 'Banca', banca: '' }, kaio, 'PUT')
   expect(await banca()).toBeNull()
+})
+
+test('questão errada vira ficha, volta conforme a resposta e é só da pessoa', async () => {
+  const dia = (n: number) => somarDias(dataDe(new Date()), n)
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Fichas' })).corpo
+  const { id: materia } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Direito' })).corpo
+  const nova = async (enunciado: string) => (await pedir(`/api/materias/${materia}/questoes`, { tipo: 'certo_errado', enunciado, gabarito: 'C' })).corpo.id as string
+  const [certa, errada, branca] = [await nova('Certa.'), await nova('Errada.'), await nova('Em branco.')]
+  const responder = (q: string, resposta: string | null) => pedir(`/api/questoes/${q}/tentativas`, { resposta })
+  const fichas = async () => (await pedir(`/api/estudos/${estudo}/revisao`)).corpo.fichas.map((f: { id: string; intervalo: number; volta: string }) => [f.id, f.intervalo, f.volta])
+  const erros = async () => (await pedir('/api/estudos')).corpo.find((e: { id: string }) => e.id === estudo).erros
+  expect(await erros()).toEqual({ total: 0, hoje: 0 })
+  await responder(certa, 'C'); await responder(errada, 'E'); await responder(branca, null)
+  expect((await fichas()).sort()).toEqual([[errada, 1, dia(1)], [branca, 1, dia(1)]].sort())
+  expect(await erros()).toEqual({ total: 2, hoje: 0 })
+
+  const revisar = (corpo: object, cookie = kaio) => pedir(`/api/questoes/${errada}/revisao`, corpo, cookie, 'PUT')
+  const dela = async () => (await fichas()).find(([id]: [string]) => id === errada).slice(1)
+  expect((await revisar({ como: 'facil', intervalo: 1 })).status).toBe(200)
+  // o reenvio não anda duas vezes
+  await revisar({ como: 'facil', intervalo: 1 })
+  expect(await dela()).toEqual([3, dia(3)])
+  await revisar({ como: 'dificil', intervalo: 3 })
+  expect(await dela()).toEqual([6, dia(6)])
+  await responder(errada, 'E')
+  expect(await dela()).toEqual([1, dia(1)])
+
+  expect((await revisar({ como: 'facil', intervalo: 1 }, maria)).status).toBe(404)
+  expect((await pedir(`/api/estudos/${estudo}/revisao`, undefined, maria)).status).toBe(404)
+  expect((await revisar({ como: 'mais ou menos', intervalo: 1 })).status).toBe(400)
+  expect(await dela()).toEqual([1, dia(1)])
+
+  // a migração aproveita os erros de antes: só conta a última resposta
+  await responder(branca, 'C')
+  await db.execute(sql`delete from revisao`)
+  await db.execute(sql.raw(readFileSync('drizzle/0018_revisao.sql', 'utf8').split('--> statement-breakpoint').at(-1)!))
+  expect(await fichas()).toEqual([[errada, 1, dia(0)]])
+  expect(await erros()).toEqual({ total: 1, hoje: 1 })
 })

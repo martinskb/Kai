@@ -139,6 +139,14 @@ export const rotina = pgTable('rotina', {
   semana: jsonb().$type<number[]>().notNull(),
 })
 
+// questão errada ou em branco vira ficha e volta de tempos em tempos
+export const revisao = pgTable('revisao', {
+  questaoId: uuid('questao_id').primaryKey().references(() => questao.id, { onDelete: 'cascade' }),
+  // em dias
+  intervalo: integer().notNull(),
+  volta: date().notNull(),
+})
+
 export const tentativa = pgTable('tentativa', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),

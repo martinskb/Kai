@@ -22,6 +22,7 @@ import { apagarDuvida, listarDuvidas, novaDuvida, responderDuvida } from './duvi
 import { apagarConteudo, marcarLido, buscarConteudo, listarConteudos } from './regras/conteudos'
 import { lerEndereco } from './documento'
 import { criarMcp, type LerDocumento } from './mcp'
+import { comoFoi, fichasDoEstudo, revisar } from './regras/revisao'
 import { apagarEstudo, criarEstudo, estiloDoEstudo, estudoEditado, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
   acrescentarPaginas, maisPaginas, MAXIMO_DO_LIVRO, apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial, marcarPagina } from './regras/materiais'
@@ -359,6 +360,14 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const pedido = programa.parse(await corpo(c))
     if (!(await listarEstudos(db, c.get('userId'))).some((e) => e.id === c.req.param('id'))) return c.notFound()
     return c.json(await criarPrograma(db, c.get('userId'), c.req.param('id'), pedido), 201)
+  })
+  app.get('/api/estudos/:id/revisao', async (c) => {
+    const fichas = await fichasDoEstudo(db, c.get('userId'), c.req.param('id'))
+    return fichas ? c.json(fichas) : c.notFound()
+  })
+  app.put('/api/questoes/:id/revisao', async (c) => {
+    const { como, intervalo } = comoFoi.parse(await corpo(c))
+    return await revisar(db, c.get('userId'), c.req.param('id'), como, intervalo) ? c.json({ como }) : c.notFound()
   })
   app.get('/api/estudos/:id/trilha', async (c) => {
     const trilha = await verTrilha(db, c.get('userId'), c.req.param('id'))
