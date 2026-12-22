@@ -7,6 +7,7 @@ import { sql } from 'drizzle-orm'
 import { somarDias } from '../src/cronograma'
 import { dataDe, maisTempo } from '../src/server/regras/cronograma'
 import { ehEdital } from '../src/rascunho'
+import { dividir, notaDe } from '../src/simulado'
 import { pesos } from '../src/server/edital'
 import { perguntarComAcento } from '../src/server/gemini'
 import { abrirBanco } from '../src/server/db/local'
@@ -357,4 +358,59 @@ test('peso do guia chega ao cronograma, e o que a pessoa escreveu fica', async (
   expect((await mudar({ peso: 50 }, kaio)).status).toBe(404)
   await mudar({ peso: null })
   expect(await peso()).toBeNull()
+})
+
+test('simulado: divide pelo peso, passa adiante o que falta e desconta a errada', () => {
+  const partes = (n: number, m: [number | null, number][]) => [...dividir(n, m.map(([peso, tem], i) => ({ id: String(i), peso, tem }))).values()]
+  expect(partes(10, [[60, 50], [30, 50], [10, 50]])).toEqual([6, 3, 1])
+  expect(partes(10, [[60, 2], [30, 50], [10, 50]])).toEqual([2, 6, 2])
+  expect(partes(10, [[null, 50], [null, 50]])).toEqual([5, 5])
+  expect(partes(50, [[80, 3], [null, 4]])).toEqual([3, 4])
+  expect([notaDe(6, 4, 10, 0), notaDe(6, 4, 10, 1), notaDe(6, 4, 12, 4), notaDe(1, 9, 10, 1), notaDe(0, 0, 0, 1)]).toEqual([60, 20, 41.7, 0, 0])
+})
+
+test('simulado: esconde o gabarito, guarda as respostas, corrige uma vez e fecha sozinho no fim do tempo', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Simulado' })).corpo
+  const { id: materia } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Direito' })).corpo
+  const lista = `/api/estudos/${estudo}/simulados`
+  const regras = { quantas: 4, minutos: 10, anulam: 1 }
+  expect((await pedir(lista, regras)).status).toBe(400)
+  for (let i = 0; i < 4; i++) await pedir(`/api/materias/${materia}/questoes`, { tipo: 'certo_errado', enunciado: `Questão ${i}.`, gabarito: 'C', explicacao: 'Segredo.' })
+  expect((await pedir(lista, regras, maria)).status).toBe(404)
+
+  const { id } = (await pedir(lista, regras)).corpo
+  const ver = async (qual = id) => (await pedir(`/api/simulados/${qual}`)).corpo
+  let s = await ver()
+  expect(s).toMatchObject({ resultado: null, respostas: {}, restam: expect.any(Number) })
+  expect(s.restam).toBeGreaterThan(590)
+  expect(JSON.stringify(s)).not.toContain('Segredo')
+  expect(s.questoes.map((q: { gabarito: null }) => q.gabarito)).toEqual([null, null, null, null])
+  const [a, b, c, d] = s.questoes.map((q: { id: string }) => q.id) as string[]
+  const marcar = (questao: string, resposta: string | null, cookie = kaio) => pedir(`/api/simulados/${id}/resposta`, { questao, resposta }, cookie, 'PUT')
+  await Promise.all([marcar(a, 'C'), marcar(b, 'E'), marcar(c, 'E')])
+  await marcar(c, null)
+  expect((await ver()).respostas).toEqual({ [a]: 'C', [b]: 'E' })
+  expect((await marcar(a, 'C', maria)).status).toBe(404)
+  expect((await marcar(crypto.randomUUID(), 'C')).status).toBe(404)
+  expect((await marcar(a, 'Z')).status).toBe(400)
+  for (const [rota, corpo] of [[`/api/simulados/${id}`, undefined], [`/api/simulados/${id}/entregar`, { respostas: {} }]] as const) expect((await pedir(rota, corpo, maria)).status).toBe(404)
+
+  // a de "d" não tinha chegado: vai na entrega. Entregar duas vezes não conta em dobro
+  const entregar = () => pedir(`/api/simulados/${id}/entregar`, { respostas: { [a]: 'C', [b]: 'E', [d]: 'C', [crypto.randomUUID()]: 'C' } })
+  await Promise.all([entregar(), entregar()])
+  s = await ver()
+  expect(s.resultado).toEqual({ certas: 2, erradas: 1, emBranco: 1, nota: 25, materias: [{ id: materia, nome: 'Direito', certas: 2, total: 4 }] })
+  expect(s.questoes[0].explicacao).toBe('Segredo.')
+  expect((await marcar(c, 'C')).status).toBe(404)
+  expect((await pedir(`/api/materias/${materia}/resumo`)).corpo).toMatchObject({ acertos: 2, erros: 1, emBranco: 0 })
+  expect((await pedir(`/api/estudos/${estudo}/revisao`)).corpo.fichas.map((f: { id: string }) => f.id)).toEqual([b])
+
+  // largou no meio: fecha com o que já tinha, e a questão em branco vem primeiro da próxima vez
+  const { id: outro } = (await pedir(lista, { ...regras, quantas: 1 })).corpo
+  expect((await ver(outro)).questoes[0].id).toBe(c)
+  await db.execute(sql`update simulado set respostas = jsonb_build_object(${c}::text, 'C'), comecou_em = now() - interval '11 minutes' where id = ${outro}`)
+  await db.execute(sql`update simulado set comecou_em = now() - interval '1 hour' where id = ${id}`)
+  const { feitos, regras: padrao } = (await pedir(lista)).corpo
+  expect(feitos.map((f: { nota: number }) => f.nota)).toEqual([100, 25])
+  expect(padrao).toEqual({ questoes: 1, minutos: 10, anulam: 1 })
 })

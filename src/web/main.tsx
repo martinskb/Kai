@@ -34,6 +34,7 @@ import { Assistentes } from './telas/Assistentes'
 import { Cronograma } from './telas/Cronograma'
 import { Conectar } from './telas/Conectar'
 import { Responder } from './telas/Responder'
+import { Prova, Resultado, Simulados } from './telas/Simulado'
 import { Erros, Revisao } from './telas/Revisao'
 import { Trilha } from './telas/Trilha'
 import { TrocarSenha } from './telas/TrocarSenha'
@@ -117,7 +118,7 @@ function App() {
   }
   if (pathname === '/conectar') return <Conectar usuario={usuario} />
   if (convite.mostrar && pathname === '/') return <Convite {...convite} />
-  const telaCheia = /\/(treino|revisao)$/.test(pathname)
+  const telaCheia = /\/(treino|revisao|prova)$/.test(pathname)
   return (
     <ComEstudos key={pessoa}>
     <div className={telaCheia ? undefined : 'casco'}>
@@ -130,6 +131,9 @@ function App() {
           <Route path="/" element={<Inicio />} />
           <Route path="/estudos/:id" element={<Estudo />} />
           <Route path="/estudos/:id/duvidas" element={<Duvidas />} />
+          <Route path="/estudos/:id/simulados" element={<Simulados />} />
+          <Route path="/simulados/:id" element={<Resultado />} />
+          <Route path="/simulados/:id/prova" element={<Prova />} />
           <Route path="/estudos/:id/erros" element={<Erros />} />
           <Route path="/estudos/:id/revisao" element={<Revisao />} />
           <Route path="/estudos/:id/trilha" element={<Trilha />} />

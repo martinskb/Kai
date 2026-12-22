@@ -1,6 +1,7 @@
 import { APPS, type App } from '../../apps'
 import { sql } from 'drizzle-orm'
 import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import type { Regras } from '../../simulado'
 import type { AnyPgColumn, PgDatabase } from 'drizzle-orm/pg-core'
 import { CORES, DESENHOS } from '../../capas'
 import type { Rascunho, Topico } from '../../rascunho'
@@ -31,6 +32,8 @@ export const estudo = pgTable('estudo', {
   prova: date(),
   // quem faz a prova: as questões criadas seguem o jeito dela
   banca: text(),
+  // as da prova objetiva, lidas do edital
+  regras: jsonb().$type<Regras>(),
   foraDoCronograma: boolean('fora_do_cronograma').notNull().default(false),
   criadoEm: quando('criado_em'),
 }, (t) => [index().on(t.userId)])
@@ -140,6 +143,20 @@ export const rotina = pgTable('rotina', {
   userId: userId().primaryKey(),
   semana: jsonb().$type<number[]>().notNull(),
 })
+
+export const simulado = pgTable('simulado', {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  estudoId: estudoId(),
+  minutos: integer().notNull(),
+  anulam: integer().notNull(),
+  // o id da tentativa já nasce aqui: corrigir duas vezes não conta em dobro
+  questoes: jsonb().$type<{ id: string; tentativa: string }[]>().notNull(),
+  respostas: jsonb().$type<Record<string, string>>().notNull().default({}),
+  comecouEm: quando('comecou_em'),
+  terminouEm: timestamp('terminou_em', { withTimezone: true }),
+  resultado: jsonb().$type<{ certas: number; erradas: number; emBranco: number; nota: number; materias: { id: string; nome: string; certas: number; total: number }[] }>(),
+}, (t) => [index().on(t.userId), index().on(t.estudoId)])
 
 // questão errada ou em branco vira ficha e volta de tempos em tempos
 export const revisao = pgTable('revisao', {

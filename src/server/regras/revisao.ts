@@ -10,9 +10,10 @@ export const comoFoi = z.object({ como: z.enum(COMO_FOI, 'Diga como foi.'), inte
 
 const noDia = (intervalo: number) => ({ intervalo, volta: somarDias(dataDe(new Date()), intervalo) })
 
-/** Quem chama já conferiu que a questão é da pessoa. Errar de novo recomeça a contagem. */
-export async function guardarErro(db: Db, questaoId: string): Promise<void> {
-  await db.insert(revisao).values({ questaoId, ...noDia(1) }).onConflictDoUpdate({ target: revisao.questaoId, set: noDia(1) })
+/** Quem chama já conferiu que as questões são da pessoa. Errar de novo recomeça a contagem. */
+export async function guardarErro(db: Db, questoes: string[]): Promise<void> {
+  if (questoes.length === 0) return
+  await db.insert(revisao).values(questoes.map((questaoId) => ({ questaoId, ...noDia(1) }))).onConflictDoUpdate({ target: revisao.questaoId, set: noDia(1) })
 }
 
 /** As fichas do estudo, da que volta antes à que volta depois. Nulo quando o estudo não é da pessoa. */

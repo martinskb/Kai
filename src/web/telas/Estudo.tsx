@@ -49,6 +49,7 @@ export function Estudo() {
       </section>
       {(temLeitura || estudo.materias.length > 0) && (
         <p className="acoes">
+          {totais(estudo).totalQuestoes > 0 && <Link className="botao" to={`/estudos/${estudo.id}/simulados`}>Simulado</Link>}
           {estudo.materias.length > 0 && estudo.trilha.total === 0 && <Link className="botao" to={`/estudos/${estudo.id}/trilha`}>Montar trilha</Link>}
           {temLeitura && <Link className="botao" to={`/estudos/${estudo.id}/duvidas`}>Tirar dúvida</Link>}
         </p>

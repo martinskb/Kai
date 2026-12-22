@@ -49,7 +49,7 @@ export async function lerEdital(db: Db, chaveGemini: string | undefined, userId:
       }))
       if (cargos.length > 1) return { cargos: [...new Set(cargos.map((c) => c.trim()).filter(Boolean))].slice(0, 100) }
     }
-    const lido = z.object({ tipo: z.enum(['certo_errado', 'multipla']), banca: z.string().default(''), materias: z.array(z.object({ nome: z.string(), topicos: z.array(z.string()), porcento: numero, questoes: numero, pontos: numero })) }).parse(await perguntar(chave, {
+    const lido = z.object({ tipo: z.enum(['certo_errado', 'multipla']), banca: z.string().default(''), prova: z.object({ questoes: numero, minutos: numero, anulam: numero }).default({ questoes: 0, minutos: 0, anulam: 0 }), materias: z.array(z.object({ nome: z.string(), topicos: z.array(z.string()), porcento: numero, questoes: numero, pontos: numero })) }).parse(await perguntar(chave, {
       partes: partes(`Copie o conteúdo programático${cargo ? ` do cargo ${JSON.stringify(cargo)}: as matérias comuns a todos e as específicas dele, sem as dos outros` : ''}.
 materias: uma por disciplina, na ordem do edital. nome: curto, até 80 letras.
 topicos: o que o edital lista nela, com as palavras dele, sem o número da tarefa. Junte os subitens no tópico a que pertencem; no máximo 25 por matéria. Não acrescente nada.
@@ -57,16 +57,19 @@ porcento: quanto da prova é dela, só se o arquivo disser em %; numa faixa, o m
 No guia de uma certificação, cada domínio é uma matéria.
 tipo: como são as questões objetivas da prova: certo_errado ou multipla.
 banca: nome curto de quem organiza a prova, como Cebraspe ou FGV; vazio se o edital não disser.
+prova: da prova objetiva${cargo ? ' desse cargo' : ''}. questoes: o total; minutos: a duração; anulam: quantas respostas erradas anulam uma certa (cada errada tira 1 ponto: 1; tira 1/4 de ponto: 4; não tira: 0). O que o arquivo não disser é 0.
 Se o arquivo não trouxer conteúdo programático, materias vazia.`),
-      schema: objeto({ tipo: { type: 'STRING', enum: ['certo_errado', 'multipla'] }, banca: S, materias: lista(objeto({ nome: S, topicos: lista(S), porcento: N, questoes: N, pontos: N })) }), ...PACIENCIA, maximo: 30_000,
+      schema: objeto({ tipo: { type: 'STRING', enum: ['certo_errado', 'multipla'] }, banca: S, prova: objeto({ questoes: N, minutos: N, anulam: N }), materias: lista(objeto({ nome: S, topicos: lista(S), porcento: N, questoes: N, pontos: N })) }), ...PACIENCIA, maximo: 30_000,
     }))
     const valem = pesos(lido.materias)
     const materias = lido.materias.map((m, i) => ({ nome: m.nome.trim().slice(0, 80), topicos: m.topicos.map((t) => t.trim().slice(0, 600)).filter(Boolean).slice(0, 40), peso: valem[i] })).filter((m) => m.nome).slice(0, 40)
     if (materias.length === 0) throw new RegraInvalida('Não achei o conteúdo programático neste arquivo. Veja se ele está em um anexo separado.')
     // a que a pessoa escreveu vale mais
     const banca = lido.banca.trim().slice(0, 60)
+    const dele = db.select({ id: material.estudoId }).from(material).where(and(eq(material.id, id), eq(material.userId, userId)))
+    const [questoes, minutos, anulam] = [lido.prova.questoes, lido.prova.minutos, lido.prova.anulam].map(Math.round)
+    if (questoes > 0 && minutos > 0) await db.update(estudo).set({ regras: { questoes: Math.min(200, questoes), minutos: Math.min(600, minutos), anulam: Math.min(5, anulam) } }).where(inArray(estudo.id, dele))
     if (banca) {
-      const dele = db.select({ id: material.estudoId }).from(material).where(and(eq(material.id, id), eq(material.userId, userId)))
       await db.update(estudo).set({ banca }).where(and(inArray(estudo.id, dele), isNull(estudo.banca)))
     }
     return { tipo: lido.tipo, materias }

@@ -417,6 +417,25 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 .peso { display: flex; align-items: center; gap: .5rem; margin: .75rem 0; font-weight: 400; }
 .peso span { flex: 1; }
 .peso input { width: 5rem; margin: 0; text-align: right; }
+.lista-de-opcoes [aria-pressed=true] { background: var(--clara); color: var(--funda); }
+.relogio { font-variant-numeric: tabular-nums; }
+.passos { margin-top: auto; padding-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.passos button { min-height: 52px; background: #ffffff1f; color: #fff; }
+.passos .segue { background: var(--clara); color: var(--funda); }
+.mapa { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .4rem; }
+.mapa button { width: 100%; min-height: 44px; padding: 0; background: none; border: 1px solid #ffffff55; color: #fff; font-variant-numeric: tabular-nums; }
+.mapa .respondida { background: var(--clara); border-color: transparent; color: var(--funda); }
+.mapa [aria-current] { outline: 2px solid #fff; outline-offset: 2px; }
+.entrega { margin-top: 1rem; padding: 1rem; background: #ffffff1f; border-radius: 14px; }
+.nota { margin: .25rem 0 0; font: 700 clamp(3rem, 14vw, 4.5rem)/1.1 'Golos Text Variable', sans-serif; font-variant-numeric: tabular-nums; }
+.corrigidas summary { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .5rem 1rem; }
+.corrigidas summary > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.corrigidas .sinal { width: 1.4rem; height: 1.4rem; flex: none; }
+.corrigidas details > div { padding: 0 1rem 1rem; }
+.fichas.corrigidas li > details { display: block; padding: 0; }
+.corrigidas [open] summary { align-items: flex-start; }
+.corrigidas [open] summary > span { display: block; white-space: pre-line; }
+.corrigidas ol { margin: 0 0 .75rem; padding-left: 1.5rem; }
 .achado { background: var(--superficie); padding: 1.25rem; margin-bottom: 1.25rem; }
 .achado h2 { margin: 0; }
 .alto { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 600; text-align: left; }

@@ -20,7 +20,7 @@ export async function registrarTentativa(
     if (!gravada) return null
     resposta = gravada.resposta
   }
-  if (resposta !== q.gabarito) await guardarErro(db, questaoId)
+  if (resposta !== q.gabarito) await guardarErro(db, [questaoId])
   return { resposta, acertou: resposta === null ? null : resposta === q.gabarito, gabarito: q.gabarito, explicacao: q.explicacao, questao: q }
 }
 

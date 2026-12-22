@@ -22,6 +22,7 @@ import { apagarDuvida, listarDuvidas, novaDuvida, responderDuvida } from './duvi
 import { apagarConteudo, marcarLido, buscarConteudo, listarConteudos } from './regras/conteudos'
 import { lerEndereco } from './documento'
 import { criarMcp, type LerDocumento } from './mcp'
+import { criarSimulado, entregarSimulado, novoSimulado, responderNoSimulado, respostaNoSimulado, respostasNoSimulado, simuladosDoEstudo, verSimulado } from './regras/simulado'
 import { comoFoi, fichasDoEstudo, revisar } from './regras/revisao'
 import { apagarEstudo, criarEstudo, estiloDoEstudo, estudoEditado, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
@@ -361,6 +362,26 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const pedido = programa.parse(await corpo(c))
     if (!(await listarEstudos(db, c.get('userId'))).some((e) => e.id === c.req.param('id'))) return c.notFound()
     return c.json(await criarPrograma(db, c.get('userId'), c.req.param('id'), pedido), 201)
+  })
+  app.get('/api/estudos/:id/simulados', async (c) => {
+    const simulados = await simuladosDoEstudo(db, c.get('userId'), c.req.param('id'))
+    return simulados ? c.json(simulados) : c.notFound()
+  })
+  app.post('/api/estudos/:id/simulados', async (c) => {
+    const novo = await criarSimulado(db, c.get('userId'), c.req.param('id'), novoSimulado.parse(await corpo(c)))
+    return novo ? c.json(novo, 201) : c.notFound()
+  })
+  app.get('/api/simulados/:id', async (c) => {
+    const s = await verSimulado(db, c.get('userId'), c.req.param('id'))
+    return s ? c.json(s) : c.notFound()
+  })
+  app.put('/api/simulados/:id/resposta', async (c) => {
+    const dada = respostaNoSimulado.parse(await corpo(c))
+    return await responderNoSimulado(db, c.get('userId'), c.req.param('id'), dada) ? c.json({ guardada: true }) : c.notFound()
+  })
+  app.post('/api/simulados/:id/entregar', async (c) => {
+    const { respostas } = respostasNoSimulado.parse(await corpo(c))
+    return await entregarSimulado(db, c.get('userId'), c.req.param('id'), respostas) ? c.json({ entregue: true }) : c.notFound()
   })
   app.get('/api/estudos/:id/revisao', async (c) => {
     const fichas = await fichasDoEstudo(db, c.get('userId'), c.req.param('id'))
