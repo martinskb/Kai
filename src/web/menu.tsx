@@ -1,4 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router'
+import { Adicionar, EXEMPLO, useNovoEstudo } from './adicionar'
 import { CapaMateria } from './capa'
 import { Conectados } from './conexoes'
 import { totais, useEstudos } from './estudos'
@@ -10,6 +11,7 @@ export const Icone = ({ d }: { d: string }) => <svg aria-hidden="true" viewBox="
 export function Menu({ foto, usuario }: { foto: string | null; usuario: string }) {
   const { dados = [] } = useEstudos()
   const { pathname } = useLocation()
+  const novo = useNovoEstudo()
   const aqui = dados.find((e) => pathname === `/estudos/${e.id}` || e.materias.some((m) => pathname.startsWith(`/materias/${m.id}`)))
   return (
     <header className="menu">
@@ -21,7 +23,7 @@ export function Menu({ foto, usuario }: { foto: string | null; usuario: string }
       </nav>
       {dados.length > 0 && (
         <nav className="dos-estudos" aria-label="Estudos">
-          <p>Estudos</p>
+          <div><p>Estudos</p><Adicionar className="mais-um" exemplo={EXEMPLO} maximo={120} {...novo}><span className="so-leitor">Novo estudo</span></Adicionar></div>
           {dados.map((e) => <Link key={e.id} to={`/estudos/${e.id}`} aria-current={e === aqui ? 'page' : undefined}><i /><CapaMateria materia={{ ...e, ...totais(e) }} /><span>{e.nome}</span></Link>)}
         </nav>
       )}

@@ -27,12 +27,13 @@ import { lerEndereco } from './documento'
 import { criarMcp, type LerDocumento } from './mcp'
 import { criarSimulado, entregarSimulado, novoSimulado, responderNoSimulado, respostaNoSimulado, respostasNoSimulado, simuladosDoEstudo, verSimulado } from './regras/simulado'
 import { apagarFicha, comoFoi, criarFichas, editarFicha, fichasDoEstudo, novaFicha, revisar, revisarFicha } from './regras/revisao'
-import { apagarEstudo, criarEstudo, estiloDoEstudo, estudoEditado, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
+import { apagarEstudo, criarEstudo, dataDaProva, estiloDoEstudo, estudoEditado, listarEstudos, marcarProva, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
   acrescentarPaginas, maisPaginas, MAXIMO_DO_LIVRO, apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial, marcarPagina } from './regras/materiais'
 import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, excluirPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, guardarTom, novaFoto, novoTom, resumoDaPessoa } from './regras/perfil'
+import { apagarObjetivo, criarObjetivo, editarObjetivo, listarObjetivos, novoObjetivo } from './regras/objetivos'
 import { apagarQuestao, atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
 
@@ -215,7 +216,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const feito = await bloquear(db, c.req.param('id'), bloqueado)
     return feito ? c.json(feito) : c.notFound()
   })
-  for (const rota of ['/api/estudos/:id/*', '/api/materias/:id/*', '/api/questoes/:id/*', '/api/materiais/:id/*', '/api/conteudos/:id/*', '/api/duvidas/:id/*', '/api/fichas/:id/*']) {
+  for (const rota of ['/api/estudos/:id/*', '/api/materias/:id/*', '/api/questoes/:id/*', '/api/materiais/:id/*', '/api/conteudos/:id/*', '/api/duvidas/:id/*', '/api/fichas/:id/*', '/api/objetivos/:id/*']) {
     app.use(rota, async (c, next) => {
       if (!z.guid().safeParse(c.req.param('id')).success) return c.notFound()
       await next()
@@ -263,6 +264,17 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     return await renomearEstudo(db, c.get('userId'), c.req.param('id'), nome, banca) ? c.json({ nome }) : c.notFound()
   })
   app.delete('/api/estudos/:id', async (c) => (await apagarEstudo(db, c.get('userId'), c.req.param('id')) ? c.json({}) : c.notFound()))
+  app.put('/api/estudos/:id/prova', async (c) => {
+    const { prova } = dataDaProva.parse(await corpo(c))
+    return await marcarProva(db, c.get('userId'), c.req.param('id'), prova) ? c.json({ prova }) : c.notFound()
+  })
+  app.get('/api/objetivos', async (c) => c.json(await listarObjetivos(db, c.get('userId'))))
+  app.post('/api/objetivos', async (c) => c.json(await criarObjetivo(db, c.get('userId'), novoObjetivo.parse(await corpo(c))), 201))
+  app.put('/api/objetivos/:id', async (c) => {
+    const salvo = await editarObjetivo(db, c.get('userId'), c.req.param('id'), novoObjetivo.parse(await corpo(c)))
+    return salvo ? c.json(salvo) : c.notFound()
+  })
+  app.delete('/api/objetivos/:id', async (c) => (await apagarObjetivo(db, c.get('userId'), c.req.param('id'))) ? c.json({}) : c.notFound())
   app.put('/api/estudos/:id/capa', async (c) => {
     const capa = capaEscolhida.parse(await corpo(c))
     return await trocarCapaDoEstudo(db, c.get('userId'), c.req.param('id'), capa) ? c.json(capa) : c.notFound()

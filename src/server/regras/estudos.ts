@@ -55,10 +55,14 @@ function paraLer(leituras: Leitura[], materias: { id: string; totalQuestoes: num
   return null
 }
 
+export const dataDaProva = z.object({ prova: z.iso.date('Confira a data da prova.').nullable() })
+export const marcarProva = async (db: Db, userId: string, id: string, prova: string | null): Promise<boolean> =>
+  (await db.update(estudo).set({ prova }).where(and(eq(estudo.id, id), eq(estudo.userId, userId))).returning({ id: estudo.id })).length > 0
+
 /** Tudo de uma vez, com o estudado por último na frente. */
 export async function listarEstudos(db: Db, userId: string) {
   const [estudos, materias, materiais, textos, paginas, fichas] = await Promise.all([
-    db.select({ id: estudo.id, nome: estudo.nome, desenho: estudo.desenho, cor: estudo.cor, banca: estudo.banca, trilha: estudo.trilha, criadoEm: estudo.criadoEm }).from(estudo).where(eq(estudo.userId, userId)),
+    db.select({ id: estudo.id, nome: estudo.nome, desenho: estudo.desenho, cor: estudo.cor, banca: estudo.banca, prova: estudo.prova, trilha: estudo.trilha, criadoEm: estudo.criadoEm }).from(estudo).where(eq(estudo.userId, userId)),
     listarMaterias(db, userId),
     listarMateriais(db, userId),
     db.select({ id: conteudo.id, materiaId: conteudo.materiaId, estudoId: materia.estudoId, lidoEm: conteudo.lidoEm }).from(conteudo)

@@ -183,6 +183,18 @@ export const ficha = pgTable('ficha', {
   volta: date().notNull(),
 }, (t) => [index().on(t.materiaId)])
 
+export const objetivo = pgTable('objetivo', {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  texto: text().notNull(),
+  ate: date(),
+  // quanto já foi e aonde chegar; sem meta em número, 0 de 1
+  feito: integer().notNull().default(0),
+  total: integer().notNull().default(1),
+  origem: origem(),
+  criadoEm: quando('criado_em'),
+}, (t) => [index().on(t.userId)])
+
 export const tentativa = pgTable('tentativa', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),

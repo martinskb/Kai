@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 import { api } from './api'
 import { Figura } from './capa'
 
@@ -69,6 +70,20 @@ export const espera: { pdf: File | null } = { pdf: null }
 
 export const novoEstudo = (nome: string) => api<{ id: string }>('/api/estudos', { corpo: { nome } })
 export const EXEMPLO = 'Concurso, idioma, assunto…'
+
+/** Criar um estudo pelo nome ou já com um PDF, e ir para ele. */
+export function useNovoEstudo() {
+  const irPara = useNavigate()
+  return {
+    pergunta: 'O que você quer estudar?',
+    criar: async (nome: string) => irPara(`/estudos/${(await novoEstudo(nome)).id}`),
+    comPdf: async (nome: string, pdf: File) => {
+      const { id } = await novoEstudo(nome)
+      espera.pdf = pdf
+      void irPara(`/importar?estudo=${id}`)
+    },
+  }
+}
 
 /** Sem nenhum estudo ainda: capas acendendo e uma pergunta só. */
 export const Comeco = ({ pergunta, ...acoes }: Pick<Campo, 'pergunta' | 'criar' | 'comPdf'>) => (

@@ -129,7 +129,7 @@ test('conectar, ler, criar rascunho e desconectar', async () => {
   expect(await (await app.request('/api/conexoes', { headers: { cookie } })).json()).toEqual([{ app: 'claude', nome: 'Claude', ids: [client_id] }])
 
   const { tools } = await pedir(token, 'tools/list')
-  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'listar_rascunhos', 'editar_rascunho', 'ligar_material', 'enviar_material', 'completar_material', 'criar_materia', 'listar_conteudos', 'ler_conteudo', 'criar_conteudo', 'editar_conteudo', 'ver_trilha', 'definir_trilha', 'ver_simulados', 'criar_simulado', 'criar_diagnostico', 'ver_simulado', 'entregar_simulado', 'listar_fichas', 'criar_fichas', 'editar_ficha', 'guardar_video', 'resumir_video', 'ver_cronograma', 'definir_cronograma', 'renomear', 'apagar'])
+  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'listar_rascunhos', 'editar_rascunho', 'ligar_material', 'enviar_material', 'completar_material', 'criar_materia', 'listar_conteudos', 'ler_conteudo', 'criar_conteudo', 'editar_conteudo', 'ver_trilha', 'definir_trilha', 'ver_simulados', 'criar_simulado', 'criar_diagnostico', 'ver_simulado', 'entregar_simulado', 'listar_fichas', 'criar_fichas', 'editar_ficha', 'guardar_video', 'resumir_video', 'ver_cronograma', 'definir_cronograma', 'listar_objetivos', 'guardar_objetivo', 'renomear', 'apagar'])
 
   const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'INSS' })
   const guardado = await json('/api/materiais', { estudo, titulo: 'Apostila', rascunhos: [], paginas: ['A posse ocorre em 30 dias.\0', 'O EXERCÍCIO começa em 15 dias.'] }, cookie)
@@ -422,6 +422,33 @@ test('o assistente faz prova, fichas e cronograma', async () => {
     ['listar_fichas', { estudo }], ['criar_fichas', { materia, fichas: [{ pergunta: 'x', resposta: 'x' }] }], ['editar_ficha', { ficha: (await usar(token, 'listar_fichas', { estudo }))[0].id, resposta: 'x' }],
     ['guardar_video', { materia, link: 'https://youtu.be/dQw4w9WgXcQ' }], ['definir_cronograma', { semana, estudos: [{ estudo }] }],
   ] as const) expect(await usar(outra, nome, args), nome).toEqual({ erro: expect.stringContaining('Não encontrei') })
+})
+
+test('objetivos: o assistente cria, muda só o que mandou e apaga; a conta dos outros não alcança', async () => {
+  for (const nome of ['meta', 'vizinha']) await criarConta(auth, nome, senha)
+  const [{ token, cookie }, outra] = [await conectar('meta'), await conectar('vizinha')]
+  const { id } = await usar(token, 'guardar_objetivo', { texto: 'Juntar com freelas', total: 2000, ate: '2030-03-01' })
+  expect(await usar(token, 'guardar_objetivo', { objetivo: id, feito: 800 })).toMatchObject({ texto: 'Juntar com freelas', ate: '2030-03-01', feito: 800, total: 2000, origem: 'claude' })
+  const simples = await usar(token, 'guardar_objetivo', { texto: 'Fechar Português', feito: 1 })
+  // na tela: o feito vai para o fim, e a pessoa muda sem perder de quem veio
+  const pedido = (rota: string, method = 'GET', corpo?: unknown, de = cookie) => app.request(rota, { method, headers: { cookie: de, 'content-type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined })
+  expect((await (await pedido('/api/objetivos')).json()).map((o: { id: string }) => o.id)).toEqual([id, simples.id])
+  expect(await (await pedido(`/api/objetivos/${id}`, 'PUT', { texto: 'Freelas', total: 10 })).json()).toEqual({ id, texto: 'Freelas', ate: null, feito: 0, total: 10, origem: 'claude' })
+  expect((await pedido('/api/objetivos', 'POST', { texto: ' ' })).status).toBe(400)
+  expect((await pedido('/api/objetivos', 'POST', { texto: 'x', total: 0 })).status).toBe(400)
+
+  for (const [metodo, corpo] of [['PUT', { texto: 'meu' }], ['DELETE', undefined]] as const) expect((await pedido(`/api/objetivos/${id}`, metodo, corpo, outra.cookie)).status).toBe(404)
+  expect(await usar(outra.token, 'listar_objetivos')).toEqual([])
+  expect(await usar(outra.token, 'guardar_objetivo', { objetivo: id, feito: 1 })).toEqual({ erro: expect.stringContaining('Não encontrei') })
+  expect(await usar(outra.token, 'apagar', { tipo: 'objetivo', id, confirmado: true })).toEqual({ erro: expect.stringContaining('Não encontrei') })
+
+  expect(await usar(token, 'apagar', { tipo: 'objetivo', id })).toMatchObject({ apagado: false, nome: 'Freelas' })
+  expect(await usar(token, 'apagar', { tipo: 'objetivo', id, confirmado: true })).toEqual({ apagado: true, nome: 'Freelas' })
+
+  const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'INSS' })
+  expect((await pedido(`/api/estudos/${estudo}/prova`, 'PUT', { prova: '2030-01-10' })).status).toBe(200)
+  expect((await (await pedido('/api/estudos')).json())[0].prova).toBe('2030-01-10')
+  expect((await pedido(`/api/estudos/${estudo}/prova`, 'PUT', { prova: null }, outra.cookie)).status).toBe(404)
 })
 
 test('só o assistente de quem administra entra em outras contas', async () => {
