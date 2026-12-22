@@ -424,6 +424,25 @@ test('o assistente faz prova, fichas e cronograma', async () => {
   ] as const) expect(await usar(outra, nome, args), nome).toEqual({ erro: expect.stringContaining('Não encontrei') })
 })
 
+test('editar: data da prova, banca, peso e capa mudam sem mexer no resto; só na própria conta', async () => {
+  for (const nome of ['edita', 'alheia']) await criarConta(auth, nome, senha)
+  const [{ token }, outra] = [await conectar('edita'), await conectar('alheia')]
+  const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'ANPD' })
+  const { id: materia } = await usar(token, 'criar_materia', { estudo, nome: 'Português', peso: 20 })
+  const mudar = (dados: object, de = token) => usar(de, 'renomear', dados as Record<string, unknown>)
+  await mudar({ tipo: 'estudo', id: estudo, prova: '2030-02-14', banca: 'Cebraspe', desenho: 'cadeado', cor: 'roxo' })
+  await mudar({ tipo: 'estudo', id: estudo, nome: 'ANPD 2030', cor: 'azul' })
+  await mudar({ tipo: 'materia', id: materia, nome: 'Língua Portuguesa', desenho: 'aspas', cor: 'rosa' })
+  const ver = async () => (await usar(token, 'listar_estudos', {}))[0]
+  expect(await ver()).toMatchObject({ nome: 'ANPD 2030', prova: '2030-02-14', banca: 'Cebraspe', desenho: 'cadeado', cor: 'azul', materias: [{ nome: 'Língua Portuguesa', peso: 20, desenho: 'aspas', cor: 'rosa' }] })
+  await mudar({ tipo: 'estudo', id: estudo, prova: null, banca: '' })
+  await mudar({ tipo: 'materia', id: materia, peso: null })
+  expect(await ver()).toMatchObject({ nome: 'ANPD 2030', prova: null, banca: null, cor: 'azul', materias: [{ nome: 'Língua Portuguesa', peso: null, cor: 'rosa' }] })
+  expect(await mudar({ tipo: 'materia', id: materia, prova: '2030-01-01' })).toEqual({ erro: 'Data da prova e banca são do estudo.' })
+  expect(await mudar({ tipo: 'estudo', id: estudo, nome: 'Meu', prova: '2031-01-01' }, outra.token)).toHaveProperty('erro')
+  expect((await ver()).nome).toBe('ANPD 2030')
+})
+
 test('objetivos: o assistente cria, muda só o que mandou e apaga; a conta dos outros não alcança', async () => {
   for (const nome of ['meta', 'vizinha']) await criarConta(auth, nome, senha)
   const [{ token, cookie }, outra] = [await conectar('meta'), await conectar('vizinha')]

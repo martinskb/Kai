@@ -7,9 +7,9 @@ import { textoDoErro } from './log'
 import { definirTrilha, novaTrilha, paraRever, verTrilha } from './regras/trilha'
 import type { Rascunho } from '../rascunho'
 import { apagarConteudo, buscarConteudo, criarConteudo, editarConteudo, listarConteudos, novoConteudo } from './regras/conteudos'
-import { apagarEstudo, criarEstudo, listarEstudos, nomeDeEstudo, renomearEstudo } from './regras/estudos'
+import { apagarEstudo, criarEstudo, dataDaProva, estudoEditado, listarEstudos, marcarProva, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import { acrescentarPaginas, apagarMaterial, buscarMaterial, buscarNasPaginas, criarMaterial, editarRascunho, enunciadosDoEstudo, lerPaginas, ligarMaterial, renomearMaterial } from './regras/materiais'
-import { apagarMateria, criarMateria, listarMaterias, materiaExiste, renomearMateria } from './regras/materias'
+import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, materiaExiste, renomearMateria, trocarCapa } from './regras/materias'
 import { apagarObjetivo, buscarObjetivo, criarObjetivo, editarObjetivo, listarObjetivos, novoObjetivo } from './regras/objetivos'
 import { apagarQuestao, colunas, listarQuestoes, questaoDaPessoa, RegraInvalida } from './regras/questoes'
 import { guardarCronograma, novoCronograma, verCronograma } from './regras/cronograma'
@@ -112,8 +112,8 @@ function registrarFerramentas(servidor: Registro, { db, lerDocumento, avisar, ch
     title: 'Ver estudos', annotations: lendo,
     description: 'Tudo o que a pessoa estuda: cada estudo com suas matérias e materiais. "paginas" é quantas páginas de texto dá para ler (0: só as questões ficaram guardadas); "faltam" é quantas questões esperam conferência; "materia" é a matéria a que o material está ligado, ou null; "origem" é o assistente que mandou, ou null.',
   }, () => responder(async () => (await listarEstudos(db, userId)).map((e) => ({
-    id: e.id, nome: e.nome, banca: e.banca, trilha: e.trilha,
-    materias: e.materias.map((m) => ({ id: m.id, nome: m.nome, peso: m.peso, conteudos: m.conteudos, questoes: m.totalQuestoes, respondidas: m.respondidas, certas: m.certas })),
+    id: e.id, nome: e.nome, banca: e.banca, prova: e.prova, desenho: e.desenho, cor: e.cor, trilha: e.trilha,
+    materias: e.materias.map((m) => ({ id: m.id, nome: m.nome, peso: m.peso, desenho: m.desenho, cor: m.cor, conteudos: m.conteudos, questoes: m.totalQuestoes, respondidas: m.respondidas, certas: m.certas })),
     materiais: e.materiais.map(({ id, titulo, paginas, aprovadas, faltam, origem, materiaId }) => ({ id, titulo, paginas, aprovadas, faltam, origem, materia: materiaId })),
   }))))
 
@@ -511,12 +511,41 @@ function registrarFerramentas(servidor: Registro, { db, lerDocumento, avisar, ch
   }))
 
   servidor.registerTool('renomear', {
-    title: 'Renomear', annotations: { ...escrevendo, idempotentHint: true },
-    description: 'Troca o nome de um estudo, de uma matéria ou de um material.',
-    inputSchema: z.object({ tipo: z.enum(['estudo', 'materia', 'material']), id: id('do que vai mudar'), nome: z.string().trim().min(1).max(120) }),
-  }, ({ tipo, id, nome }) => mudar(async () => {
-    if (!(await { estudo: renomearEstudo, materia: renomearMateria, material: renomearMaterial }[tipo](db, userId, id, nome))) throw naoAchei()
-    return { nome }
+    title: 'Editar estudo, matéria ou material', annotations: { ...escrevendo, idempotentHint: true },
+    description: 'Muda o nome de um estudo, de uma matéria ou de um material. No estudo, também a data da prova, a banca e a capa; na matéria, o peso e a capa. Mande só o que muda: o resto fica como está. Certas e erradas vêm das respostas da pessoa e não se editam.',
+    inputSchema: z.object({
+      tipo: z.enum(['estudo', 'materia', 'material']), id: id('do que vai mudar'),
+      nome: z.string().trim().min(1).max(120).optional().describe('No início do celular cabem umas 20 letras; o resto vira três pontinhos'),
+      prova: dataDaProva.shape.prova.optional().describe('Só em estudo: data da prova, como 2027-03-21; null tira'),
+      banca: estudoEditado.shape.banca.describe('Só em estudo: quem faz a prova; vazio tira'),
+      peso: z.number().int().min(1).max(100).nullable().optional().describe('Só em matéria: quanto vale na prova, em %; null tira'),
+      desenho: capaEscolhida.shape.desenho.optional().describe('Desenho da capa, em estudo ou matéria'),
+      cor: capaEscolhida.shape.cor.optional().describe('Cor da capa, em estudo ou matéria'),
+    }),
+  }, ({ tipo, id, nome, prova, banca, peso, desenho, cor }) => mudar(async () => {
+    if (tipo !== 'estudo' && (prova !== undefined || banca !== undefined)) throw new RegraInvalida('Data da prova e banca são do estudo.')
+    if (tipo !== 'materia' && peso !== undefined) throw new RegraInvalida('O peso é da matéria.')
+    if (tipo === 'material') {
+      if (desenho || cor) throw new RegraInvalida('Material não tem capa.')
+      if (!nome) throw new RegraInvalida('Diga o nome novo.')
+      if (!(await renomearMaterial(db, userId, id, nome))) throw naoAchei()
+      return { nome }
+    }
+    const estudos = await listarEstudos(db, userId)
+    const antes = tipo === 'estudo' ? estudos.find((e) => e.id === id) : estudos.flatMap((e) => e.materias).find((m) => m.id === id)
+    if (!antes) throw naoAchei()
+    const capa = desenho || cor ? capaEscolhida.safeParse({ desenho: desenho ?? antes.desenho, cor: cor ?? antes.cor }) : null
+    if (capa && !capa.success) throw new RegraInvalida('Esta capa ainda é a automática: mande o desenho e a cor juntos.')
+    const novo = nome ?? antes.nome
+    if (tipo === 'estudo') {
+      if (nome !== undefined || banca !== undefined) await renomearEstudo(db, userId, id, novo, banca)
+      if (prova !== undefined) await marcarProva(db, userId, id, prova)
+      if (capa) await trocarCapaDoEstudo(db, userId, id, capa.data)
+    } else {
+      if (nome !== undefined || peso !== undefined) await renomearMateria(db, userId, id, novo, peso)
+      if (capa) await trocarCapa(db, userId, id, capa.data)
+    }
+    return { nome: novo, prova, banca, peso, ...capa?.data }
   }))
 
   servidor.registerTool('apagar', {
