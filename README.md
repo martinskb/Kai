@@ -20,7 +20,7 @@
 
 <img src="docs/imagens/celular.webp" alt="No celular: um estudo, uma leitura, o treino rápido, uma ficha e o resultado de um simulado">
 
-| | |
+| Função | Para quê |
 |---|---|
 | **Questões** | Certo ou errado e múltipla escolha, com explicação depois da resposta. No computador, a questão completa; no celular, o treino rápido. |
 | **Mais parecidas** | Pede questões novas no estilo da banca, a partir das que você já tem. |
@@ -38,7 +38,7 @@ As fichas voltam em intervalos cada vez maiores, até 180 dias. Errou, ela volta
 
 <img src="docs/imagens/planejar.webp" alt="A trilha de um estudo e o cronograma da semana">
 
-| | |
+| Função | Para quê |
 |---|---|
 | **Trilha** | A ordem para estudar, do que é base ao que depende dele. Você pode mudar a ordem, e o que você errou entra no caminho para rever. |
 | **Cronograma** | Você diz quanto tempo tem em cada dia da semana. O Kai distribui o estudo e avisa quando termina, antes ou depois da prova. |
@@ -70,7 +70,7 @@ O Claude e o ChatGPT se conectam ao Kai por MCP e trabalham direto na sua conta.
 <summary>O que um assistente consegue fazer</summary>
 <br>
 
-| | |
+| Parte | O que dá para pedir |
 |---|---|
 | **Estudos e matérias** | Criar, mudar nome, capa, banca, peso e data da prova |
 | **Material** | Enviar, ler, buscar um trecho e ligar a uma matéria |
@@ -116,7 +116,7 @@ flowchart LR
   K --> G["Gemini"]
 ```
 
-| | |
+| Parte | Feita com |
 |---|---|
 | **Tela** | React 19, React Router e Vite, com CSS próprio |
 | **Servidor** | Hono na Cloudflare Workers, com aviso em tempo real por Durable Objects |
