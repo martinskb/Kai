@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { letrasDe, perguntaDe, semResposta, type Rascunho } from '../../rascunho'
 import type { Gabaritos } from '../../server/leitor'
 import { api } from '../api'
 import { Sinal } from '../capa'
 import { Erro, Esqueleto, useDados } from '../comum'
+import { Apagar } from '../editar'
 import { abrirPdf, desenharPagina, type Pdf } from '../pdf'
 import { abertos, enviarPdf } from './Importar'
 
@@ -25,7 +26,19 @@ export function Conferir() {
   const { dados, erro, recarregar } = useDados(() => api<Material>(`/api/materiais/${id}`))
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
-  return <Lista material={dados} />
+  return dados.rascunhos.length === 0 ? <Guardado material={dados} /> : <Lista material={dados} />
+}
+
+function Guardado({ material }: { material: Material }) {
+  const irPara = useNavigate()
+  return (
+    <>
+      <h1 className="nome">{material.titulo}</h1>
+      <p>Nada para conferir. As questões aprovadas ficam nas matérias, mesmo se você apagar este material.</p>
+      <p className="acoes"><Link className="botao principal" to={`/estudos/${material.estudoId}`}>Voltar ao estudo</Link></p>
+      <Apagar nome={material.titulo} rota={`/api/materiais/${material.id}`} oQue="material" perde="o texto dele" aoApagar={() => void irPara(`/estudos/${material.estudoId}`, { replace: true })} />
+    </>
+  )
 }
 
 function Lista({ material }: { material: Material }) {

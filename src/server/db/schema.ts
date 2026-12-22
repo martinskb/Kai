@@ -1,10 +1,11 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
 import { CORES, DESENHOS } from '../../capas'
 import type { Rascunho } from '../../rascunho'
 import { user } from './auth-schema'
 
 export * from './auth-schema'
+export * from './oauth-schema'
 
 export type Db = PgDatabase<any, typeof import('./schema')>
 
@@ -45,7 +46,7 @@ export const questao = pgTable('questao', {
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.materiaId)])
 
-// PDF lido: guarda só as questões que esperam conferência, nunca o arquivo
+// PDF lido: guarda as questões que esperam conferência e o texto das páginas, nunca o arquivo
 export const material = pgTable('material', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),
@@ -55,6 +56,12 @@ export const material = pgTable('material', {
   aprovadas: integer().notNull().default(0),
   criadoEm: quando('criado_em'),
 }, (t) => [index().on(t.userId), index().on(t.estudoId)])
+
+export const pagina = pgTable('pagina', {
+  materialId: uuid('material_id').notNull().references(() => material.id, { onDelete: 'cascade' }),
+  numero: integer().notNull(),
+  texto: text().notNull(),
+}, (t) => [primaryKey({ columns: [t.materialId, t.numero] })])
 
 export const limite = pgTable('limite', {
   chave: text().primaryKey(),

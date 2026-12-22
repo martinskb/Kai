@@ -50,6 +50,13 @@
       "when": 1797900734736,
       "tag": "0006_estudos",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797904476611,
+      "tag": "0007_conexoes",
+      "breakpoints": true
     }
   ]
 }

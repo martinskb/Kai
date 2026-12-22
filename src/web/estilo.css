@@ -55,7 +55,7 @@ input, textarea { caret-color: var(--marca); }
 /* no toque, só o que é para ler ou copiar pode ser selecionado: o resto é botão e rótulo */
 @media (pointer: coarse) {
   body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-  input, textarea, .enunciado, .resumida, .senha, .sobre p { user-select: text; -webkit-user-select: text; }
+  input, textarea, .enunciado, .resumida, .senha, .sobre p, .endereco code { user-select: text; -webkit-user-select: text; }
 }
 
 .logo { display: block; height: 2.25rem; }
@@ -527,4 +527,32 @@ button:active:enabled, .botao:active, .quadro a:active .capa { transform: scale(
   .menu nav:not(.dos-estudos) { view-transition-name: menu; }
   button, .botao, .continuar { min-height: 44px; padding: .4rem .85rem; font-size: 1rem; }
   .principal, .continuar { padding-inline: 1.1rem; }
+}
+
+/* assistentes conectados */
+.simbolo { width: 1.5rem; height: 1.5rem; flex: none; }
+.simbolo.claude { color: #d97757; }
+.conectados { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; }
+.conectados .simbolo { width: 1.35rem; height: 1.35rem; animation: surgir .3s ease-out; }
+.menu > .conectados { display: none; }
+.titulo-e-selo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.assistentes .lista span { flex: 1; }
+.assistentes .lista .simbolo { width: 2rem; height: 2rem; }
+.endereco { display: flex; align-items: center; gap: .75rem; max-width: 34rem; padding-left: 1rem; background: var(--superficie); }
+.endereco code { flex: 1; min-width: 0; font: inherit; }
+.endereco button { flex: none; }
+.conectar { min-height: 100vh; min-height: 100dvh; max-width: 26rem; margin: auto; padding: 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.conectar p { margin: .75rem 0 0; }
+.conectar .acoes { justify-content: center; margin: 1.75rem 0 1.25rem; }
+.conectar small { color: var(--fraco); }
+/* o fio entre os dois encurta quando a pessoa permite */
+.par { position: relative; display: flex; align-items: center; justify-content: space-between; width: 15rem; margin-bottom: 2rem; }
+.par::before { content: ''; position: absolute; inset: 50% 5.5rem auto; height: 3px; background: var(--marca); transition: opacity .2s ease-out; }
+.par > * { width: 4.5rem; height: 4.5rem; padding: .9rem; background: var(--superficie); transition: transform .45s cubic-bezier(.2, 0, 0, 1); }
+.par.juntos::before { opacity: 0; }
+.par.juntos > :first-child { transform: translateX(3rem); }
+.par.juntos > :last-child { transform: translateX(-3rem); }
+@media (min-width: 56rem) {
+  .menu > .conectados { display: inline-flex; padding-inline: .75rem; }
+  .titulo-e-selo .conectados { display: none; }
 }

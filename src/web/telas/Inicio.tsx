@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Adicionar, Comeco, espera, EXEMPLO, novoEstudo } from '../adicionar'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto } from '../comum'
+import { Conectados } from '../conexoes'
 import { situacao, totais, useEstudos, type Estudo } from '../estudos'
 import { Continuar } from './Estudo'
 
@@ -23,7 +24,7 @@ export function Inicio() {
   const [ultimo, ...outros] = dados
   return (
     <div className="estudos">
-      <h1>Seus estudos</h1>
+      <div className="titulo-e-selo"><h1>Seus estudos</h1><Conectados /></div>
       <div className={outros.length ? 'grade' : 'grade so-um'}>
         <article className="estudo">
           <Capa estudo={ultimo} />

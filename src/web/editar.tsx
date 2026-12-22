@@ -11,7 +11,6 @@ export function Editar({ de, rota, oQue, perde, aoTrocar, aoApagar }: {
   const [nome, setNome] = useState(de.nome)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [apagando, setApagando] = useState(false)
   const mudou = nome.trim() !== '' && nome.trim() !== de.nome
 
   async function fazer(acao: () => Promise<unknown>, depois: () => void) {
@@ -52,18 +51,39 @@ export function Editar({ de, rota, oQue, perde, aoTrocar, aoApagar }: {
           </button>
         ))}
       </div>
-      <div className="apagar">
-        {apagando ? (
-          <div role="group" aria-label={`Apagar ${oQue}`}>
-            <p>Apagar “{de.nome}”{perde && ` e ${perde}`}? Não dá para desfazer.</p>
-            <p className="acoes">
-              <button type="button" disabled={enviando} onClick={() => void fazer(() => api(rota, { metodo: 'DELETE' }), aoApagar)}>Apagar</button>
-              <button type="button" autoFocus onClick={() => setApagando(false)}>Manter</button>
-            </p>
-          </div>
-        ) : <button type="button" onClick={() => setApagando(true)}>Apagar {oQue}</button>}
-      </div>
+      <Apagar nome={de.nome} rota={rota} oQue={oQue} perde={perde} aoApagar={aoApagar} />
       {erro && <p role="alert" className="erro">{erro}</p>}
     </details>
+  )
+}
+
+export function Apagar({ nome, rota, oQue, perde, aoApagar }: { nome: string; rota: string; oQue: string; perde: string; aoApagar: () => void }) {
+  const [apagando, setApagando] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState('')
+  async function apagar() {
+    setErro('')
+    setEnviando(true)
+    try {
+      await api(rota, { metodo: 'DELETE' })
+      aoApagar()
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+    setEnviando(false)
+  }
+  return (
+    <div className="apagar">
+      {apagando ? (
+        <div role="group" aria-label={`Apagar ${oQue}`}>
+          <p>Apagar “{nome}”{perde && ` e ${perde}`}? Não dá para desfazer.</p>
+          <p className="acoes">
+            <button type="button" disabled={enviando} onClick={() => void apagar()}>Apagar</button>
+            <button type="button" autoFocus onClick={() => setApagando(false)}>Manter</button>
+          </p>
+        </div>
+      ) : <button type="button" onClick={() => setApagando(true)}>Apagar {oQue}</button>}
+      {erro && <p role="alert" className="erro">{erro}</p>}
+    </div>
   )
 }

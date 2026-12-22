@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { resumoDaPessoa } from '../../server/regras/perfil'
 import { api } from '../api'
 import { Erro, Esqueleto, useDados } from '../comum'
+import { Assistentes } from '../conexoes'
 import { reduzir } from '../imagem'
 import { ComoInstalar, useInstalar } from '../instalar'
 import { Capa, progresso, tempo, type Livro } from '../livro'
@@ -62,6 +63,7 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
 
       {erro ? <Erro mensagem={erro} tentar={recarregar} /> : !dados ? <Esqueleto /> : <><Progresso resumo={dados[0]} materias={dados[1]} /><Leituras livros={dados[2]} /></>}
 
+      <Assistentes />
       {erroAoSair && <p role="alert" className="erro">{erroAoSair}</p>}
       <p className="acoes">
         {admin && <Link className="botao" to="/pessoas">Pessoas</Link>}

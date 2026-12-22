@@ -57,9 +57,10 @@ export function Estudo() {
           <ul className="fichas">
             {estudo.materiais.map((m) => (
               <li key={m.id}>
-                {m.faltam > 0
-                  ? <Link to={`/importar/${m.id}`}><b>{m.titulo}</b><small className="pendente">{m.faltam} para conferir</small></Link>
-                  : <span><b>{m.titulo}</b><small>{m.aprovadas === 1 ? '1 questão' : `${m.aprovadas} questões`}</small></span>}
+                <Link to={`/importar/${m.id}`}><b>{m.titulo}</b>
+                  {m.faltam > 0 ? <small className="pendente">{m.faltam} para conferir</small>
+                    : <small>{m.aprovadas > 0 ? (m.aprovadas === 1 ? '1 questão' : `${m.aprovadas} questões`) : m.paginas === 1 ? '1 página' : `${m.paginas} páginas`}</small>}
+                </Link>
               </li>
             ))}
             <li><Link className="vaga ficha" to={`/importar?estudo=${estudo.id}`}><i aria-hidden="true" /><b>Enviar PDF</b></Link></li>

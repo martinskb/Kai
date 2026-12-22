@@ -47,7 +47,7 @@ export function Importar() {
       if (lido.tipo !== 'questoes') setOutro({ arquivo, tipo: lido.tipo, titulo: lido.titulo })
       else if (lido.questoes.length === 0) setFalha('Não achei nenhuma questão neste PDF.')
       else {
-        await guardar(arquivo, pdf, lido.titulo, conferir(lido.questoes, textos), { anuladas: lido.anuladas, faltando: lido.faltando })
+        await guardar(arquivo, pdf, lido.titulo, textos, conferir(lido.questoes, textos), { anuladas: lido.anuladas, faltando: lido.faltando })
         return
       }
     } catch (e) {
@@ -56,11 +56,11 @@ export function Importar() {
     setPasso('')
   }
 
-  async function guardar(arquivo: File, pdf: Pdf, titulo: string, lidos: Omit<Rascunho, 'id'>[], state?: object) {
+  async function guardar(arquivo: File, pdf: Pdf, titulo: string, paginas: string[], lidos: Omit<Rascunho, 'id'>[], state?: object) {
     const rascunhos = materia ? lidos.map((r) => ({ ...r, materia })) : lidos
-    const { id } = await api<{ id: string }>('/api/materiais', { corpo: { estudo: estudo!.id, titulo: titulo || arquivo.name.replace(/\.pdf$/i, ''), rascunhos } })
+    const { id } = await api<{ id: string }>('/api/materiais', { corpo: { estudo: estudo!.id, titulo: titulo || arquivo.name.replace(/\.pdf$/i, ''), rascunhos, paginas } })
     abertos.set(id, pdf)
-    void irPara(`/importar/${id}`, { state })
+    void irPara(rascunhos.length > 0 ? `/importar/${id}` : `/estudos/${estudo!.id}`, { state })
   }
 
   async function criar({ arquivo, titulo }: { arquivo: File; titulo: string }, quantas: number, tipo: TipoPedido) {
@@ -70,7 +70,20 @@ export function Importar() {
       const pdf = await abrirPdf(arquivo)
       const textos = await textoDasPaginas(pdf)
       const novas = await enviarPdf<QuestaoCriada[]>(arquivo, pdf, `criar&quantas=${quantas}&tipo=${tipo}`)
-      await guardar(arquivo, pdf, titulo, conferirCriadas(novas, textos))
+      await guardar(arquivo, pdf, titulo, textos, conferirCriadas(novas, textos))
+      return
+    } catch (e) {
+      setFalha((e as Error).message)
+    }
+    setPasso('')
+  }
+
+  async function soGuardar({ arquivo, titulo }: { arquivo: File; titulo: string }) {
+    setFalha('')
+    setPasso('Guardando')
+    try {
+      const pdf = await abrirPdf(arquivo)
+      await guardar(arquivo, pdf, titulo, await textoDasPaginas(pdf), [])
       return
     } catch (e) {
       setFalha((e as Error).message)
@@ -112,7 +125,10 @@ export function Importar() {
               <Pedido comTipo ocupado={false} pedir={(quantas, tipo) => void criar(outro, quantas, tipo)} />
             </>
           )}
-          <button type="button" onClick={() => void ler(outro.arquivo, 'questoes')}>É uma prova</button>
+          <p className="acoes">
+            {outro.tipo !== 'gabarito' && <button type="button" onClick={() => void soGuardar(outro)}>Só guardar</button>}
+            <button type="button" onClick={() => void ler(outro.arquivo, 'questoes')}>É uma prova</button>
+          </p>
         </section>
       )}
       <label className={outro ? 'botao arquivo' : 'botao principal arquivo'}>{outro ? 'Escolher outro' : 'Escolher PDF'}<input type="file" accept="application/pdf" className="so-leitor" onChange={escolher} /></label>

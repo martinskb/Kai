@@ -1,5 +1,6 @@
 import { and, eq, exists, ne } from 'drizzle-orm'
 import type { Auth } from './auth'
+import { desconectar } from './conexoes'
 import { account, session, user, type Db } from './db/schema'
 import { RegraInvalida } from './regras/questoes'
 
@@ -69,4 +70,5 @@ export async function mudarPropriaSenha(
     exists(db.select({ id: account.id }).from(account).where(and(daPessoa, eq(account.password, hash)))),
   ))
   await db.delete(session).where(and(eq(session.userId, userId), ne(session.id, sessaoId)))
+  await desconectar(db, userId)
 }

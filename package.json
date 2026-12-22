@@ -12,10 +12,12 @@
     "publicar": "npm run tipos && npm test && vite build && tsx --env-file=.env scripts/migrar.ts && wrangler deploy"
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "^1.7.31",
     "@electric-sql/pglite": "^0.6.4",
     "@fontsource-variable/golos-text": "^5.3.1",
     "@hono/node-server": "^2.1.13",
     "@hono/zod-validator": "^0.9.2",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@neondatabase/serverless": "^1.2.2",
     "better-auth": "1.7.31",
     "drizzle-orm": "^0.45.4",

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { CapaMateria } from './capa'
+import { Conectados } from './conexoes'
 import { totais, useEstudos } from './estudos'
 import { Avatar, Logo } from './marca'
 
@@ -14,6 +15,7 @@ export function Menu({ foto, usuario, relogio }: { foto: string | null; usuario:
   return (
     <header className="menu">
       <Link className="marca" to="/" aria-label="Kai, ir para o início"><Logo /></Link>
+      <Conectados />
       {relogio}
       <nav aria-label="Principal">
         <NavLink to="/" end><i /><Icone d="M1 9.500 10 2l9 7.500V18h-6v-6H7v6H1z" />Início</NavLink>
