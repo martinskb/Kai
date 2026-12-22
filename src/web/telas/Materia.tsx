@@ -8,7 +8,7 @@ import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 import { Veio } from '../conexoes'
 import { CriarParecidas } from '../criar'
 import { useEstudos, type ListaDeMaterias } from '../estudos'
-import { daMateria, Mais } from '../opcoes'
+import { daMateria, daQuestao, enviarPara, Mais, Segurar } from '../opcoes'
 
 export type Placar = NonNullable<Awaited<ReturnType<typeof resumo>>>
 
@@ -59,20 +59,22 @@ export function Materia() {
       <p className="acoes">
         {questoes.some((q) => q.tipo === 'certo_errado') && <Link className="botao treino" to={`/materias/${id}/treino`}>Treino rápido</Link>}
         {questoes.length > 0 && <Link className="botao completas" to={`/materias/${id}/responder`}>Questões completas</Link>}
-        <Link className={questoes.length === 0 ? 'botao principal' : 'botao'} to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
-        <Link className="botao" to={`/importar?estudo=${materia.estudoId}&materia=${encodeURIComponent(materia.nome)}`}>Enviar PDF</Link>
+        {questoes.length === 0 && (
+          <>
+            <Link className="botao principal" to={enviarPara(materia)}>Enviar PDF</Link>
+            <Link className="botao" to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
+          </>
+        )}
       </p>
-      <Totais {...placar} />
+      {questoes.length > 0 && <Totais {...placar} />}
       <h2>Questões</h2>
       {questoes.length > 0 && <CriarParecidas materia={materia.id} />}
       {questoes.length === 0 ? <p className="aviso">Nenhuma por enquanto.</p> : (
-        <ol className="lista">
-          {questoes.map((q, i) => (
-            <li key={q.id}>
-              <Veio origem={q.origem} />
-              <span className="resumida">{perguntaDe(q.enunciado)}</span>
-              <Link className="botao" to={`/materias/${id}/questoes/${q.id}`} aria-label={`Editar questão ${i + 1}`}>Editar</Link>
-            </li>
+        <ol className="fichas">
+          {questoes.map((q) => (
+            <Segurar key={q.id} opcoes={daQuestao(q, perguntaDe(q.enunciado), recarregar)}>
+              <Link to={`/materias/${id}/questoes/${q.id}`}><Veio origem={q.origem} /><span className="resumida">{perguntaDe(q.enunciado)}</span></Link>
+            </Segurar>
           ))}
         </ol>
       )}

@@ -102,6 +102,10 @@ test('só o Claude, o ChatGPT e o próprio computador recebem acesso', async () 
   }
 })
 
+test('um registro não mistura aplicativos, para a marca não mentir', async () => {
+  expect((await json('/api/auth/oauth2/register', { client_name: 'x', redirect_uris: [volta, 'http://localhost/cb'], token_endpoint_auth_method: 'none' })).status).toBe(400)
+})
+
 test('sem acesso, o servidor diz onde entrar', async () => {
   const r = await mcp('inventado', 'tools/list')
   expect(r.status).toBe(401)
@@ -234,6 +238,8 @@ test('o assistente envia, renomeia e apaga só o que é da pessoa, e tudo leva a
   expect(enviado).toMatchObject({ paginas: 1, comeco: 'Art. 1º Esta lei.' })
   expect(await usar(token, 'completar_material', { material: enviado.material, texto: 'Art. 2º Fim.' })).toEqual({ paginas: 2 })
   expect(await usar(token, 'ler_material', { material: enviado.material })).toMatchObject({ paginas: [{ numero: 1 }, { numero: 2, texto: 'Art. 2º Fim.' }] })
+  const { id: meu } = await (await json('/api/materiais', { estudo, titulo: 'Meu', rascunhos: [], paginas: ['meu texto'] }, cookie)).json()
+  expect((await usar(token, 'completar_material', { material: meu, texto: 'intruso' })).erro).toMatch('você enviou')
   expect((await usar(token, 'enviar_material', { estudo, titulo: 'x' })).erro).toMatch('um dos dois')
   expect(await usar(token, 'enviar_material', { estudo, titulo: 'Lei', endereco: 'https://exemplo.gov.br/lei.pdf' })).toMatchObject({ paginas: 1, comeco: 'lido de https://exemplo.gov.br/lei.pdf' })
 

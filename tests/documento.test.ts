@@ -39,3 +39,11 @@ test('PDF de verdade, página por página', async () => {
   expect(paginas.length).toBeGreaterThan(0)
   expect(paginas[0].length).toBeGreaterThan(50)
 })
+
+test('página feita para travar é lida depressa', () => {
+  for (const pedaco of ['<', '<!--', '<script ', '<p ', '&a', '\n ']) {
+    const inicio = performance.now()
+    textoDoHtml(pedaco.repeat(Math.ceil(1_000_000 / pedaco.length)))
+    expect(performance.now() - inicio, pedaco).toBeLessThan(1000)
+  }
+})

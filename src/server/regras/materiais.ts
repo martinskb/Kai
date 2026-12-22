@@ -41,10 +41,19 @@ export async function buscarMaterial(db: Db, userId: string, id: string) {
   return m ?? null
 }
 
+// o banco grátis tem 512 MB para todo mundo
+const MAXIMO_POR_PESSOA = 50 * 1024 * 1024
+async function temEspaco(db: Db, userId: string) {
+  const [{ usado }] = await db.select({ usado: sql<number>`coalesce(sum(pg_column_size(${pagina.texto})), 0)`.mapWith(Number) })
+    .from(pagina).innerJoin(material, eq(material.id, pagina.materialId)).where(eq(material.userId, userId))
+  if (usado > MAXIMO_POR_PESSOA) throw new RegraInvalida('O espaço para textos acabou. Apague algum material antes.')
+}
+
 /** Nulo quando o estudo não é da pessoa. */
 export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, titulo, rascunhos, paginas = [] }: z.input<typeof novoMaterial>, origem: App | null = null) {
   const [dono] = await db.select({ id: estudo.id }).from(estudo).where(and(eq(estudo.id, estudoId), eq(estudo.userId, userId)))
   if (!dono) return null
+  if (paginas.length > 0) await temEspaco(db, userId)
   const [m] = await db.insert(material)
     .values({ userId, estudoId, titulo, origem, rascunhos: rascunhos.map((r) => ({ ...r, id: crypto.randomUUID() })) }).returning({ id: material.id })
   // PDF escaneado não tem texto: guardar páginas vazias faria parecer que dá para ler
@@ -61,9 +70,12 @@ export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, 
 }
 
 /** Continua um texto que veio em partes. Nulo quando o material não é da pessoa. */
-export async function acrescentarPaginas(db: Db, userId: string, id: string, paginas: string[], maximo: number) {
+export async function acrescentarPaginas(db: Db, userId: string, id: string, paginas: string[], maximo: number, origem: App) {
   const m = (await listarMateriais(db, userId)).find((x) => x.id === id)
   if (!m) return null
+  // senão o texto de um se passaria pelo do outro
+  if (m.origem !== origem) throw new RegraInvalida('Só dá para completar um material que você enviou. Crie outro.')
+  await temEspaco(db, userId)
   if (m.paginas + paginas.length > maximo) throw new RegraInvalida('O texto é grande demais para um material só. Crie outro.')
   await db.insert(pagina).values(paginas.map((texto, i) => ({ materialId: id, numero: m.paginas + i + 1, texto })))
   return { paginas: m.paginas + paginas.length }

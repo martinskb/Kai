@@ -25,7 +25,7 @@ import {
 import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
-import { atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
+import { apagarQuestao, atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
 import { sugerirCapa, sugerirDados } from './sugestoes'
 
@@ -105,7 +105,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.post('/api/auth/oauth2/register', async (c) => {
     const pedido = c.req.raw.clone()
     const { redirect_uris } = registro.catch({ redirect_uris: [] }).parse(await corpo(c))
-    if (redirect_uris.length === 0 || !redirect_uris.every(appDoEndereco)) {
+    if (redirect_uris.length === 0 || new Set(redirect_uris.map(appDoEndereco)).size !== 1 || !appDoEndereco(redirect_uris[0])) {
       return c.json({ error: 'invalid_redirect_uri', error_description: 'O Kai só aceita o Claude, o ChatGPT e aplicativos do próprio computador.' }, 400)
     }
     if (!(await daConexao(c, 'registro', 20))) return c.json(cheio, 429)
@@ -264,6 +264,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     return total ? c.json(total) : c.notFound()
   })
 
+  app.delete('/api/questoes/:id', async (c) => (await apagarQuestao(db, c.get('userId'), c.req.param('id'))) ? c.json({ apagada: true }) : c.notFound())
   app.put('/api/questoes/:id', async (c) => {
     const dados = novaQuestao.parse(await corpo(c))
     const atualizada = await atualizarQuestao(db, c.get('userId'), c.req.param('id'), dados)

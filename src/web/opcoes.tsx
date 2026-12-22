@@ -123,10 +123,20 @@ export const doEstudo = (e: Estudo, { aoTrocar, aoApagar = aoTrocar }: Depois): 
   ir: [{ icone: 'enviar', texto: 'Enviar PDF', para: `/importar?estudo=${e.id}` }],
 })
 
+export const enviarPara = (m: { estudoId: string; nome: string }) => `/importar?estudo=${m.estudoId}&materia=${encodeURIComponent(m.nome)}`
+
 export const daMateria = (m: Materia, { aoTrocar, aoApagar = aoTrocar }: Depois): Opcoes => ({
   nome: m.nome, rota: `/api/materias/${m.id}`, oQue: 'matéria', capa: m, aoTrocar, aoApagar,
   perde: m.totalQuestoes === 0 ? '' : m.totalQuestoes === 1 ? 'a questão dela e as suas respostas' : `as ${m.totalQuestoes} questões dela e as suas respostas`,
-  ir: [{ icone: 'nova', texto: 'Nova questão', para: `/materias/${m.id}/questoes/nova` }],
+  ir: [
+    { icone: 'nova', texto: 'Nova questão', para: `/materias/${m.id}/questoes/nova` },
+    { icone: 'enviar', texto: 'Enviar PDF', para: enviarPara(m) },
+  ],
+})
+
+export const daQuestao = (q: { id: string; materiaId: string }, pergunta: string, aoApagar: () => void): Opcoes => ({
+  nome: pergunta.length > 60 ? `${pergunta.slice(0, 60).trimEnd()}…` : pergunta, rota: `/api/questoes/${q.id}`, oQue: 'questão', perde: 'as suas respostas a ela', aoApagar,
+  ir: [{ icone: 'editar', texto: 'Editar', para: `/materias/${q.materiaId}/questoes/${q.id}` }],
 })
 
 export const doMaterial = (m: { id: string; titulo: string; faltam: number }, aoApagar: () => void): Opcoes => ({

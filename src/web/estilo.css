@@ -330,6 +330,7 @@ details .papel { width: 7rem; margin-top: 1rem; }
 .amostras button { min-height: 44px; padding: 0; border: 0; }
 .amostras.cores button { background: var(--cor); }
 .amostras [aria-pressed=true] { outline: 3px solid var(--texto); outline-offset: 2px; }
+.fichas .resumida { margin: .6rem 0; line-height: 1.4; }
 .resumida { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pessoa { display: flex; align-items: center; gap: 1.5rem; }
 .pessoa .avatar { flex: none; width: clamp(7rem, 28vw, 10rem); height: clamp(7rem, 28vw, 10rem); font-size: 5rem; }

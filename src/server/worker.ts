@@ -38,7 +38,8 @@ export default {
           verify: (dados) => env.SENHAS.getByName('unico').verify(dados),
         },
       }), env.GEMINI_API_KEY, async (endereco) => {
-        const lido = await env.LEITOR.getByName('unico').ler(endereco)
+        // um leitor por arquivo: um PDF pesado não prende os outros
+        const lido = await env.LEITOR.getByName(crypto.randomUUID()).ler(endereco)
         if ('erro' in lido) throw new RegraInvalida(lido.erro)
         return lido.paginas
       })

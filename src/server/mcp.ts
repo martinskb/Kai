@@ -140,10 +140,10 @@ function criarServidor(db: Db, userId: string, app: App, lerDocumento: LerDocume
 
   servidor.registerTool('completar_material', {
     title: 'Completar material', annotations: escrevendo,
-    description: 'Acrescenta texto no fim de um material, para mandar um arquivo longo em partes.',
+    description: 'Acrescenta texto no fim de um material que você mesmo enviou, para mandar um arquivo longo em partes.',
     inputSchema: z.object({ material: id('do material'), texto: textoLongo }),
   }, ({ material, texto }) => responder(async () => {
-    const feito = await acrescentarPaginas(db, userId, material, emPaginas(texto), MAXIMO_DE_PAGINAS)
+    const feito = await acrescentarPaginas(db, userId, material, emPaginas(texto), MAXIMO_DE_PAGINAS, app)
     if (!feito) throw naoAchei()
     return feito
   }))

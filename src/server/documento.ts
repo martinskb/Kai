@@ -33,12 +33,13 @@ export function emPaginas(texto: string): string[] {
 const ENTIDADES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ordm: 'º', ordf: 'ª', sect: '§', ndash: '–', mdash: '—', ldquo: '“', rdquo: '”' }
 const ACENTOS: Record<string, string> = { acute: '\u0301', grave: '\u0300', circ: '\u0302', tilde: '\u0303', uml: '\u0308', cedil: '\u0327' }
 export const textoDoHtml = (html: string) => html
-  .replace(/<!--[\s\S]*?-->/g, '')
-  .replace(/<(script|style|noscript|svg|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+  // o que abre e não fecha vai até o fim: sem isso, uma página feita de má-fé prenderia o leitor
+  .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+  .replace(/<(script|style|noscript|svg|title)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, ' ')
   // no HTML a quebra de linha do arquivo é só um espaço
   .replace(/\s+/g, ' ')
-  .replace(/<\/?(?:p|div|br|li|tr|h[1-6]|section|article|table|ul|ol|blockquote)\b[^>]*>/gi, '\n')
-  .replace(/<[^>]*>/g, '')
+  .replace(/<\/?(?:p|div|br|li|tr|h[1-6]|section|article|table|ul|ol|blockquote)\b[^<>]*>/gi, '\n')
+  .replace(/<[^<>]*>/g, '')
   .replace(/&(#x[\da-f]{1,6}|#\d{1,7}|\w{2,10});/gi, (tudo, nome: string) => {
     if (nome[0] === '#') {
       const n = /^#x/i.test(nome) ? parseInt(nome.slice(2), 16) : Number(nome.slice(1))
@@ -68,7 +69,10 @@ async function baixar(endereco: string, buscar: typeof fetch) {
       if (tamanho > MAXIMO) throw new RegraInvalida('O arquivo passa de 15 MB. Mande o texto em partes.')
       partes.push(parte)
     }
-    return { dados: new Uint8Array(Buffer.concat(partes)), tipo: r.headers.get('content-type') ?? '' }
+    const dados = new Uint8Array(tamanho)
+    let em = 0
+    for (const parte of partes) { dados.set(parte, em); em += parte.length }
+    return { dados, tipo: r.headers.get('content-type') ?? '' }
   }
   throw new RegraInvalida('O endereço redireciona demais.')
 }
