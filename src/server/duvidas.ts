@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, notIlike, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { conteudo, duvida, estudo, material, materia, pagina, paraBuscar, type Db, type Fonte } from './db/schema'
 import { perguntar } from './gemini'
@@ -11,16 +11,16 @@ export const novaDuvida = z.object({ pergunta: z.string(curta).trim().min(3, cur
 const colunas = { id: duvida.id, pergunta: duvida.pergunta, resposta: duvida.resposta, fontes: duvida.fontes }
 
 /** O banco acha as páginas, pelo índice; daqui saem só os pedaços que falam da pergunta. */
-async function procurar(db: Db, userId: string, estudoId: string, pergunta: string, daMateria?: string): Promise<Trecho<Fonte>[]> {
+export async function procurar(db: Db, userId: string, estudoId: string, pergunta: string, daMateria?: string, semEdital = false): Promise<Trecho<Fonte>[]> {
   if (termosDe(pergunta).length === 0) return []
   // qualquer das palavras serve: a ordem fica por conta da nota
   const busca = sql`replace(plainto_tsquery('portuguese', ${semAcento(pergunta)})::text, '&', '|')::tsquery`
   const achou = (t: Parameters<typeof paraBuscar>[0]) => sql`${paraBuscar(t)} @@ ${busca}`
   const nota = (t: Parameters<typeof paraBuscar>[0]) => sql`ts_rank(${paraBuscar(t)}, ${busca}) desc`
   const [paginas, conteudos] = await Promise.all([
-    db.select({ material: material.id, titulo: material.titulo, pagina: pagina.numero, texto: sql<string>`left(${pagina.texto}, 20000)` })
+    db.select({ material: material.id, titulo: material.titulo, materia: material.materiaId, pagina: pagina.numero, texto: sql<string>`left(${pagina.texto}, 20000)` })
       .from(pagina).innerJoin(material, eq(material.id, pagina.materialId))
-      .where(and(eq(material.userId, userId), eq(material.estudoId, estudoId), achou(pagina.texto))).orderBy(nota(pagina.texto)).limit(8),
+      .where(and(eq(material.userId, userId), eq(material.estudoId, estudoId), semEdital ? notIlike(material.titulo, '%edital%') : undefined, achou(pagina.texto))).orderBy(nota(pagina.texto)).limit(8),
     db.select({ conteudo: conteudo.id, titulo: conteudo.titulo, materia: materia.id, texto: conteudo.texto })
       .from(conteudo).innerJoin(materia, eq(materia.id, conteudo.materiaId))
       .where(and(eq(materia.userId, userId), eq(materia.estudoId, estudoId), achou(conteudo.texto))).orderBy(nota(conteudo.texto)).limit(8),

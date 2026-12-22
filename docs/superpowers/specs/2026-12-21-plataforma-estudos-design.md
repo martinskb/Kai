@@ -112,6 +112,15 @@ Primeira entrega (aprovada e construída em 2026-12-21):
 No ar e na `main`: login e pessoas (só o administrador cria contas), estudos com matérias e PDFs dentro, questões, treino rápido,
 perfil, estante com leitura em foco, leitor de provas com gabarito, questões criadas de um texto e parecidas.
 
+### Acrescentado em 2026-12-22
+
+- **Ao vivo:** um Durable Object por pessoa (`Avisos`) avisa as telas abertas quando o assistente muda algo.
+- **Leitura na matéria:** `conteudo` guarda resumos, explicações e links; `material.materia_id` liga uma lei ou resumo a uma matéria, e ele sai da lista do estudo.
+- **Dúvidas:** o banco acha as páginas pela busca em português, o Kai corta por tópico e manda ao Gemini só os melhores trechos (até uns 5 mil caracteres). A resposta cita a fonte; sem trecho, nenhum pedido é gasto; pergunta igual reaproveita a resposta.
+- **Edital com o Gemini:** lê o texto guardado, pergunta o cargo, cria as matérias com os tópicos e escreve resumos e questões, uma matéria por vez. As questões entram como rascunho. Regras de nota e data da prova ainda não são guardadas.
+- **MCP:** estante, leitura, ligar material, rascunhos (ver e editar), fonte por questão e `descartadas` com o motivo.
+- **Administrador** exclui usuários.
+
 ## O que falta
 
 O Kaio pediu o MCP primeiro: os itens 2 e 5 já estão prontos, faltando testar com o Claude e o ChatGPT de verdade. O resto segue a ordem abaixo.
@@ -120,7 +129,7 @@ O Kaio pediu o MCP primeiro: os itens 2 e 5 já estão prontos, faltando testar 
    Vem primeiro porque o simulado e o cronograma dependem dele.
    Vira também uma lista de tópicos por matéria (ideia do vídeo do Provy), que avança pelos acertos e mostra só o que estudar agora.
 2. **Guardar o texto dos PDFs:** hoje só ficam as questões. É a base das dúvidas e do MCP.
-3. **Tirar dúvidas** com o Gemini usando só o material da pessoa, com a página citada.
+3. (feito) **Tirar dúvidas** com o Gemini usando só o material da pessoa, com a página citada.
 4. **Importar por link:** só http/https, com limite de tamanho e de tempo.
 5. **MCP em `/mcp`, com OAuth:** Claude e ChatGPT primeiro, OpenCode e Muse depois. As questões que a IA cria são rascunho.
 6. **Provas antigas:** banco próprio de provas de bancas e do Enem, trazidas pelo MCP.

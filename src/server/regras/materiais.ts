@@ -1,4 +1,4 @@
-import { and, asc, between, desc, eq, notExists, sql } from 'drizzle-orm'
+import { and, asc, between, desc, eq, exists, notExists, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { App } from '../../apps'
 import { DUVIDAS, type Rascunho } from '../../rascunho'
@@ -17,6 +17,7 @@ const rascunho = z.object({
   gabarito: z.string().max(1).nullable(),
   duvida: z.enum(DUVIDAS).nullable(),
   explicacao: z.string().max(5000, 'A explicação está comprida demais.').optional(),
+  fonte: z.string().max(300).optional(),
 }, invalido)
 const muitos = 'São questões demais em um arquivo só.'
 export const novoMaterial = z.object({
@@ -24,7 +25,7 @@ export const novoMaterial = z.object({
   titulo: z.string(invalido).trim().max(200).transform((t) => t || 'PDF sem nome'),
   rascunhos: z.array(rascunho, invalido).max(400, muitos),
   // o Postgres não aceita o caractere nulo, que alguns PDFs trazem
-  paginas: z.array(z.string(invalido).transform((t) => t.replaceAll('\0', '').slice(0, 50_000))).max(60, 'O PDF tem páginas demais.').default([]),
+  paginas: z.array(z.string(invalido).transform((t) => t.replaceAll('\0', '').slice(0, 50_000))).max(200, 'O PDF tem páginas demais.').default([]),
 }, invalido).refine((m) => m.rascunhos.length > 0 || m.paginas.some((t) => t.trim()), 'Não achei texto neste PDF para guardar.')
 export const rascunhosEditados = z.object({ rascunhos: z.array(rascunho.extend({ id: z.guid(invalido) }), invalido).max(400, muitos) }, invalido)
 export const aprovadas = z.object({ ids: z.array(z.guid(invalido), invalido).min(1, invalido).max(400, muitos) }, invalido)
@@ -32,7 +33,7 @@ export const aprovadas = z.object({ ids: z.array(z.guid(invalido), invalido).min
 const daPessoa = (userId: string, id: string) => and(eq(material.id, id), eq(material.userId, userId))
 
 export const listarMateriais = (db: Db, userId: string) => db
-  .select({ id: material.id, estudoId: material.estudoId, titulo: material.titulo, aprovadas: material.aprovadas, origem: material.origem, faltam: sql<number>`jsonb_array_length(${material.rascunhos})`.mapWith(Number),
+  .select({ id: material.id, estudoId: material.estudoId, titulo: material.titulo, aprovadas: material.aprovadas, origem: material.origem, materiaId: material.materiaId, faltam: sql<number>`jsonb_array_length(${material.rascunhos})`.mapWith(Number),
     paginas: sql<number>`(select count(*) from ${pagina} where ${pagina.materialId} = ${material.id})`.mapWith(Number) })
   .from(material).where(eq(material.userId, userId)).orderBy(desc(material.criadoEm))
 
@@ -52,12 +53,12 @@ export async function temEspaco(db: Db, userId: string) {
 }
 
 /** Nulo quando o estudo não é da pessoa. */
-export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, titulo, rascunhos, paginas = [] }: z.input<typeof novoMaterial>, origem: App | null = null) {
+export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, titulo, rascunhos, paginas = [] }: z.input<typeof novoMaterial>, origem: App | null = null, materiaId: string | null = null) {
   const [dono] = await db.select({ id: estudo.id }).from(estudo).where(and(eq(estudo.id, estudoId), eq(estudo.userId, userId)))
   if (!dono) return null
   if (paginas.length > 0) await temEspaco(db, userId)
   const [m] = await db.insert(material)
-    .values({ userId, estudoId, titulo, origem, rascunhos: rascunhos.map((r) => ({ ...r, id: crypto.randomUUID() })) }).returning({ id: material.id })
+    .values({ userId, estudoId, titulo, origem, materiaId, rascunhos: rascunhos.map((r) => ({ ...r, id: crypto.randomUUID() })) }).returning({ id: material.id })
   // PDF escaneado não tem texto: guardar páginas vazias faria parecer que dá para ler
   if (paginas.some((t) => t.trim())) {
     try {
@@ -85,6 +86,27 @@ export async function acrescentarPaginas(db: Db, userId: string, id: string, pag
 
 export const renomearMaterial = async (db: Db, userId: string, id: string, titulo: string): Promise<boolean> =>
   (await db.update(material).set({ titulo }).where(daPessoa(userId, id)).returning({ id: material.id })).length > 0
+
+/** Falso quando o material não é da pessoa ou a matéria não é do mesmo estudo. */
+export const ligarMaterial = async (db: Db, userId: string, id: string, materiaId: string | null): Promise<boolean> =>
+  (await db.update(material).set({ materiaId }).where(and(daPessoa(userId, id), materiaId === null ? undefined
+    : exists(db.select({ id: materia.id }).from(materia).where(and(eq(materia.id, materiaId), eq(materia.userId, userId), eq(materia.estudoId, material.estudoId))))))
+    .returning({ id: material.id })).length > 0
+
+/** Muda uma questão que ainda espera conferência. Nulo quando ela não está mais lá. */
+export async function editarRascunho(db: Db, userId: string, id: string, rascunhoId: string, mudanca: Partial<Rascunho>): Promise<Rascunho | null> {
+  const m = await buscarMaterial(db, userId, id)
+  const antes = m?.rascunhos.find((r) => r.id === rascunhoId)
+  if (!m || !antes) return null
+  if (mudanca.explicacao !== undefined && antes.explicacao === undefined) throw new RegraInvalida('Esta questão foi copiada de uma prova e não leva explicação.')
+  const nova: Rascunho = { ...antes, ...mudanca }
+  colunas({ ...nova, fonte: undefined, explicacao: nova.explicacao?.trim() || undefined })
+  // a pessoa pode estar aprovando agora mesmo: só grava se nada mudou desde a leitura
+  const feito = await db.update(material).set({ rascunhos: m.rascunhos.map((r) => (r === antes ? nova : r)) })
+    .where(and(daPessoa(userId, id), eq(material.rascunhos, m.rascunhos))).returning({ id: material.id })
+  if (feito.length === 0) throw new RegraInvalida('A pessoa mexeu nestas questões agora. Leia os rascunhos de novo.')
+  return nova
+}
 
 export const apagarMaterial = async (db: Db, userId: string, id: string): Promise<boolean> =>
   (await db.delete(material).where(daPessoa(userId, id)).returning({ id: material.id })).length > 0
@@ -123,7 +145,7 @@ export async function aprovar(db: Db, userId: string, id: string, ids: string[])
   if (!m) return null
   const escolhidos = m.rascunhos.filter((r) => ids.includes(r.id))
   const prontas = escolhidos.map((r) => {
-    const fonte = r.explicacao !== undefined ? `Criada por IA: ${m.titulo}` : r.numero ? `${m.titulo}, questão ${r.numero}` : m.titulo
+    const fonte = r.fonte ? r.fonte : r.explicacao !== undefined ? `Criada por IA: ${m.titulo}` : r.numero ? `${m.titulo}, questão ${r.numero}` : m.titulo
     try {
       return { r, valores: colunas({ tipo: r.tipo, enunciado: r.enunciado, gabarito: r.gabarito, alternativas: r.alternativas, fonte, explicacao: r.explicacao?.trim() || undefined }) }
     } catch (erro) {
@@ -147,4 +169,13 @@ export async function aprovar(db: Db, userId: string, id: string, ids: string[])
   const restantes = m.rascunhos.filter((r) => !ids.includes(r.id))
   await guardarRascunhos(db, userId, id, restantes)
   return restantes
+}
+
+/** Tudo o que já foi perguntado no estudo, aprovado ou não. */
+export async function enunciadosDoEstudo(db: Db, userId: string, estudoId: string): Promise<string[]> {
+  const [prontas, conjuntos] = await Promise.all([
+    db.select({ enunciado: questao.enunciado }).from(questao).innerJoin(materia, eq(materia.id, questao.materiaId)).where(and(eq(materia.userId, userId), eq(materia.estudoId, estudoId))),
+    db.select({ rascunhos: material.rascunhos }).from(material).where(and(eq(material.userId, userId), eq(material.estudoId, estudoId))),
+  ])
+  return [...prontas, ...conjuntos.flatMap((m) => m.rascunhos)].map((q) => q.enunciado)
 }

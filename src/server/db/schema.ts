@@ -33,6 +33,8 @@ export const materia = pgTable('materia', {
   // nulos: a tela escolhe pelo nome
   desenho: text({ enum: DESENHOS }),
   cor: text({ enum: CORES }),
+  // o que o edital cobra desta matéria
+  topicos: jsonb().$type<string[]>(),
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.userId), index().on(t.estudoId)])
 
@@ -58,6 +60,8 @@ export const material = pgTable('material', {
   userId: userId(),
   estudoId: estudoId(),
   titulo: text().notNull(),
+  // o texto é desta matéria e aparece dentro dela; nulo: vale para o estudo todo
+  materiaId: uuid('materia_id').references(() => materia.id, { onDelete: 'set null' }),
   rascunhos: jsonb().$type<Rascunho[]>().notNull(),
   aprovadas: integer().notNull().default(0),
   origem: origem(),

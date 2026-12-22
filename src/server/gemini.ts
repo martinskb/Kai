@@ -32,6 +32,13 @@ export async function perguntar(chave: string, { partes, schema, limiteMs, esper
   return JSON.parse(dados.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '')
 }
 
+/** Para o que ele mesmo escreve: às vezes vem tudo sem acento, mesmo pedindo. Aí pede mais uma vez. */
+export async function perguntarComAcento(chave: string, pedido: Pedido): Promise<unknown> {
+  const feito = await perguntar(chave, pedido)
+  // nenhuma palavra do português termina assim; os nomes dos campos, sim
+  return (JSON.stringify(feito).replace(/"\w+":/g, '').match(/\b(nao|tambem|[a-z]+(cao|coes))\b/gi)?.length ?? 0) > 1 ? perguntar(chave, pedido) : feito
+}
+
 /** Põe o PDF na área temporária do Gemini sem passar pela memória, chama `usar` e apaga. */
 export async function comPdf<T>(chave: string, pdf: ReadableStream, tamanho: number, usar: (parte: object) => Promise<T>): Promise<T> {
   const cabecalho = { 'x-goog-api-key': chave }

@@ -27,6 +27,7 @@ import { Duvidas } from './telas/Duvidas'
 import { LerConteudo, LerMaterial } from './telas/Ler'
 import { Livro } from './telas/Livro'
 import { Materia } from './telas/Materia'
+import { Montar } from './telas/Montar'
 import { Perfil } from './telas/Perfil'
 import { Pessoas } from './telas/Pessoas'
 import { Conectar } from './telas/Conectar'
@@ -133,6 +134,7 @@ function App() {
           <Route path="/" element={<Inicio />} />
           <Route path="/estudos/:id" element={<Estudo />} />
           <Route path="/estudos/:id/duvidas" element={<Duvidas />} />
+          <Route path="/materiais/:id/edital" element={<Montar />} />
           <Route path="/materiais/:id" element={<LerMaterial />} />
           <Route path="/materias/:id/ler/:conteudo" element={<LerConteudo />} />
           <Route path="/estante" element={<Estante />} />

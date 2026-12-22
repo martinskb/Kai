@@ -9,9 +9,10 @@ import { mudarPropriaSenha } from './contas'
 import { user, type Db } from './db/schema'
 import { appDoEndereco } from '../apps'
 import { QUANTAS, TIPOS, type TipoPedido } from '../rascunho'
-import { criarDoPdf, criarParecidas, lerGabarito, lerProva, PAGINAS } from './leitor'
+import { criarDoPdf, criarParecidas, lerGabarito, lerProva, PAGINAS, criarDoTexto } from './leitor'
 import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
 import { textoDoErro } from './log'
+import { criarPrograma, escreverResumos, lerEdital, pedidoDoEdital, programa, textoDaMateria } from './edital'
 import { apagarDuvida, listarDuvidas, novaDuvida, responderDuvida } from './duvidas'
 import { apagarConteudo, buscarConteudo, listarConteudos } from './regras/conteudos'
 import { lerEndereco } from './documento'
@@ -22,7 +23,7 @@ import {
 } from './regras/livros'
 import { apagarEstudo, criarEstudo, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
-  apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas } from './regras/materiais'
+  apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial } from './regras/materiais'
 import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, excluirPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
@@ -361,6 +362,43 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     return c.json(await criarMaterial(db, c.get('userId'), {
       estudo: dona.estudoId, titulo: `Parecidas: ${dona.nome}`,
       rascunhos: novas.map(({ trecho: _, confere, ...q }) => ({ ...q, numero: null, pagina: null, materia: dona.nome.slice(0, 80), duvida: confere ? null : 'resposta' as const })),
+    }), 201)
+  })
+  // cada matéria do edital gasta uns três pedidos: cabe um edital grande, não um laço sem fim
+  const podeMontar = (c: Context) => podeTentar(db, `montar:${c.get('userId')}`, 60)
+  app.post('/api/materiais/:id/edital', async (c) => {
+    const { cargo } = pedidoDoEdital.parse(await corpo(c))
+    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    const lido = await lerEdital(db, chaveGemini, c.get('userId'), c.req.param('id'), cargo)
+    return lido ? c.json(lido) : c.notFound()
+  })
+  app.put('/api/materiais/:id/materia', async (c) => {
+    const { materia } = z.object({ materia: z.guid().nullable() }, 'Escolha a matéria.').parse(await corpo(c))
+    return await ligarMaterial(db, c.get('userId'), c.req.param('id'), materia) ? c.json({ materia }) : c.notFound()
+  })
+  app.post('/api/estudos/:id/programa', async (c) => {
+    const pedido = programa.parse(await corpo(c))
+    if (!(await listarEstudos(db, c.get('userId'))).some((e) => e.id === c.req.param('id'))) return c.notFound()
+    return c.json(await criarPrograma(db, c.get('userId'), c.req.param('id'), pedido), 201)
+  })
+  const daPessoaAMateria = async (c: Context) => (await listarMaterias(db, c.get('userId'))).find((m) => m.id === c.req.param('id'))
+  app.post('/api/materias/:id/resumos', async (c) => {
+    const dona = await daPessoaAMateria(c)
+    if (!dona) return c.notFound()
+    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    return c.json(await escreverResumos(db, chaveGemini, c.get('userId'), dona), 201)
+  })
+  app.post('/api/materias/:id/questoes-do-texto', async (c) => {
+    const { quantas, tipo } = z.object({ quantas: quantidade, tipo: doTipo }).parse(await corpo(c))
+    const dona = await daPessoaAMateria(c)
+    if (!dona) return c.notFound()
+    const texto = await textoDaMateria(db, dona.id)
+    if (!texto) throw new RegraInvalida('Esta matéria ainda não tem texto para virar questão.')
+    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    const novas = await criarDoTexto(chaveGemini, dona.nome, texto, quantas, tipo)
+    return c.json(await criarMaterial(db, c.get('userId'), {
+      estudo: dona.estudoId, titulo: `Questões: ${dona.nome}`,
+      rascunhos: novas.map(({ trecho, confere, ...q }) => ({ ...q, explicacao: `${q.explicacao}\n\nNo texto: “${trecho}”`.slice(0, 5000), numero: null, pagina: null, materia: dona.nome.slice(0, 80), duvida: confere ? null : 'resposta' as const })),
     }), 201)
   })
   app.post('/api/materiais', async (c) => {

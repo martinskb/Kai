@@ -236,6 +236,7 @@ function Cartao({ rascunho: r, pdf, ocupado, aprovar, descartar }: {
           </label>
         ))}
       </fieldset>
+      {r.fonte && <p className="aviso">Fonte: {r.fonte}</p>}
       {explicacao !== undefined && <label>Explicação<textarea rows={Math.min(10, Math.ceil(explicacao.length / 42) + 2)} maxLength={5000} value={explicacao} onChange={(e) => setExplicacao(e.target.value)} /></label>}
       <p className="acoes">
         <button className="principal" disabled={ocupado}>Aprovar</button>

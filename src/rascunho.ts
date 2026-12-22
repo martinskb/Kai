@@ -11,6 +11,8 @@ export type Rascunho = Omit<QuestaoLida, 'figura'> & {
   id: string; duvida: (typeof DUVIDAS)[number] | null
   /** Só nas criadas por IA; as copiadas não têm. */
   explicacao?: string
+  /** Título do material e página que sustentam a resposta, quando a questão veio separada dele. */
+  fonte?: string
 }
 
 export const QUANTAS = [5, 10, 20] as const

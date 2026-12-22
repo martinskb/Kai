@@ -15,6 +15,8 @@ import { abrirPdf, desenharPagina, textoDasPaginas, type Pdf } from '../pdf'
 export const abertos = new Map<string, Pdf>()
 
 const PAGINAS = 60
+/** Edital grande nem precisa ir inteiro para o Gemini descobrir o que é. */
+const pareceEdital = (textos: string[]) => /edital/i.test(textos.slice(0, 3).join(' ')) && /conte[úu]dos? program[áa]tico|objetos? de (avalia|conhecimento)/i.test(textos.join(' '))
 const NOMES = { questoes: 'uma prova', gabarito: 'um gabarito', assunto: 'um texto para estudar', edital: 'um edital', outro: 'outra coisa' }
 
 export async function enviarPdf<T>(arquivo: File, pdf: Pdf, como = ''): Promise<T> {
@@ -42,6 +44,11 @@ export function Importar() {
       const pdf = await abrirPdf(arquivo)
       setAberto(pdf)
       const textos = await textoDasPaginas(pdf)
+      if (!como && pdf.numPages > PAGINAS && pareceEdital(textos)) {
+        setOutro({ arquivo, tipo: 'edital', titulo: '' })
+        setPasso('')
+        return
+      }
       setPasso('Lendo o PDF')
       const lido = await enviarPdf<Lido>(arquivo, pdf, como)
       if (lido.tipo !== 'questoes') setOutro({ arquivo, tipo: lido.tipo, titulo: lido.titulo })
@@ -56,11 +63,11 @@ export function Importar() {
     setPasso('')
   }
 
-  async function guardar(arquivo: File, pdf: Pdf, titulo: string, paginas: string[], lidos: Omit<Rascunho, 'id'>[], state?: object) {
+  async function guardar(arquivo: File, pdf: Pdf, titulo: string, paginas: string[], lidos: Omit<Rascunho, 'id'>[], state?: object, edital = false) {
     const rascunhos = materia ? lidos.map((r) => ({ ...r, materia })) : lidos
     const { id } = await api<{ id: string }>('/api/materiais', { corpo: { estudo: estudo!.id, titulo: titulo || arquivo.name.replace(/\.pdf$/i, ''), rascunhos, paginas } })
     abertos.set(id, pdf)
-    void irPara(rascunhos.length > 0 ? `/importar/${id}` : `/estudos/${estudo!.id}`, { state })
+    void irPara(edital ? `/materiais/${id}/edital` : rascunhos.length > 0 ? `/importar/${id}` : `/estudos/${estudo!.id}`, { state })
   }
 
   async function criar({ arquivo, titulo }: { arquivo: File; titulo: string }, quantas: number, tipo: TipoPedido) {
@@ -78,12 +85,12 @@ export function Importar() {
     setPasso('')
   }
 
-  async function soGuardar({ arquivo, titulo }: { arquivo: File; titulo: string }) {
+  async function soGuardar({ arquivo, titulo }: { arquivo: File; titulo: string }, edital = false) {
     setFalha('')
     setPasso('Guardando')
     try {
       const pdf = await abrirPdf(arquivo)
-      await guardar(arquivo, pdf, titulo, await textoDasPaginas(pdf), [])
+      await guardar(arquivo, pdf, titulo, await textoDasPaginas(pdf), [], undefined, edital)
       return
     } catch (e) {
       setFalha((e as Error).message)
@@ -114,14 +121,19 @@ export function Importar() {
     <>
       <Link className="volta" to={`/estudos/${estudo.id}`}>{estudo.nome}</Link>
       <h1>Enviar PDF</h1>
-      {!outro && <p>Prova, lista de questões ou um texto para virar questões.</p>}
+      {!outro && <p>Edital, prova, lista de questões ou um texto para estudar.</p>}
       {falha && <p role="alert" className="erro">{falha}</p>}
       {outro && (
         <section className="achado" role="status">
           <h2>Parece {NOMES[outro.tipo]}</h2>
-          {outro.tipo === 'gabarito' ? <p>Mande a prova primeiro. O gabarito vem depois.</p> : (
+          {outro.tipo === 'gabarito' ? <p>Mande a prova primeiro. O gabarito vem depois.</p> : outro.tipo === 'edital' ? (
             <>
-              <p>{outro.tipo === 'edital' ? 'Ainda não leio editais, mas posso criar questões com este texto.' : 'Quer questões sobre ele?'}</p>
+              <p>O Kai pode criar as matérias dele, com resumos e questões.</p>
+              <p className="acoes"><button type="button" className="principal" onClick={() => void soGuardar(outro, true)}>Montar o estudo</button></p>
+            </>
+          ) : (
+            <>
+              <p>Quer questões sobre ele?</p>
               <Pedido comTipo ocupado={false} pedir={(quantas, tipo) => void criar(outro, quantas, tipo)} />
             </>
           )}

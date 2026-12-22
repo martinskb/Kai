@@ -127,18 +127,18 @@ test('conectar, ler, criar rascunho e desconectar', async () => {
   expect(await (await app.request('/api/conexoes', { headers: { cookie } })).json()).toEqual([{ app: 'claude', nome: 'Claude', ids: [client_id] }])
 
   const { tools } = await pedir(token, 'tools/list')
-  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'enviar_material', 'completar_material', 'criar_materia', 'listar_conteudos', 'ler_conteudo', 'criar_conteudo', 'editar_conteudo', 'renomear', 'listar_livros', 'criar_livro', 'editar_livro', 'registrar_leitura', 'apagar'])
+  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'listar_rascunhos', 'editar_rascunho', 'ligar_material', 'enviar_material', 'completar_material', 'criar_materia', 'listar_conteudos', 'ler_conteudo', 'criar_conteudo', 'editar_conteudo', 'renomear', 'listar_livros', 'criar_livro', 'editar_livro', 'registrar_leitura', 'apagar'])
 
   const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'INSS' })
   const guardado = await json('/api/materiais', { estudo, titulo: 'Apostila', rascunhos: [], paginas: ['A posse ocorre em 30 dias.\0', 'O EXERCÍCIO começa em 15 dias.'] }, cookie)
   expect(guardado.status).toBe(201)
   const { id: material } = await guardado.json()
-  expect((await usar(token, 'listar_estudos'))[0].materiais).toEqual([{ id: material, titulo: 'Apostila', paginas: 2, aprovadas: 0, faltam: 0, origem: null }])
+  expect((await usar(token, 'listar_estudos'))[0].materiais).toEqual([{ id: material, titulo: 'Apostila', paginas: 2, aprovadas: 0, faltam: 0, origem: null, materia: null }])
   expect(await usar(token, 'ler_material', { material, de: 2 })).toEqual({ titulo: 'Apostila', estudoId: estudo, origem: null, total: 2, paginas: [{ numero: 2, texto: 'O EXERCÍCIO começa em 15 dias.' }] })
   expect(await usar(token, 'buscar_no_material', { estudo, termo: 'exercício' })).toMatchObject([{ material, pagina: 2 }])
 
-  const q = { materia: 'Lei 8.112', tipo: 'certo_errado', enunciado: 'A posse ocorre em 30 dias.', gabarito: 'C', explicacao: 'Está no texto.', pagina: 1 }
-  expect(await usar(token, 'salvar_questoes', { estudo, titulo: 'Posse', questoes: [q, { ...q, gabarito: 'A' }] })).toEqual({ erro: 'Questão 2: O gabarito precisa ser C (certo) ou E (errado).' })
+  const q = { materia: 'Lei 8.112', tipo: 'certo_errado', enunciado: 'A posse ocorre em 30 dias.', gabarito: 'C', explicacao: 'Está no texto.', pagina: 1, material }
+  expect(await usar(token, 'salvar_questoes', { estudo, titulo: 'Posse', questoes: [{ ...q, gabarito: 'A' }] })).toMatchObject({ guardadas: 0, descartadas: [{ questao: 1, motivo: 'O gabarito precisa ser C (certo) ou E (errado).' }] })
   expect(await usar(token, 'salvar_questoes', { estudo, titulo: 'Posse', questoes: [q] })).toMatchObject({ guardadas: 1 })
   const [visto] = await usar(token, 'listar_estudos')
   expect(visto.materias).toEqual([])
@@ -344,4 +344,52 @@ test('leitura: o assistente põe textos e links na matéria, só da pessoa e só
   expect((await app.request(`/api/conteudos/${conteudo}`, { headers: { cookie } })).status).toBe(200)
   expect(await usar(token, 'apagar', { tipo: 'materia', id: materia })).toMatchObject({ apagado: false, perde: expect.stringContaining('2 conteúdo') })
   expect(await usar(token, 'apagar', { tipo: 'conteudo', id: conteudo, confirmado: true })).toEqual({ apagado: true, nome: 'Bases' })
+})
+
+test('material ligado à matéria, fonte da questão, descartes com motivo e rascunho editado', async () => {
+  const { token, cookie } = await conectar('kaio')
+  const outra = await conectar('joao')
+  const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'ANPD' })
+  const { id: materia } = await usar(token, 'criar_materia', { estudo, nome: 'Economia' })
+  const { id: outroEstudo } = await usar(token, 'criar_estudo', { nome: 'Outro' })
+  const { id: deOutro } = await usar(token, 'criar_materia', { estudo: outroEstudo, nome: 'Economia' })
+  const { material: lei } = await usar(token, 'enviar_material', { estudo, titulo: 'Lei 1', texto: 'Texto da lei' })
+  const { material: resumo } = await usar(token, 'enviar_material', { estudo, materia, titulo: 'Resumo – Economia', texto: 'Oferta e procura' })
+  const doEstudo = async () => (await usar(token, 'listar_estudos')).find((e: { id: string }) => e.id === estudo)
+  expect((await doEstudo()).materiais.map((m: { id: string; materia: string }) => [m.id, m.materia])).toEqual([[resumo, materia], [lei, null]])
+  expect(await usar(token, 'ligar_material', { material: lei, materia })).toEqual({ ligado: true })
+  expect((await doEstudo()).materias[0].conteudos).toBe(2)
+  expect(await usar(token, 'ligar_material', { material: lei, materia: null })).toEqual({ ligado: false })
+  expect((await usar(token, 'ligar_material', { material: lei, materia: deOutro })).erro).toMatch('outro estudo')
+  expect((await usar(token, 'enviar_material', { estudo, materia: deOutro, titulo: 'x', texto: 'y' })).erro).toBeTruthy()
+  expect((await usar(outra.token, 'ligar_material', { material: lei, materia: null })).erro).toMatch('Não encontrei')
+
+  const q = { materia: 'Economia', tipo: 'certo_errado', enunciado: 'A lei fala disso.', gabarito: 'C', explicacao: 'Está lá.' }
+  const feito = await usar(token, 'salvar_questoes', { estudo, titulo: 'Lote', questoes: [
+    { ...q, material: lei, pagina: 1 }, { ...q, enunciado: ' a LEI  fala disso.' }, { ...q, enunciado: 'b', explicacao: '' }, { ...q, enunciado: 'c', material: lei, pagina: 9 },
+    { ...q, enunciado: 'd', pagina: 1 }, { ...q, enunciado: 'e', material: crypto.randomUUID(), pagina: 1 }, { ...q, enunciado: 'f', tipo: 'aberta' },
+  ] })
+  expect(feito.guardadas).toBe(1)
+  expect(feito.descartadas.map((d: { questao: number; motivo: string }) => [d.questao, d.motivo])).toEqual([
+    [2, expect.stringMatching('Já existe')], [3, 'Falta a explicação.'], [4, '"Lei 1" tem 1 páginas; a 9 não existe.'],
+    [5, expect.stringMatching('Diga de qual material')], [6, expect.stringMatching('não é deste estudo')], [7, expect.stringMatching('certo_errado ou multipla')],
+  ])
+  expect(await usar(token, 'salvar_questoes', { estudo, titulo: 'Lote', questoes: [q] })).toMatchObject({ material: null, guardadas: 0, descartadas: [{ questao: 1 }] })
+
+  const [r] = await usar(token, 'listar_rascunhos', { material: feito.material })
+  expect(r).toMatchObject({ enunciado: 'A lei fala disso.', fonte: 'Lei 1, página 1' })
+  expect(await usar(token, 'editar_rascunho', { material: feito.material, questao: r.id, gabarito: 'E' })).toEqual({ editada: true })
+  expect((await usar(token, 'editar_rascunho', { material: feito.material, questao: r.id, gabarito: 'B' })).erro).toMatch('gabarito')
+  expect((await usar(outra.token, 'editar_rascunho', { material: feito.material, questao: r.id, gabarito: 'C' })).erro).toMatch('Não achei')
+  expect((await usar(outra.token, 'listar_rascunhos', { material: feito.material })).erro).toBeTruthy()
+  // a tela devolve os rascunhos como recebeu: a fonte não pode se perder no caminho
+  const aberto = await (await app.request(`/api/materiais/${feito.material}`, { headers: { cookie } })).json()
+  expect((await json(`/api/materiais/${feito.material}`, { rascunhos: aberto.rascunhos }, cookie, 'PUT')).status).toBe(200)
+  expect((await json(`/api/materiais/${feito.material}/aprovar`, { ids: [r.id] }, cookie)).status).toBe(200)
+  expect((await usar(token, 'listar_questoes', { materia })).questoes[0]).toMatchObject({ gabarito: 'E', fonte: 'Lei 1, página 1' })
+  expect((await usar(token, 'editar_rascunho', { material: feito.material, questao: r.id, gabarito: 'C' })).erro).toMatch('Não achei')
+
+  // apagar a matéria devolve o material ao estudo, sem perder o texto
+  await usar(token, 'apagar', { tipo: 'materia', id: materia, confirmado: true })
+  expect((await doEstudo()).materiais.find((m: { id: string }) => m.id === resumo)).toMatchObject({ paginas: 1, materia: null })
 })

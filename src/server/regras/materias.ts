@@ -1,7 +1,7 @@
 import { and, count, desc, eq, isNotNull, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { CORES, DESENHOS, type Cor, type Desenho } from '../../capas'
-import { conteudo, estudo, materia, questao, tentativa, type Db } from '../db/schema'
+import { conteudo, estudo, materia, material, questao, tentativa, type Db } from '../db/schema'
 import { RegraInvalida } from './questoes'
 
 export type Materia = typeof materia.$inferSelect
@@ -47,7 +47,7 @@ export async function trocarCapa(db: Db, userId: string, id: string, capa: z.out
 /** `respondidas` e `certas` olham só a última resposta de cada questão, sem contar as em branco. */
 export async function listarMaterias(
   db: Db, userId: string,
-): Promise<{ id: string; estudoId: string; nome: string; desenho: Desenho | null; cor: Cor | null; totalQuestoes: number; respondidas: number; certas: number; respondidaEm: Date | null; conteudos: number }[]> {
+): Promise<{ id: string; estudoId: string; nome: string; desenho: Desenho | null; cor: Cor | null; totalQuestoes: number; respondidas: number; certas: number; respondidaEm: Date | null; topicos: string[] | null; conteudos: number }[]> {
   const ultima = db
     .selectDistinctOn([tentativa.questaoId], { questaoId: tentativa.questaoId, resposta: tentativa.resposta, em: tentativa.respondidaEm })
     .from(tentativa)
@@ -56,10 +56,11 @@ export async function listarMaterias(
     .as('ultima')
   const linhas = await db
     .select({
-      id: materia.id, estudoId: materia.estudoId, nome: materia.nome, desenho: materia.desenho, cor: materia.cor, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
+      id: materia.id, estudoId: materia.estudoId, nome: materia.nome, desenho: materia.desenho, cor: materia.cor, topicos: materia.topicos, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
       certas: sql`count(*) filter (where ${ultima.resposta} = ${questao.gabarito})`.mapWith(Number),
       respondidaEm: max(ultima.em),
-      conteudos: sql`(select count(*) from ${conteudo} where ${conteudo.materiaId} = ${materia.id})`.mapWith(Number),
+      // o que há para ler nela: textos, links e materiais ligados
+      conteudos: sql`(select count(*) from ${conteudo} where ${conteudo.materiaId} = ${materia.id}) + (select count(*) from ${material} where ${material.materiaId} = ${materia.id})`.mapWith(Number),
     })
     .from(materia)
     .leftJoin(questao, eq(questao.materiaId, materia.id))

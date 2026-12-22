@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { buscarConteudo } from '../../server/regras/conteudos'
 import type { lerPaginas } from '../../server/regras/materiais'
 import { api } from '../api'
 import { Erro, Esqueleto, useDados } from '../comum'
 import { Veio } from '../conexoes'
+import { useEstudos } from '../estudos'
 import { doConteudo, Mais } from '../opcoes'
 import { Texto } from '../texto'
 
@@ -22,7 +24,7 @@ export function LerConteudo() {
         <h1 className="nome">{dados.titulo}</h1>
         <Mais {...doConteudo(dados, () => void irPara(`/materias/${dados.materiaId}`, { replace: true }))} />
       </div>
-      <Veio origem={dados.origem} escrito />
+      {dados.origem ? <Veio origem={dados.origem} escrito /> : <p className="aviso">Escrito pelo Gemini. Confira o que for decisivo.</p>}
       <Texto>{dados.texto}</Texto>
       <p className="acoes">
         {dados.endereco && <a className="botao principal" href={dados.endereco} target="_blank" rel="noopener noreferrer">Abrir {site(dados.endereco)}</a>}
@@ -36,17 +38,36 @@ export function LerMaterial() {
   const { id } = useParams()
   const [busca] = useSearchParams()
   const pagina = Math.max(1, Math.trunc(Number(busca.get('pagina'))) || 1)
+  const { dados: estudos, recarregar: atualizar } = useEstudos()
+  const [falha, setFalha] = useState('')
   const { dados, erro, recarregar } = useDados(() => api<NonNullable<Awaited<ReturnType<typeof lerPaginas>>>>(`/api/materiais/${id}/paginas?de=${pagina}`), `material ${id} ${pagina}`, String(pagina))
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
+  const estudo = estudos?.find((e) => e.id === dados.estudoId)
+  const ligada = estudo?.materiais.find((m) => m.id === id)?.materiaId ?? ''
+  const materia = estudo?.materias.find((m) => m.id === ligada)
+  const ligar = (qual: string) => {
+    setFalha('')
+    api(`/api/materiais/${id}/materia`, { metodo: 'PUT', corpo: { materia: qual || null } }).then(atualizar, (e: Error) => setFalha(e.message))
+  }
   const ir = (n: number, texto: string) => <Link className="botao" to={`?pagina=${n}`} replace>{texto}</Link>
   return (
     <article>
-      <Link className="volta" to={`/estudos/${dados.estudoId}`}>Estudo</Link>
+      {materia ? <Link className="volta" to={`/materias/${materia.id}`}>{materia.nome}</Link> : <Link className="volta" to={`/estudos/${dados.estudoId}`}>{estudo?.nome ?? 'Estudo'}</Link>}
       <h1 className="nome">{dados.titulo}</h1>
       <Veio origem={dados.origem} escrito />
+      {/edital/i.test(dados.titulo) && <p className="acoes"><Link className="botao principal" to={`/materiais/${id}/edital`}>Montar o estudo</Link></p>}
+      {!!estudo?.materias.length && (
+        <label className="da-materia">Matéria
+          <select value={ligada} onChange={(e) => ligar(e.target.value)}>
+            <option value="">O estudo todo</option>
+            {estudo.materias.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          </select>
+        </label>
+      )}
+      {falha && <p role="alert" className="erro">{falha}</p>}
       <p className="aviso" aria-live="polite">Página {pagina} de {dados.total}</p>
-      <div className="leitura crua">{dados.paginas[0]?.texto.trim() || 'Esta página não tem texto.'}</div>
+      {/^#{1,4} /m.test(dados.paginas[0]?.texto ?? '') ? <Texto>{dados.paginas[0].texto}</Texto> : <div className="leitura crua">{dados.paginas[0]?.texto.trim() || 'Esta página não tem texto.'}</div>}
       <p className="acoes">
         {pagina > 1 && ir(pagina - 1, 'Anterior')}
         {pagina < dados.total && ir(pagina + 1, 'Próxima')}

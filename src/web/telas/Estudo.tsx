@@ -63,7 +63,8 @@ export function Estudo() {
         <section>
           <h2>Materiais</h2>
           <ul className="fichas">
-            {estudo.materiais.map((m) => (
+            {/* o que é de uma matéria aparece dentro dela */}
+            {estudo.materiais.filter((m) => !m.materiaId || m.faltam > 0).map((m) => (
               <Segurar key={m.id} opcoes={doMaterial(m, recarregar)}>
                 <Link to={m.faltam === 0 && m.paginas > 0 ? `/materiais/${m.id}` : `/importar/${m.id}`}><Veio origem={m.origem} /><b>{m.titulo}</b>
                   {m.faltam > 0 ? <small className="pendente">{m.faltam} para conferir</small>
