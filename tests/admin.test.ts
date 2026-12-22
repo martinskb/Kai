@@ -118,7 +118,7 @@ test('a lista traz só o combinado, com os totais certos', async () => {
   await responder(ids[1], { resposta: 'E' })
   await responder(ids[1], { resposta: null })
   expect(await achar('chefe')).toEqual({
-    id: expect.any(String), usuario: 'chefe', admin: true, bloqueado: false, trocarSenha: false,
+    id: expect.any(String), usuario: 'chefe', admin: true, bloqueado: false, trocarSenha: false, temFoto: false,
     criadaEm: expect.any(String), ultimoAcesso: expect.any(String), materias: 2, questoes: 2, respostas: 2, acertos: 1,
   })
 })
@@ -196,4 +196,20 @@ test('excluir leva a conta e tudo o que é dela, e só dela; quem administra nã
   expect((await pedir('DELETE', `/api/pessoas/${id}`, chefe)).status).toBe(404)
   expect((await pedir('DELETE', `/api/pessoas/${(await achar('chefe')).id}`, chefe)).status).toBe(404)
   expect((await pessoas()).some((p: { usuario: string }) => p.usuario === 'chefe')).toBe(true)
+})
+
+test('a foto de cada pessoa aparece só para quem administra', async () => {
+  await criarConta(auth, 'retratada', senha)
+  const { id } = await achar('retratada')
+  const rota = `/api/pessoas/${id}/foto`
+  expect((await pedir('GET', rota, chefe)).status).toBe(404)
+  const comum = await entrar('retratada')
+  expect((await pedir('PUT', '/api/perfil/foto', comum, { imagem: 'data:image/jpeg;base64,/9j/4AAQ' })).status).toBe(200)
+  expect((await achar('retratada')).temFoto).toBe(true)
+  expect((await achar('chefe')).temFoto).toBe(false)
+  const r = await pedir('GET', rota, chefe)
+  expect([r.status, r.headers.get('content-type')]).toEqual([200, 'image/jpeg'])
+  expect(Buffer.from(await r.arrayBuffer()).toString('base64')).toBe('/9j/4AAQ')
+  expect((await pedir('GET', rota, comum)).status).toBe(404)
+  expect((await pedir('GET', rota)).status).toBe(401)
 })

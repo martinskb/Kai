@@ -157,6 +157,7 @@ export const simulado = pgTable('simulado', {
   // o id da tentativa já nasce aqui: corrigir duas vezes não conta em dobro
   questoes: jsonb().$type<{ id: string; tentativa: string }[]>().notNull(),
   respostas: jsonb().$type<Record<string, string>>().notNull().default({}),
+  origem: origem(),
   comecouEm: quando('comecou_em'),
   terminouEm: timestamp('terminou_em', { withTimezone: true }),
   resultado: jsonb().$type<{ certas: number; erradas: number; emBranco: number; nota: number; materias: { id: string; nome: string; certas: number; total: number }[] }>(),
@@ -176,6 +177,7 @@ export const ficha = pgTable('ficha', {
   materiaId: uuid('materia_id').notNull().references(() => materia.id, { onDelete: 'cascade' }),
   frente: text().notNull(),
   verso: text().notNull(),
+  origem: origem(),
   // em dias
   intervalo: integer().notNull(),
   volta: date().notNull(),

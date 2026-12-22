@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm'
-import { beforeAll, expect, test, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { appDoEndereco } from '../src/apps'
 import { criarApp } from '../src/server/app'
 import { criarAuth, type Auth } from '../src/server/auth'
 import { desconectar, listarConexoes } from '../src/server/conexoes'
 import { criarConta, trocarSenha } from '../src/server/contas'
 import { abrirBanco } from '../src/server/db/local'
-import { user, type Db } from '../src/server/db/schema'
-import { bloquear } from '../src/server/regras/pessoas'
+import { limite, user, type Db } from '../src/server/db/schema'
+import { bloquear, tornarAdmin } from '../src/server/regras/pessoas'
 
 const base = 'http://localhost:5173'
 const volta = 'https://claude.ai/api/mcp/auth_callback'
@@ -87,6 +87,8 @@ async function usar(token: string, name: string, args: unknown = {}) {
 
 const avisados: string[] = []
 
+// cada teste começa sem ter gastado os registros desta rede
+beforeEach(async () => { await db.delete(limite) })
 beforeAll(async () => {
   db = await abrirBanco()
   auth = criarAuth(db, { segredo: 'segredo-ficticio-so-de-teste-0123456789-abcdefghij', baseURL: base })
@@ -127,7 +129,7 @@ test('conectar, ler, criar rascunho e desconectar', async () => {
   expect(await (await app.request('/api/conexoes', { headers: { cookie } })).json()).toEqual([{ app: 'claude', nome: 'Claude', ids: [client_id] }])
 
   const { tools } = await pedir(token, 'tools/list')
-  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'listar_rascunhos', 'editar_rascunho', 'ligar_material', 'enviar_material', 'completar_material', 'criar_materia', 'listar_conteudos', 'ler_conteudo', 'criar_conteudo', 'editar_conteudo', 'ver_trilha', 'definir_trilha', 'renomear', 'apagar'])
+  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'listar_rascunhos', 'editar_rascunho', 'ligar_material', 'enviar_material', 'completar_material', 'criar_materia', 'listar_conteudos', 'ler_conteudo', 'criar_conteudo', 'editar_conteudo', 'ver_trilha', 'definir_trilha', 'ver_simulados', 'criar_simulado', 'criar_diagnostico', 'ver_simulado', 'entregar_simulado', 'listar_fichas', 'criar_fichas', 'editar_ficha', 'guardar_video', 'resumir_video', 'ver_cronograma', 'definir_cronograma', 'renomear', 'apagar'])
 
   const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'INSS' })
   const guardado = await json('/api/materiais', { estudo, titulo: 'Apostila', rascunhos: [], paginas: ['A posse ocorre em 30 dias.\0', 'O EXERCÍCIO começa em 15 dias.'] }, cookie)
@@ -379,4 +381,101 @@ test('material ligado à matéria, fonte da questão, descartes com motivo e ras
   // apagar a matéria devolve o material ao estudo, sem perder o texto
   await usar(token, 'apagar', { tipo: 'materia', id: materia, confirmado: true })
   expect((await doEstudo()).materiais.find((m: { id: string }) => m.id === resumo)).toMatchObject({ paginas: 1, materia: null })
+})
+
+const questaoCerta = { tipo: 'certo_errado', enunciado: 'A posse ocorre em 30 dias.', gabarito: 'C', explicacao: 'Está na lei.' }
+
+test('o assistente faz prova, fichas e cronograma', async () => {
+  await criarConta(auth, 'aluna', senha)
+  const { cookie, token } = await conectar('aluna')
+  const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'Concurso' })
+  const { id: materia } = await usar(token, 'criar_materia', { estudo, nome: 'Lei' })
+  expect(await usar(token, 'criar_simulado', { estudo, quantas: 1 })).toEqual({ erro: 'Este estudo ainda não tem questões.' })
+  const { id: questao } = await (await json(`/api/materias/${materia}/questoes`, questaoCerta, cookie)).json()
+
+  const { simulado } = await usar(token, 'criar_simulado', { estudo, quantas: 1 })
+  expect(await usar(token, 'criar_simulado', { estudo, quantas: 1 })).toEqual({ erro: expect.stringContaining('Já há uma prova aberta') })
+  expect(await usar(token, 'ver_simulado', { simulado })).toMatchObject({ resultado: null, questoes: [{ id: questao, gabarito: null, explicacao: null }] })
+  expect(await usar(token, 'entregar_simulado', { simulado, respostas: [{ questao, resposta: 'C' }] })).toMatchObject({ resultado: { certas: 1 }, questoes: [{ gabarito: 'C' }] })
+  expect(await usar(token, 'entregar_simulado', { simulado, respostas: [] })).toEqual({ erro: 'Esta prova já foi entregue.' })
+  expect(await usar(token, 'ver_simulados', { estudo })).toMatchObject({ feitos: [{ id: simulado, origem: 'claude' }] })
+
+  const { fichas: [ficha] } = await usar(token, 'criar_fichas', { materia, fichas: [{ pergunta: 'Prazo da posse?', resposta: '30 dias' }, { pergunta: 'Exercício?', resposta: '15 dias' }] })
+  expect(await usar(token, 'criar_fichas', { materia, fichas: [{ pergunta: ' ', resposta: 'x' }] })).toEqual({ erro: 'Escreva a pergunta.' })
+  expect(await usar(token, 'editar_ficha', { ficha, resposta: 'Trinta dias' })).toEqual({ salva: true })
+  expect(await usar(token, 'listar_fichas', { estudo })).toContainEqual(expect.objectContaining({ id: ficha, propria: true, pergunta: 'Prazo da posse?', resposta: 'Trinta dias' }))
+  expect((await (await app.request(`/api/estudos/${estudo}/revisao`, { headers: { cookie } })).json()).fichas[0].origem).toBe('claude')
+  expect(await usar(token, 'apagar', { tipo: 'ficha', id: ficha })).toMatchObject({ apagado: false })
+  expect(await usar(token, 'apagar', { tipo: 'ficha', id: ficha, confirmado: true })).toMatchObject({ apagado: true })
+  expect(await usar(token, 'listar_fichas', { estudo })).toHaveLength(1)
+
+  expect(await usar(token, 'definir_cronograma', { estudos: [{ estudo, prova: '2030-01-10' }] })).toEqual({ erro: expect.stringContaining('Falta a semana') })
+  const semana = [0, 60, 60, 60, 60, 60, 0]
+  expect(await usar(token, 'definir_cronograma', { semana })).toMatchObject({ semana, estudos: [{ prova: null, dentro: true }] })
+  expect(await usar(token, 'definir_cronograma', { estudos: [{ estudo, prova: '2030-01-10' }] })).toMatchObject({ semana, estudos: [{ prova: '2030-01-10', dentro: true }] })
+  expect(await usar(token, 'definir_cronograma', { estudos: [{ estudo, prova: 'amanhã' }] })).toEqual({ erro: 'Confira a data da prova.' })
+  expect(await usar(token, 'guardar_video', { materia, link: 'https://exemplo.com' })).toEqual({ erro: 'Este link não é de um vídeo do YouTube.' })
+
+  const outra = (await conectar('joao')).token
+  for (const [nome, args] of [
+    ['ver_simulados', { estudo }], ['criar_simulado', { estudo, quantas: 1 }], ['criar_diagnostico', { estudo }], ['ver_simulado', { simulado }], ['entregar_simulado', { simulado, respostas: [] }],
+    ['listar_fichas', { estudo }], ['criar_fichas', { materia, fichas: [{ pergunta: 'x', resposta: 'x' }] }], ['editar_ficha', { ficha: (await usar(token, 'listar_fichas', { estudo }))[0].id, resposta: 'x' }],
+    ['guardar_video', { materia, link: 'https://youtu.be/dQw4w9WgXcQ' }], ['definir_cronograma', { semana, estudos: [{ estudo }] }],
+  ] as const) expect(await usar(outra, nome, args), nome).toEqual({ erro: expect.stringContaining('Não encontrei') })
+})
+
+test('só o assistente de quem administra entra em outras contas', async () => {
+  for (const nome of ['dono', 'visitada']) await criarConta(auth, nome, senha)
+  await tornarAdmin(db, 'dono')
+  const [dono, visitada] = [await conectar('dono'), await conectar('visitada')]
+  const nomes = (l: { nome: string }[]) => l.map((e) => e.nome)
+
+  avisados.length = 0
+  const { id: estudo } = await usar(dono.token, 'criar_estudo', { nome: 'Teste', pessoa: 'Visitada' })
+  const [{ id: dela }] = await db.select({ id: user.id }).from(user).where(eq(user.username, 'visitada'))
+  expect(avisados).toEqual([dela])
+  expect(nomes(await usar(visitada.token, 'listar_estudos'))).toEqual(['Teste'])
+  expect(await usar(dono.token, 'listar_estudos')).toEqual([])
+  expect(nomes(await usar(dono.token, 'listar_estudos', { pessoa: 'visitada' }))).toEqual(['Teste'])
+  // o identificador sozinho não basta: sem dizer de quem, vale a própria conta
+  expect(await usar(dono.token, 'criar_materia', { estudo, nome: 'm' })).toEqual({ erro: expect.stringContaining('Não encontrei') })
+  for (const pessoa of ['ninguem', '%']) expect(await usar(dono.token, 'listar_estudos', { pessoa })).toEqual({ erro: expect.stringContaining('Não encontrei esta pessoa') })
+
+  // campo com o nome errado não acaba na conta de quem administra
+  expect((await usar(dono.token, 'criar_estudo', { nome: 'Perdido', usuario: 'visitada' })).erro).toBeTruthy()
+  expect(await usar(dono.token, 'listar_estudos')).toEqual([])
+
+  const lista = JSON.stringify(await usar(dono.token, 'listar_pessoas'))
+  expect(lista).toContain('visitada')
+  expect(lista).not.toMatch(/@|senha"|"id"/)
+
+  // para quem não administra, o campo não existe e nada muda de conta
+  expect(await pedir(visitada.token, 'tools/call', { name: 'listar_pessoas', arguments: {} }).catch(() => null)).not.toMatchObject({ content: expect.anything(), isError: false })
+  expect(nomes(await usar(visitada.token, 'listar_estudos', { pessoa: 'dono' }))).toEqual(['Teste'])
+  expect(JSON.stringify((await pedir(visitada.token, 'tools/list')).tools)).not.toContain('"pessoa"')
+
+  // deixar de administrar vale no pedido seguinte
+  await db.update(user).set({ admin: false }).where(eq(user.username, 'dono'))
+  expect(await usar(dono.token, 'listar_estudos', { pessoa: 'visitada' })).toEqual([])
+  await tornarAdmin(db, 'dono')
+})
+
+test('vários assistentes ao mesmo tempo, cada um na sua conta', async () => {
+  const contas = Array.from({ length: 6 }, (_, i) => `junto${i}`)
+  for (const nome of contas) await criarConta(auth, nome, senha)
+  // dois assistentes por pessoa
+  const ligados = await Promise.all([...contas, ...contas].map(async (nome) => ({ nome, token: (await conectar(nome)).token })))
+  const chefe = (await conectar('dono')).token
+  await Promise.all(ligados.flatMap(({ nome, token }, i) => [1, 2, 3].map((n) => usar(token, 'criar_estudo', { nome: `${nome} ${i} ${n}` }))))
+  await Promise.all(contas.map((pessoa) => usar(chefe, 'criar_estudo', { nome: `${pessoa} chefe`, pessoa })))
+  const [vistos, peloChefe] = await Promise.all([
+    Promise.all(ligados.map(({ token }) => usar(token, 'listar_estudos'))),
+    Promise.all(contas.map((pessoa) => usar(chefe, 'listar_estudos', { pessoa }))),
+  ])
+  vistos.concat(peloChefe).forEach((lista: { nome: string }[], i) => {
+    const nome = contas[i % 6]
+    expect(lista).toHaveLength(7)
+    expect(lista.every((e) => e.nome.startsWith(`${nome} `)), nome).toBe(true)
+  })
+  expect(await usar(chefe, 'listar_estudos')).toEqual([])
 })

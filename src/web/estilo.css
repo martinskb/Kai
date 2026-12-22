@@ -345,7 +345,9 @@ details .papel { width: 7rem; margin-top: 1rem; }
 .pessoa p { margin: .15rem 0 0; }
 .pessoa .discreto { min-height: 44px; padding: 0; background: none; color: var(--fraco); font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
 
-.pessoas li { flex-wrap: wrap; justify-content: space-between; }
+.pessoas li { flex-wrap: wrap; }
+.pessoas .avatar { flex: none; align-self: flex-start; width: 3.5rem; height: 3.5rem; }
+.pessoas .avatar + div { flex: 1; min-width: 12rem; }
 .pessoas p { margin: .25rem 0 0; }
 .pessoas .nome { font-size: 1.35rem; font-weight: 400; }
 .acesso { background: var(--texto); color: var(--fundo); padding: 1.25rem; }

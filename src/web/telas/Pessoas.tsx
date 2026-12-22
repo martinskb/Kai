@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { criarPessoa, listarPessoas } from '../../server/regras/pessoas'
 import { api } from '../api'
 import { Erro, Esqueleto, useDados } from '../comum'
+import { Avatar } from '../marca'
 
 // as datas chegam em texto pelo JSON
 type Pessoa = Omit<Awaited<ReturnType<typeof listarPessoas>>[number], 'criadaEm' | 'ultimoAcesso'> & { criadaEm: string; ultimoAcesso: string | null }
@@ -98,6 +99,7 @@ function Linha({ pessoa: p, enviando, fazer }: {
   }
   return (
     <li>
+      <Avatar foto={p.temFoto ? `/api/pessoas/${p.id}/foto` : null} usuario={p.usuario ?? ''} />
       <div>
         <strong className="nome">{p.usuario}</strong>{situacao && <span> ({situacao})</span>}
         <p>

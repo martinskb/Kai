@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { App } from '../apps'
 import { linkDoVideo, videoDe } from '../youtube'
 import type { Db } from './db/schema'
 import { acentos, FORMATO_DAS_PARTES, juntar, parte } from './edital'
@@ -8,7 +9,7 @@ import { buscarConteudo, criarConteudo, editarConteudo } from './regras/conteudo
 import { RegraInvalida } from './regras/questoes'
 
 /** O título vem da página aberta do YouTube, sem chave nem conta. */
-export async function guardarVideo(db: Db, userId: string, materiaId: string, link: string) {
+export async function guardarVideo(db: Db, userId: string, materiaId: string, link: string, origem: App | null = null) {
   const video = videoDe(link)
   if (!video) throw new RegraInvalida('Este link não é de um vídeo do YouTube.')
   const endereco = linkDoVideo(video)
@@ -16,7 +17,7 @@ export async function guardarVideo(db: Db, userId: string, materiaId: string, li
   if (!r || r.status === 429 || r.status >= 500) throw new RegraInvalida('O YouTube não respondeu. Tente daqui a pouco.')
   if (!r.ok) throw new RegraInvalida('Este vídeo não existe, é fechado ou só toca no YouTube.')
   const { title } = z.object({ title: z.string().trim().catch('') }).parse(await r.json())
-  return criarConteudo(db, userId, materiaId, { titulo: title.slice(0, 200) || 'Vídeo do YouTube', texto: '', endereco })
+  return criarConteudo(db, userId, materiaId, { titulo: title.slice(0, 200) || 'Vídeo do YouTube', texto: '', endereco }, origem)
 }
 
 /** O Gemini assiste pelo link. Nulo quando não é um vídeo da pessoa. */

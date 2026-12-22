@@ -1,6 +1,7 @@
 import { and, asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { somarDias } from '../../cronograma'
+import type { App } from '../../apps'
 import { COMO_FOI, proximoIntervalo, type ComoFoi } from '../../revisao'
 import { estudo, ficha, materia, questao, revisao, type Db } from '../db/schema'
 import { dataDe } from './cronograma'
@@ -73,9 +74,14 @@ const minha = (db: Db, userId: string, id: string) =>
   and(eq(ficha.id, id), inArray(ficha.materiaId, db.select({ id: materia.id }).from(materia).where(eq(materia.userId, userId))))
 
 /** Nulo quando a matéria não é da pessoa. */
-export async function criarFicha(db: Db, userId: string, { materia: materiaId, frente, verso }: z.output<typeof novaFicha>) {
+export async function criarFichas(db: Db, userId: string, materiaId: string, fichas: { frente: string; verso: string }[], origem: App | null = null) {
   if (!(await materiaExiste(db, userId, materiaId))) return null
-  return (await db.insert(ficha).values({ materiaId, frente, verso, ...noDia(1) }).returning({ id: ficha.id }))[0]
+  return db.insert(ficha).values(fichas.map(({ frente, verso }) => ({ materiaId, frente, verso, origem, ...noDia(1) }))).returning({ id: ficha.id })
+}
+
+export async function buscarFicha(db: Db, userId: string, id: string) {
+  const [achada] = await db.select().from(ficha).where(minha(db, userId, id))
+  return achada
 }
 
 /** Mudar o texto não mexe em quando ela volta. */

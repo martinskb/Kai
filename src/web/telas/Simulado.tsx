@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import type { simuladosDoEstudo, verSimulado } from '../../server/regras/simulado'
 import { api } from '../api'
 import { Sinal, tomDaMateria } from '../capa'
+import { Veio } from '../conexoes'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 import { Escolha } from '../escolha'
 import { totais, useEstudos, type ListaDeMaterias } from '../estudos'
@@ -41,7 +42,7 @@ export function Simulados() {
         <section>
           <h2>Já feitos</h2>
           <ul className="fichas">
-            {feitos.map((s) => <li key={s.id}><Link to={`/simulados/${s.id}`}><b>{new Date(s.comecouEm).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}</b><small>{s.diagnostico ? `Diagnóstico, ${s.total} questões` : <>{s.total} questões, nota {numero(s.nota!)}</>}</small></Link></li>)}
+            {feitos.map((s) => <li key={s.id}><Link to={`/simulados/${s.id}`}><Veio origem={s.origem} /><b>{new Date(s.comecouEm).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}</b><small>{s.diagnostico ? `Diagnóstico, ${s.total} questões` : <>{s.total} questões, nota {numero(s.nota!)}</>}</small></Link></li>)}
           </ul>
         </section>
       )}

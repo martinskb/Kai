@@ -4,6 +4,7 @@ import { emDias, proximoIntervalo, type ComoFoi } from '../../revisao'
 import type { fichasDoEstudo } from '../../server/regras/revisao'
 import { api } from '../api'
 import { Sinal, tomDaMateria } from '../capa'
+import { Veio } from '../conexoes'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 import { useEstudos, type ListaDeMaterias } from '../estudos'
 import { daFicha, Mais, Segurar } from '../opcoes'
@@ -35,7 +36,7 @@ export function Erros() {
         <h3>{m.nome}</h3>
         <ul className="fichas erros">
           {dela.map((f) => {
-            const linha = (para: string) => <Link to={para}><b>{f.enunciado}</b><small>{emDias(diasAte(dados.hoje, f.volta))}</small></Link>
+            const linha = (para: string) => <Link to={para}><Veio origem={f.origem} /><b>{f.enunciado}</b><small>{emDias(diasAte(dados.hoje, f.volta))}</small></Link>
             return proprias
               ? <Segurar key={f.id} opcoes={daFicha(f, id!, recarregar)}>{linha(`/estudos/${id}/fichas/${f.id}`)}</Segurar>
               : <li key={f.id}>{linha(`/estudos/${id}/revisao?questao=${f.id}`)}</li>

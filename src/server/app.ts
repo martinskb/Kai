@@ -26,7 +26,7 @@ import { apagarConteudo, marcarLido, buscarConteudo, listarConteudos } from './r
 import { lerEndereco } from './documento'
 import { criarMcp, type LerDocumento } from './mcp'
 import { criarSimulado, entregarSimulado, novoSimulado, responderNoSimulado, respostaNoSimulado, respostasNoSimulado, simuladosDoEstudo, verSimulado } from './regras/simulado'
-import { apagarFicha, comoFoi, criarFicha, editarFicha, fichasDoEstudo, novaFicha, revisar, revisarFicha } from './regras/revisao'
+import { apagarFicha, comoFoi, criarFichas, editarFicha, fichasDoEstudo, novaFicha, revisar, revisarFicha } from './regras/revisao'
 import { apagarEstudo, criarEstudo, estiloDoEstudo, estudoEditado, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
   acrescentarPaginas, maisPaginas, MAXIMO_DO_LIVRO, apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial, marcarPagina } from './regras/materiais'
@@ -137,7 +137,8 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
 
   const base = auth.options.baseURL
   const mcp = enderecoDoMcp(base)
-  const servidorMcp = criarMcp(db, lerDocumento, avisos?.avisar)
+  const podeMontar = (pessoa: string) => podeTentar(db, `montar:${pessoa}`, 60)
+  const servidorMcp = criarMcp({ db, lerDocumento, avisar: avisos?.avisar, chaveGemini, podeMontar })
   const metadados = oauthProviderAuthServerMetadata(auth)
   // o endereço do login tem caminho (/api/auth), e a norma põe esse caminho depois do "well-known"
   app.get('/.well-known/oauth-authorization-server/api/auth', (c) => metadados(c.req.raw))
@@ -194,6 +195,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
       await next()
     })
   }
+  app.get('/api/pessoas/:id/foto', async (c) => {
+    const imagem = await buscarFoto(db, c.req.param('id'))
+    if (!imagem) return c.notFound()
+    return c.body(Buffer.from(imagem.slice(imagem.indexOf(',') + 1), 'base64'), 200, { 'content-type': 'image/jpeg', 'cache-control': 'private, no-cache' })
+  })
   app.get('/api/pessoas', async (c) => c.json(await listarPessoas(db)))
   app.post('/api/pessoas', async (c) => {
     const { usuario } = novaPessoa.parse(await corpo(c))
@@ -350,10 +356,9 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     }), 201)
   })
   // cada matéria do edital gasta uns três pedidos: cabe um edital grande, não um laço sem fim
-  const podeMontar = (c: Context) => podeTentar(db, `montar:${c.get('userId')}`, 60)
   app.post('/api/materiais/:id/edital', async (c) => {
     const { cargo } = pedidoDoEdital.parse(await corpo(c))
-    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    if (!(await podeMontar(c.get('userId')))) return c.json(muitas, 429)
     const lido = await lerEdital(db, chaveGemini, c.get('userId'), c.req.param('id'), cargo)
     return lido ? c.json(lido) : c.notFound()
   })
@@ -373,7 +378,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.post('/api/estudos/:id/assuntos', async (c) => {
     const [userId, id] = [c.get('userId'), c.req.param('id')]
     if (!(await oQueMaisCai(db, userId, id))) return c.notFound()
-    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    if (!(await podeMontar(c.get('userId')))) return c.json(muitas, 429)
     await separarPorAssunto(db, chaveGemini, userId, id)
     return c.json(await oQueMaisCai(db, userId, id))
   })
@@ -387,7 +392,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   })
   app.post('/api/estudos/:id/diagnostico', async (c) => {
     if (!(await simuladosDoEstudo(db, c.get('userId'), c.req.param('id')))) return c.notFound()
-    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    if (!(await podeMontar(c.get('userId')))) return c.json(muitas, 429)
     return c.json(await criarDiagnostico(db, chaveGemini, c.get('userId'), c.req.param('id')), 201)
   })
   app.get('/api/simulados/:id', async (c) => {
@@ -411,8 +416,9 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     return await revisar(db, c.get('userId'), c.req.param('id'), como, intervalo) ? c.json({ como }) : c.notFound()
   })
   app.post('/api/fichas', async (c) => {
-    const nova = await criarFicha(db, c.get('userId'), novaFicha.parse(await corpo(c)))
-    return nova ? c.json(nova, 201) : c.notFound()
+    const nova = novaFicha.parse(await corpo(c))
+    const feitas = await criarFichas(db, c.get('userId'), nova.materia, [nova])
+    return feitas ? c.json(feitas[0], 201) : c.notFound()
   })
   app.put('/api/fichas/:id', async (c) => (await editarFicha(db, c.get('userId'), c.req.param('id'), novaFicha.parse(await corpo(c)))) ? c.json({ salva: true }) : c.notFound())
   app.delete('/api/fichas/:id', async (c) => (await apagarFicha(db, c.get('userId'), c.req.param('id'))) ? c.json({ apagada: true }) : c.notFound())
@@ -426,7 +432,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   })
   app.post('/api/estudos/:id/trilha', async (c) => {
     if (!(await verTrilha(db, c.get('userId'), c.req.param('id')))) return c.notFound()
-    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    if (!(await podeMontar(c.get('userId')))) return c.json(muitas, 429)
     return c.json(await montarTrilha(db, chaveGemini, c.get('userId'), c.req.param('id')), 201)
   })
   app.put('/api/estudos/:id/trilha', async (c) => {
@@ -443,7 +449,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.post('/api/materias/:id/resumos', async (c) => {
     const dona = await daPessoaAMateria(c)
     if (!dona) return c.notFound()
-    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    if (!(await podeMontar(c.get('userId')))) return c.json(muitas, 429)
     return c.json(await escreverResumos(db, chaveGemini, c.get('userId'), dona), 201)
   })
   app.post('/api/materias/:id/questoes-do-texto', async (c) => {
@@ -452,7 +458,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     if (!dona) return c.notFound()
     const texto = await textoDaMateria(db, dona.id)
     if (!texto) throw new RegraInvalida('Falta um texto nesta matéria para criar questões.')
-    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    if (!(await podeMontar(c.get('userId')))) return c.json(muitas, 429)
     const novas = await criarDoTexto(chaveGemini, dona.nome, texto, quantas, tipo, await estiloDoEstudo(db, c.get('userId'), dona.estudoId))
     return c.json(await criarMaterial(db, c.get('userId'), {
       estudo: dona.estudoId, titulo: `Questões: ${dona.nome}`,
@@ -473,7 +479,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     return livro ? c.json(livro) : c.notFound()
   })
   app.post('/api/materiais/:id/capitulos', async (c) => {
-    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    if (!(await podeMontar(c.get('userId')))) return c.json(muitas, 429)
     return await acharCapitulos(db, chaveGemini, c.get('userId'), c.req.param('id')) ? c.json({ achados: true }, 201) : c.notFound()
   })
   app.post('/api/materiais/:id/livro', async (c) => {
@@ -482,7 +488,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     return feito ? c.json(feito, 201) : c.notFound()
   })
   app.post('/api/materiais/:id/capitulos/:n/questoes', async (c) => {
-    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    if (!(await podeMontar(c.get('userId')))) return c.json(muitas, 429)
     const feito = await exercitarCapitulo(db, chaveGemini, c.get('userId'), c.req.param('id'), Number(c.req.param('n')))
     return feito ? c.json(feito, 201) : c.notFound()
   })
@@ -502,7 +508,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   })
   app.post('/api/conteudos/:id/resumo', async (c) => {
     if (!(await buscarConteudo(db, c.get('userId'), c.req.param('id')))) return c.notFound()
-    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    if (!(await podeMontar(c.get('userId')))) return c.json(muitas, 429)
     return (await resumirVideo(db, chaveGemini, c.get('userId'), c.req.param('id'))) ? c.json({ feito: true }) : c.notFound()
   })
   app.get('/api/conteudos/:id', async (c) => {

@@ -8,10 +8,10 @@ async function embaralhar(token: string) {
 }
 
 /** Quem é a pessoa deste acesso, conferido a cada pedido: bloquear ou desconectar vale na hora. */
-export async function pessoaDoAcesso(db: Db, cabecalho: string | undefined, recurso: string): Promise<{ id: string; app: App } | null> {
+export async function pessoaDoAcesso(db: Db, cabecalho: string | undefined, recurso: string): Promise<{ id: string; app: App; admin: boolean } | null> {
   const token = /^Bearer ([A-Za-z0-9._~+/-]{1,200}=*)$/i.exec(cabecalho ?? '')?.[1]
   if (!token) return null
-  const [achado] = await db.select({ id: user.id, resources: oauthAccessToken.resources, scopes: oauthAccessToken.scopes, enderecos: oauthClient.redirectUris })
+  const [achado] = await db.select({ id: user.id, admin: user.admin, resources: oauthAccessToken.resources, scopes: oauthAccessToken.scopes, enderecos: oauthClient.redirectUris })
     .from(oauthAccessToken).innerJoin(user, eq(user.id, oauthAccessToken.userId))
     .innerJoin(oauthClient, eq(oauthClient.clientId, oauthAccessToken.clientId))
     .where(and(
@@ -22,7 +22,7 @@ export async function pessoaDoAcesso(db: Db, cabecalho: string | undefined, recu
         .where(and(eq(oauthConsent.userId, oauthAccessToken.userId), eq(oauthConsent.clientId, oauthAccessToken.clientId)))),
     ))
   const app = achado?.enderecos.map(appDoEndereco)[0]
-  return app && achado.resources?.includes(recurso) && achado.scopes.includes('estudos') ? { id: achado.id, app } : null
+  return app && achado.resources?.includes(recurso) && achado.scopes.includes('estudos') ? { id: achado.id, app, admin: achado.admin } : null
 }
 
 /** Uma linha por aplicativo, mesmo que a pessoa tenha conectado mais de uma vez. */

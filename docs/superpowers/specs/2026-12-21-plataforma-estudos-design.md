@@ -119,7 +119,8 @@ perfil, leitor de provas com gabarito, questões criadas de um texto e parecidas
 - **Dúvidas:** o banco acha as páginas pela busca em português, o Kai corta por tópico e manda ao Gemini só os melhores trechos (até uns 5 mil caracteres). A resposta cita a fonte; sem trecho, nenhum pedido é gasto; pergunta igual reaproveita a resposta.
 - **Edital com o Gemini:** lê o texto guardado, pergunta o cargo, cria as matérias com os tópicos e escreve resumos e questões, uma matéria por vez. As questões entram como rascunho. Regras de nota e data da prova ainda não são guardadas.
 - **MCP:** estante, leitura, ligar material, rascunhos (ver e editar), fonte por questão e `descartadas` com o motivo.
-- **Administrador** exclui usuários.
+- **Administrador** exclui usuários e vê a foto de cada um. O assistente dele, e só o dele, lê e muda as outras contas pelo campo `pessoa` das ferramentas; os demais ficam presos à própria conta.
+- **MCP** também faz simulados, diagnóstico, fichas, vídeos e cronograma.
 - **Trilha:** `estudo.trilha` guarda as etapas na ordem. O Gemini ou o assistente montam, a pessoa reordena, tira e acrescenta.
 - **Rever:** cada questão tem um tópico com a página que o explica. Errou, o tópico aparece antes da etapa da vez; acertou, some. É calculado das respostas, sem mexer na ordem da pessoa.
 - **Livro dentro do estudo:** capítulos pelo índice do PDF ou, sem ele, pelo Gemini. Vira uma matéria, uma etapa por capítulo e 10 exercícios de cada um, como rascunho. Até 1500 páginas; o arquivo não é guardado.

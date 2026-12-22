@@ -1,15 +1,15 @@
-import { and, count, eq, sql } from 'drizzle-orm'
+import { and, count, eq, exists, or, sql } from 'drizzle-orm'
 import type { Auth } from '../auth'
 import { desconectar } from '../conexoes'
 import { criarConta, trocarSenha } from '../contas'
-import { materia, questao, session, tentativa, user, type Db } from '../db/schema'
+import { foto, materia, questao, session, tentativa, user, type Db } from '../db/schema'
 
 // 32 sinais, sem l, o, 0 e 1: cada byte sorteia um deles sem favorecer nenhum
 const SINAIS = 'abcdefghijkmnpqrstuvwxyz23456789'
 const sortearSenha = () =>
   [...crypto.getRandomValues(new Uint8Array(12))].map((b) => SINAIS[b % 32]).join('').replace(/(.{4})(?=.)/g, '$1-')
 
-/** Só o combinado com quem usa: nada de conteúdo, foto, e-mail interno ou desempenho por matéria. */
+/** Só o combinado com quem usa: nada de conteúdo, e-mail interno ou desempenho por matéria. */
 export async function listarPessoas(db: Db) {
   const materias = db.select({ userId: materia.userId, total: count().as('materias') })
     .from(materia).groupBy(materia.userId).as('m')
@@ -23,7 +23,7 @@ export async function listarPessoas(db: Db) {
   const numero = (coluna: unknown) => sql`coalesce(${coluna}, 0)`.mapWith(Number)
   return db.select({
     id: user.id, usuario: user.username, admin: user.admin, bloqueado: user.bloqueado, trocarSenha: user.trocarSenha,
-    criadaEm: user.createdAt, ultimoAcesso: user.ultimoAcesso,
+    temFoto: exists(db.select({ um: sql`1` }).from(foto).where(eq(foto.userId, user.id))).mapWith(Boolean), criadaEm: user.createdAt, ultimoAcesso: user.ultimoAcesso,
     materias: numero(materias.total), questoes: numero(questoes.total),
     respostas: numero(respostas.total), acertos: numero(respostas.acertos),
   }).from(user)
@@ -41,6 +41,12 @@ export async function criarPessoa(auth: Auth, usuario: string): Promise<{ usuari
 
 // quem administra não é alvo das ações da tela, nem por engano
 const alvo = (id: string) => and(eq(user.id, id), eq(user.admin, false))
+
+/** A conta em que o assistente de quem administra vai mexer: a própria ou a de alguém que não administra. */
+export async function contaDe(db: Db, quem: string, usuario: string): Promise<string | undefined> {
+  const [achada] = await db.select({ id: user.id }).from(user).where(and(eq(user.username, usuario.trim().toLowerCase()), or(eq(user.id, quem), eq(user.admin, false))))
+  return achada?.id
+}
 
 export async function gerarSenha(db: Db, auth: Auth, id: string): Promise<{ usuario: string; senha: string } | null> {
   // a marca vem antes: se algo falhar no meio, a senha provisória nunca vira definitiva

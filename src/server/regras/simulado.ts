@@ -1,3 +1,4 @@
+import type { App } from '../../apps'
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { dividir, notaDe } from '../../simulado'
@@ -20,7 +21,7 @@ const fimDe = (s: Linha) => s.comecouEm.getTime() + s.minutos * 60_000
 const daPessoa = (userId: string, id: string) => and(eq(simulado.id, id), eq(simulado.userId, userId))
 
 /** Nulo quando o estudo não é da pessoa. */
-export async function criarSimulado(db: Db, userId: string, estudoId: string, { quantas, minutos, anulam }: z.output<typeof novoSimulado>) {
+export async function criarSimulado(db: Db, userId: string, estudoId: string, { quantas, minutos, anulam }: z.output<typeof novoSimulado>, origem: App | null = null) {
   const [dono] = await db.select({ id: estudo.id }).from(estudo).where(and(eq(estudo.id, estudoId), eq(estudo.userId, userId)))
   if (!dono) return null
   const materias = (await listarMaterias(db, userId)).filter((m) => m.estudoId === estudoId && m.totalQuestoes > 0)
@@ -30,7 +31,7 @@ export async function criarSimulado(db: Db, userId: string, estudoId: string, { 
     .orderBy(sql`exists (select 1 from ${tentativa} where ${tentativa.questaoId} = ${questao.id})`, sql`random()`)
   const partes = dividir(quantas, materias.map((m) => ({ id: m.id, peso: m.peso, tem: todas.filter((q) => q.materiaId === m.id).length })))
   const questoes = materias.flatMap((m) => todas.filter((q) => q.materiaId === m.id).slice(0, partes.get(m.id)).map((q) => ({ id: q.id, tentativa: crypto.randomUUID() })))
-  const [novo] = await db.insert(simulado).values({ userId, estudoId, minutos, anulam, questoes }).returning({ id: simulado.id })
+  const [novo] = await db.insert(simulado).values({ userId, estudoId, minutos, anulam, questoes, origem }).returning({ id: simulado.id })
   return novo
 }
 
@@ -89,7 +90,7 @@ export async function simuladosDoEstudo(db: Db, userId: string, estudoId: string
   return {
     regras: ultimo ? { questoes: ultimo.questoes.length, minutos: ultimo.minutos, anulam: ultimo.anulam } : e.regras,
     diagnosticado: feitos.some(valeComoDiagnostico),
-    feitos: feitos.map((s) => ({ id: s.id, diagnostico: s.diagnostico, comecouEm: s.comecouEm, total: s.questoes.length, nota: s.resultado?.nota ?? null })),
+    feitos: feitos.map((s) => ({ id: s.id, diagnostico: s.diagnostico, origem: s.origem, comecouEm: s.comecouEm, total: s.questoes.length, nota: s.resultado?.nota ?? null })),
   }
 }
 

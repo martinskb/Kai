@@ -117,7 +117,7 @@ function App() {
       </main>
     )
   }
-  if (pathname === '/conectar') return <Conectar usuario={usuario} />
+  if (pathname === '/conectar') return <Conectar usuario={usuario} admin={sessao.user.admin === true} />
   if (convite.mostrar && pathname === '/') return <Convite {...convite} />
   const telaCheia = /\/(treino|revisao|prova)$/.test(pathname)
   return (

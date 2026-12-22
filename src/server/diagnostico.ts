@@ -1,3 +1,4 @@
+import type { App } from '../apps'
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import { estudo, questao, simulado, tentativa, type Db } from './db/schema'
 import { criarDoQueSabe } from './leitor'
@@ -9,7 +10,7 @@ const MINUTOS_POR_QUESTAO = 2
 
 /** Poucas questões de cada matéria, para medir o que a pessoa já sabe. As que faltam, o Gemini cria sem passar pela conferência dela: ver antes estragaria a prova.
  * Nulo quando o estudo não é da pessoa. */
-export async function criarDiagnostico(db: Db, chaveGemini: string | undefined, userId: string, estudoId: string) {
+export async function criarDiagnostico(db: Db, chaveGemini: string | undefined, userId: string, estudoId: string, origem: App | null = null) {
   const [dono] = await db.select({ id: estudo.id }).from(estudo).where(and(eq(estudo.id, estudoId), eq(estudo.userId, userId)))
   if (!dono) return null
   const materias = (await listarMaterias(db, userId)).filter((m) => m.estudoId === estudoId)
@@ -37,6 +38,6 @@ export async function criarDiagnostico(db: Db, chaveGemini: string | undefined, 
   }
   const questoes = materias.flatMap((m) => tem(m.id).slice(0, cada).map((q) => ({ id: q.id, tentativa: crypto.randomUUID() })))
   if (questoes.length === 0) throw new RegraInvalida('Não consegui montar a prova. Tente daqui a pouco.')
-  const [novo] = await db.insert(simulado).values({ userId, estudoId, minutos: Math.max(10, questoes.length * MINUTOS_POR_QUESTAO), anulam: 0, diagnostico: true, questoes }).returning({ id: simulado.id })
+  const [novo] = await db.insert(simulado).values({ userId, estudoId, minutos: Math.max(10, questoes.length * MINUTOS_POR_QUESTAO), anulam: 0, diagnostico: true, origem, questoes }).returning({ id: simulado.id })
   return novo
 }

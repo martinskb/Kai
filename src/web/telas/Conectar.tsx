@@ -7,7 +7,7 @@ import { Simbolo } from '../conexoes'
 import { Logo } from '../marca'
 
 /** A pessoa decide se o assistente entra. O endereço da tela vem assinado pelo servidor, que confere tudo de novo. */
-export function Conectar({ usuario }: { usuario: string }) {
+export function Conectar({ usuario, admin }: { usuario: string; admin: boolean }) {
   const [endereco] = useSearchParams()
   const [erro, setErro] = useState('')
   const [permitindo, setPermitindo] = useState(false)
@@ -32,7 +32,8 @@ export function Conectar({ usuario }: { usuario: string }) {
       <div className={permitindo ? 'par juntos' : 'par'} aria-hidden="true"><Logo /><Simbolo app={app} /></div>
       <h1>Conectar {nome}?</h1>
       <p>Ele vai ver seus estudos, PDFs, questões e acertos. Também pode criar, mudar e apagar tudo isso.</p>
-      <p>O que ele criar, você confere antes.</p>
+      {admin && <p>Como você administra o Kai, ele também entra nas contas das outras pessoas.</p>}
+      <p>As questões que ele criar, você confere antes.</p>
       {erro && <p role="alert" className="erro">{erro}</p>}
       <p className="acoes">
         <button type="button" className="principal" disabled={permitindo} onClick={() => void responder(true)}>{permitindo ? 'Conectando…' : 'Permitir'}</button>
