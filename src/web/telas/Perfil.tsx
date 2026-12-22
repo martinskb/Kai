@@ -8,10 +8,12 @@ import { reduzir } from '../imagem'
 import { ComoInstalar, useInstalar } from '../instalar'
 import { CapaMateria } from '../capa'
 import { Avatar } from '../marca'
+import { NOMES_DOS_TONS, TONS, type Tom } from '../../tons'
+import { vestir } from '../tom'
 import type { ListaDeMaterias } from '../estudos'
 
-export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
-  usuario: string; admin: boolean; foto: string | null; trocarFoto: (foto: string | null) => void; sair: () => void; erroAoSair: string
+export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sair, erroAoSair }: {
+  usuario: string; admin: boolean; foto: string | null; trocarFoto: (foto: string | null) => void; tom: Tom; aoTrocarTom: () => void; sair: () => void; erroAoSair: string
 }) {
   const { dados, erro, recarregar } = useDados(() => Promise.all([
     api<Awaited<ReturnType<typeof resumoDaPessoa>>>('/api/perfil'),
@@ -45,6 +47,22 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
     })
   }
 
+  const [cor, setCor] = useState(tom)
+  const [erroDaCor, setErroDaCor] = useState('')
+  async function pintar(nova: Tom) {
+    setErroDaCor('')
+    setCor(nova)
+    vestir(nova)
+    try {
+      await api('/api/perfil/tom', { metodo: 'PUT', corpo: { tom: nova } })
+      aoTrocarTom()
+    } catch (e) {
+      setCor(tom)
+      vestir(tom)
+      setErroDaCor((e as Error).message)
+    }
+  }
+
   const resumo = dados?.[0]
   const estudando = (dados?.[1] ?? []).filter((m) => m.respondidas > 0 && m.respondidas < m.totalQuestoes)
   return (
@@ -59,6 +77,11 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
           {erroDaFoto && <p role="alert" className="erro">{erroDaFoto}</p>}
         </div>
       </section>
+      <fieldset className="tons">
+        <legend>Cor</legend>
+        {NOMES_DOS_TONS.map((t) => <label key={t} title={TONS[t].nome}><input type="radio" name="tom" aria-label={TONS[t].nome} checked={cor === t} onChange={() => void pintar(t)} style={{ background: `linear-gradient(${TONS[t].alto}, ${TONS[t].baixo})` }} /></label>)}
+        {erroDaCor && <p role="alert" className="erro">{erroDaCor}</p>}
+      </fieldset>
       {erro && <Erro mensagem={erro} tentar={recarregar} />}
       <div className={estudando.length > 0 ? 'duas' : undefined}>
         <ul className="fichas">

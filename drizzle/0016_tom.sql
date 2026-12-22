@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "tom" text DEFAULT 'vinho' NOT NULL;

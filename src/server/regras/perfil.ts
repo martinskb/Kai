@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { foto, questao, tentativa, type Db } from '../db/schema'
+import { NOMES_DOS_TONS, type Tom } from '../../tons'
+import { foto, questao, tentativa, user, type Db } from '../db/schema'
 
 const invalida = 'Envie uma foto JPEG de até 100 KB.'
 // "/9j/" é o começo de todo JPEG em base64; o navegador já manda a foto reduzida
@@ -19,6 +20,12 @@ export async function guardarFoto(db: Db, userId: string, imagem: string): Promi
 
 export async function apagarFoto(db: Db, userId: string): Promise<void> {
   await db.delete(foto).where(eq(foto.userId, userId))
+}
+
+export const novoTom = z.object({ tom: z.enum(NOMES_DOS_TONS, 'Escolha uma das cores.') }, 'Escolha uma das cores.')
+
+export async function guardarTom(db: Db, userId: string, tom: Tom): Promise<void> {
+  await db.update(user).set({ tom }).where(eq(user.id, userId))
 }
 
 /** Respostas em branco não contam. */

@@ -29,6 +29,7 @@ export function criarAuth(db: schema.Db, opcoes: {
         bloqueado: { type: 'boolean', input: false, defaultValue: false },
         trocarSenha: { type: 'boolean', input: false, defaultValue: false },
         ultimoAcesso: { type: 'date', input: false, required: false },
+        tom: { type: 'string', input: false, defaultValue: 'vinho' },
       },
     },
     databaseHooks: {

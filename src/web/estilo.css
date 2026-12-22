@@ -1,43 +1,50 @@
 :root {
   color-scheme: light dark;
   interpolate-size: allow-keywords;
-  --fundo: #f5eef0;
+  /* a cor da pessoa: luz, força e matiz. Tudo o que é tingido sai daqui */
+  --l: .42; --c: .145; --h: 15;
+  --ponto: #d91e2a;
+  --tom: oklch(var(--l) var(--c) var(--h));
+  --tom-fundo: oklch(calc(var(--l) - .1) calc(var(--c) * .75) var(--h));
+  --tom-brilho: linear-gradient(oklch(calc(var(--l) + .06) var(--c) var(--h)), oklch(calc(var(--l) - .03) calc(var(--c) * .97) var(--h)));
+  --fundo: oklch(.955 .008 var(--h));
   --superficie: #ffffffa6;
-  --campo: #8c1d3517;
-  --borda: #94808a;
+  --campo: oklch(var(--l) var(--c) var(--h) / .09);
+  --borda: oklch(.6 .03 var(--h));
   --texto: #16181c;
-  --fraco: #5f5157;
-  --vazio: #8c1d3529;
-  --vermelho: #d91e2a;
-  --vinho: #8c1d35;
-  --vinho-fundo: #64122a;
+  --fraco: oklch(.45 .02 var(--h));
+  --vazio: oklch(var(--l) var(--c) var(--h) / .16);
   --azul: #2f6bff;
   --sinal-nao: #d3303b;
-  --marca: var(--vinho);
-  --barra: #fffafbe0;
+  --marca: var(--tom);
+  --barra: oklch(.99 .004 var(--h) / .88);
   --borrado: blur(24px) saturate(1.6);
   /* a luz na borda de cima é o que faz a superfície parecer vidro */
-  --fio: inset 0 1px 0 #fff, inset 0 0 0 1px #ffffffb3, 0 1px 3px #64122a14;
-  --sombra: var(--fio), 0 0 0 1px #64122a14, 0 14px 40px #64122a2e;
-  --brilho: radial-gradient(90% 55% at 15% -8%, #d9a3af8c, transparent 70%), radial-gradient(70% 45% at 105% 38%, #e6bfc880, transparent 70%);
-  --rubi: linear-gradient(#a62a4a, #821a31);
+  --fio: inset 0 1px 0 #fff, inset 0 0 0 1px #ffffffb3, 0 1px 3px oklch(.32 .1 var(--h) / .08);
+  --sombra: var(--fio), 0 0 0 1px oklch(.32 .1 var(--h) / .08), 0 14px 40px oklch(.32 .1 var(--h) / .18);
+  --brilho: radial-gradient(90% 55% at 15% -8%, oklch(.77 calc(var(--c) * .48) var(--h) / .55), transparent 70%), radial-gradient(70% 45% at 105% 38%, oklch(.85 calc(var(--c) * .3) var(--h) / .5), transparent 70%);
   --canto: 1.15rem;
   --canto-p: .8rem;
 }
+:root[data-tom=azul] { --c: .125; --h: 258; --ponto: #2f7bff; }
+:root[data-tom=verde] { --c: .085; --h: 160; --ponto: #14a566; }
+:root[data-tom=amarelo] { --l: .48; --c: .1; --h: 84; --ponto: #e3a900; }
+:root[data-tom=laranja] { --l: .47; --c: .13; --h: 46; --ponto: #f0701a; }
+:root[data-tom=roxo] { --c: .15; --h: 295; --ponto: #8a5cff; }
 @media (prefers-color-scheme: dark) {
   :root {
-    --fundo: #12090c;
+    --fundo: oklch(.145 .018 var(--h));
     --superficie: #ffffff0f;
     --campo: #ffffff17;
-    --borda: #8d747d;
+    --borda: oklch(.6 .03 var(--h));
     --texto: #f3f4f6;
-    --fraco: #bfaeb4;
+    --fraco: oklch(.77 .02 var(--h));
     --vazio: #ffffff24;
-    --marca: #ee6480;
-    --barra: #2b131bd9;
+    --marca: oklch(.69 calc(var(--c) * 1.15) var(--h));
+    --barra: oklch(.235 .042 var(--h) / .85);
     --fio: inset 0 1px 0 #ffffff2b, inset 0 0 0 1px #ffffff12;
     --sombra: var(--fio), 0 16px 44px #000000a6;
-    --brilho: radial-gradient(95% 55% at 12% -8%, #7d1a34b3, transparent 70%), radial-gradient(75% 45% at 108% 40%, #52112694, transparent 70%);
+    --brilho: radial-gradient(95% 55% at 12% -8%, oklch(.38 calc(var(--c) * .9) var(--h) / .7), transparent 70%), radial-gradient(75% 45% at 108% 40%, oklch(.29 calc(var(--c) * .62) var(--h) / .58), transparent 70%);
   }
 }
 * { box-sizing: border-box; }
@@ -57,7 +64,7 @@ p { margin: 1rem 0; }
 [tabindex='-1']:focus { outline: none; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-::selection { background: var(--vinho); color: #fff; }
+::selection { background: var(--tom); color: #fff; }
 input, textarea { caret-color: var(--marca); }
 /* no toque, só o que é para ler ou copiar pode ser selecionado: o resto é botão e rótulo */
 @media (pointer: coarse) {
@@ -66,7 +73,7 @@ input, textarea { caret-color: var(--marca); }
 }
 
 .logo { display: block; height: 2.25rem; }
-.logo .ponto { fill: var(--vermelho); }
+.logo .ponto { fill: var(--ponto); }
 .avatar { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; overflow: hidden; background: var(--texto); color: var(--fundo); font: 700 1.5rem/1 'Golos Text Variable', sans-serif; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -90,24 +97,24 @@ textarea { resize: vertical; }
 label textarea, label select { font-weight: 400; }
 button, .botao { background: var(--campo); border: 0; cursor: pointer; font-weight: 600; text-align: center; text-decoration: none; }
 @media (hover: hover) { button:hover:enabled, .botao:hover { background: var(--vazio); } }
-.principal, .principal:hover:enabled, .principal:hover { background: var(--vinho); color: #fff; }
+.principal, .principal:hover:enabled, .principal:hover { background: var(--tom); color: #fff; }
 .principal { padding-inline: 1.5rem; font-weight: 700; }
 .botao { display: inline-flex; align-items: center; justify-content: center; }
 :disabled { cursor: default; }
 button:disabled { opacity: .5; }
 .erro { background: var(--texto); color: var(--fundo); padding: .75rem 1rem; font-weight: 600; }
 
-.entrada { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem; background: var(--vinho); }
+.entrada { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem; background: var(--tom); }
 .entrada form { width: min(100%, 25rem); margin: 0; padding: 2rem 1.75rem; background: var(--fundo); }
 .entrada .logo { height: 4.5rem; align-self: flex-start; margin-bottom: 1.5rem; }
 .entrada form > .principal { margin-top: 1rem; }
 
 /* anéis da entrada */
-.aneis { background: var(--vinho); }
-.aneis rect { fill: none; stroke: var(--vinho-fundo); stroke-width: 42; stroke-linecap: square; }
+.aneis { background: var(--tom); }
+.aneis rect { fill: none; stroke: var(--tom-fundo); stroke-width: 42; stroke-linecap: square; }
 .aneis .anel0 { stroke: #fff; }
 .aneis .anel1 { stroke: #16181c; }
-.aneis .anel2 { stroke: #d9a3af; }
+.aneis .anel2 { stroke: oklch(.77 calc(var(--c) * .48) var(--h)); }
 .aneis .centro { display: flex; align-items: center; justify-content: center; background: #16181c; color: #fff; }
 
 /* capas das matérias: acendem de baixo para cima conforme os acertos */
@@ -195,7 +202,7 @@ details .papel { width: 7rem; margin-top: 1rem; }
 .papel canvas.pronta { opacity: 1; }
 .linhas { position: absolute; inset: 14%; background: repeating-linear-gradient(#d3d6dc 0 5%, transparent 5% 11%); }
 /* sobe rápido no começo e cada vez mais devagar; as duas ondas correm em ritmos diferentes */
-.nivel { position: absolute; inset: 0; background: linear-gradient(var(--vinho), var(--vinho)) 0 100% / 100% 100% no-repeat; color: var(--vinho); mix-blend-mode: multiply; transform: translateY(45%); animation: nivelar 90s cubic-bezier(.12, .75, .3, 1) both; }
+.nivel { position: absolute; inset: 0; background: linear-gradient(var(--tom), var(--tom)) 0 100% / 100% 100% no-repeat; color: var(--tom); mix-blend-mode: multiply; transform: translateY(45%); animation: nivelar 90s cubic-bezier(.12, .75, .3, 1) both; }
 .nivel svg { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: .9rem; animation: onda 4.5s linear infinite; }
 .nivel svg + svg { height: 1.3rem; opacity: .45; animation-duration: 7s; animation-direction: reverse; }
 .espera p { margin: 1.75rem 0 .15rem; font-size: 1.2rem; font-weight: 700; }
@@ -210,7 +217,7 @@ details .papel { width: 7rem; margin-top: 1rem; }
 .escolha > div { overflow-wrap: normal; }
 .escolha label { position: relative; flex: 1 1 auto; margin: 0; cursor: pointer; }
 .escolha span { display: grid; place-items: center; height: 100%; min-height: 48px; padding: .4rem .6rem; background: var(--campo); line-height: 1.2; text-align: center; overflow-wrap: normal; transition: background-color .15s, color .15s; }
-.escolha :checked + span { background: var(--vinho); color: #fff; }
+.escolha :checked + span { background: var(--tom); color: #fff; }
 .escolha :focus-visible + span { outline: 3px solid var(--texto); outline-offset: 2px; }
 .escolha:disabled { opacity: .55; }
 
@@ -260,14 +267,14 @@ details .papel { width: 7rem; margin-top: 1rem; }
 .materias { padding: 1.25rem 1rem 2rem; }
 
 /* ação principal: do tamanho do que diz, nunca uma faixa */
-.continuar { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 48px; padding: 0 1.5rem; background: var(--vinho); color: #fff; font-weight: 700; text-decoration: none; }
-@media (hover: hover) { .continuar:hover, .continuar:hover:enabled { background: var(--vinho-fundo); } }
+.continuar { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 48px; padding: 0 1.5rem; background: var(--tom); color: #fff; font-weight: 700; text-decoration: none; }
+@media (hover: hover) { .continuar:hover, .continuar:hover:enabled { background: var(--tom-fundo); } }
 .painel { display: flex; flex-direction: column; }
 .painel h1 { padding: 1.25rem 1.25rem 0; }
 
 /* no celular o treino rápido vem primeiro; no computador, as questões completas */
 .no-computador { display: none; }
-.treino, .treino:hover { background: var(--vinho); color: #fff; }
+.treino, .treino:hover { background: var(--tom); color: #fff; }
 @media (min-width: 56rem) {
   .casco { --coluna: 15.5rem; display: grid; grid-template-columns: var(--coluna) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; padding: 0; }
   /* solta da página, com o conteúdo passando por trás */
@@ -309,7 +316,7 @@ details .papel { width: 7rem; margin-top: 1rem; }
   .duas h2 { margin-top: 0; }
   .no-celular { display: none; }
   .no-computador { display: flex; align-items: center; }
-  .completas, .completas:hover { order: -1; background: var(--vinho); color: #fff; }
+  .completas, .completas:hover { order: -1; background: var(--tom); color: #fff; }
   .treino { background: var(--campo); color: var(--texto); }
   .treino:hover { background: var(--vazio); color: var(--texto); }
 }
@@ -347,7 +354,7 @@ details .papel { width: 7rem; margin-top: 1rem; }
 fieldset { border: 0; margin: .5rem 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: .75rem; }
 legend { font-weight: 600; margin-bottom: .5rem; }
 .opcao { display: flex; align-items: center; gap: .75rem; min-height: 48px; min-width: 44px; margin: 0; font-weight: 400; cursor: pointer; }
-.opcao input { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none; margin: 0; accent-color: var(--vermelho); }
+.opcao input { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none; margin: 0; accent-color: var(--ponto); }
 .cartao { border: 2px solid transparent; background: var(--superficie); padding: .75rem 1rem; }
 .cartao:has(:checked) { border-color: var(--texto); }
 .cartao span { white-space: pre-wrap; }
@@ -533,7 +540,7 @@ small .veio { vertical-align: -.25em; }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root { --superficie: #fff; --barra: #fff; --borrado: none; --brilho: none; }
-  @media (prefers-color-scheme: dark) { :root { --superficie: #26171c; --barra: #2b131b; } }
+  @media (prefers-color-scheme: dark) { :root { --superficie: oklch(.22 .025 var(--h)); --barra: oklch(.235 .042 var(--h)); } }
 }
 
 /* leitura e dúvidas */
@@ -560,7 +567,7 @@ small .veio { vertical-align: -.25em; }
 .da-materia { display: block; max-width: 26rem; }
 .pagina > .programa, .pagina > .ajuste { max-width: none; margin-top: 0; }
 .programa label { margin: 0; cursor: pointer; }
-.programa input, .ajuste input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none; accent-color: var(--vinho); }
+.programa input, .ajuste input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none; accent-color: var(--tom); }
 .fichas li > button { width: 100%; text-align: left; }
 /* tela larga: as listas ocupam o espaço que sobrava à direita; o que é para ler continua estreito */
 @media (min-width: 90rem) { .pagina:has(.duas, .fichas) { max-width: 104rem; } }
@@ -570,9 +577,9 @@ small .veio { vertical-align: -.25em; }
 .percurso > li > div { min-width: 0; background: var(--superficie); }
 /* a linha liga um marco ao seguinte; o trecho já andado fica cheio */
 .percurso > li:not(:last-child)::before { content: ''; position: absolute; left: calc(1.125rem - 1.5px); top: .75rem; bottom: -.75rem; width: 3px; background: var(--vazio); }
-.percurso > .feita:not(:last-child)::before { background: var(--vinho); }
+.percurso > .feita:not(:last-child)::before { background: var(--tom); }
 .marco { position: relative; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-top: .75rem; background: linear-gradient(var(--campo), var(--campo)), var(--fundo); font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
-.feita > .marco, .vez > .marco { background: var(--vinho); color: #fff; }
+.feita > .marco, .vez > .marco { background: var(--tom); color: #fff; }
 .marco svg { width: 1.1rem; }
 .percurso .etapa { display: block; width: 100%; min-height: 3.75rem; padding: .7rem 1rem; background: none; text-align: left; line-height: 1.3; }
 .percurso .etapa b { display: block; font-weight: 600; }
@@ -644,13 +651,13 @@ small .veio { vertical-align: -.25em; }
   @starting-style { select:open::picker(select) { opacity: 0; transform: translateY(-6px); } }
   option { display: flex; align-items: center; min-height: 48px; padding: .5rem .75rem; line-height: 1.3; white-space: normal; cursor: pointer; }
   option::checkmark { display: none; }
-  option:checked { background: var(--vinho); color: #fff; font-weight: 600; }
+  option:checked { background: var(--tom); color: #fff; font-weight: 600; }
   option:not(:checked):is(:hover, :focus-visible) { background: var(--campo); }
   option:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
 }
 @media (prefers-reduced-motion: reduce) { ::picker(select), select::picker-icon, .quais a { transition: none; } }
 
-/* vidro cor de vinho: um clarão atrás de tudo, superfícies translúcidas com a borda acesa e cantos redondos.
+/* vidro na cor da pessoa: um clarão atrás de tudo, superfícies translúcidas com a borda acesa e cantos redondos.
    Desfoque de verdade só no que flutua, para a rolagem não pesar no celular */
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--brilho), var(--fundo); }
 html { background: var(--fundo); }
@@ -659,10 +666,10 @@ body { background: none; }
 input:not([type=radio], [type=checkbox]), textarea, select, button, .botao, .continuar { border-radius: var(--canto-p); }
 input:not([type=radio], [type=checkbox]), textarea, select { border-width: 1px; }
 button:not(.principal, .mais, .trocar-foto, .alca, .etapa, .discreto, .vaga), .botao:not(.principal, .treino, .completas) { box-shadow: var(--fio); }
-.principal, .principal:hover, .principal:hover:enabled, .continuar, .continuar:hover:enabled, .escolha :checked + span { background: var(--rubi); box-shadow: inset 0 1px 0 #ffffff4d, inset 0 0 0 1px #ffffff1a, 0 4px 14px #64122a40; }
-.treino, .treino:hover { background: var(--rubi); box-shadow: inset 0 1px 0 #ffffff4d; }
+.principal, .principal:hover, .principal:hover:enabled, .continuar, .continuar:hover:enabled, .escolha :checked + span { background: var(--tom-brilho); box-shadow: inset 0 1px 0 #ffffff4d, inset 0 0 0 1px #ffffff1a, 0 4px 14px oklch(.32 .1 var(--h) / .25); }
+.treino, .treino:hover { background: var(--tom-brilho); box-shadow: inset 0 1px 0 #ffffff4d; }
 @media (min-width: 56rem) {
-  .completas, .completas:hover { background: var(--rubi); box-shadow: inset 0 1px 0 #ffffff4d; }
+  .completas, .completas:hover { background: var(--tom-brilho); box-shadow: inset 0 1px 0 #ffffff4d; }
   .treino, .treino:hover { background: var(--campo); box-shadow: var(--fio); }
 }
 @media (hover: hover) { .principal:hover, .continuar:hover { filter: brightness(1.08); } }
@@ -705,8 +712,17 @@ button:not(.principal, .mais, .trocar-foto, .alca, .etapa, .discreto, .vaga), .b
 ::picker(select) { border-radius: var(--canto); -webkit-backdrop-filter: var(--borrado); backdrop-filter: var(--borrado); }
 option { border-radius: calc(var(--canto) - 4px); }
 
-/* o treino usa a cor da matéria, não a do vinho */
+/* o treino usa a cor da matéria, não a da pessoa */
 .tela-treino { position: relative; background: radial-gradient(90% 50% at 15% 0, #ffffff2e, transparent 70%), var(--funda); }
 .duelo button { border-radius: 1.4rem; box-shadow: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #ffffff26, 0 8px 22px #0000003d; }
 .duelo .nao-sei { box-shadow: none; }
 .tela-treino .principal { box-shadow: inset 0 1px 0 #ffffff80; }
+
+/* a cor do Kai, no perfil */
+.tons { flex-flow: row wrap; gap: .25rem; margin: 1.5rem 0; padding: 0; border: 0; }
+.tons legend { margin-bottom: .35rem; padding: 0; font-weight: 600; }
+.tons label { display: grid; place-items: center; width: 3rem; height: 3rem; margin: 0; cursor: pointer; }
+.tons input { appearance: none; width: 2.35rem; height: 2.35rem; margin: 0; border: 0; border-radius: .8rem; box-shadow: inset 0 1px 0 #ffffff4d; cursor: pointer; }
+.tons input:checked { outline: 2px solid var(--texto); outline-offset: 3px; }
+.tons input:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+.tons .erro { flex-basis: 100%; }

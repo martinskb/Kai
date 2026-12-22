@@ -16,6 +16,8 @@ import { historico, porBase, recomecar } from './historico'
 import { Convite, useConvite } from './instalar'
 import { Logo } from './marca'
 import { Menu } from './menu'
+import { ehTom } from '../tons'
+import { vestir } from './tom'
 import { EditarQuestao } from './telas/EditarQuestao'
 import { Entrar } from './telas/Entrar'
 import { Estudo } from './telas/Estudo'
@@ -66,6 +68,9 @@ function App() {
     if (pessoa) api<{ imagem: string | null }>('/api/perfil/foto').then((r) => { if (vivo) setFoto(r.imagem) }, () => {})
     return () => { vivo = false }
   }, [pessoa])
+
+  const tom = sessao?.user.tom
+  useLayoutEffect(() => { if (ehTom(tom)) vestir(tom) }, [tom])
 
   useAoVivo(pessoa)
 
@@ -128,7 +133,7 @@ function App() {
           <Route path="/materiais/:id" element={<LerMaterial />} />
           <Route path="/materias/:id/ler/:conteudo" element={<LerConteudo />} />
           <Route path="/materiais/:id/livro" element={<Livro />} />
-          <Route path="/perfil" element={<Perfil usuario={usuario} admin={sessao.user.admin === true} foto={foto} trocarFoto={setFoto} sair={sair} erroAoSair={erroAoSair} />} />
+          <Route path="/perfil" element={<Perfil usuario={usuario} admin={sessao.user.admin === true} foto={foto} trocarFoto={setFoto} tom={ehTom(tom) ? tom : 'vinho'} aoTrocarTom={refetch} sair={sair} erroAoSair={erroAoSair} />} />
           <Route path="/perfil/assistentes/:qual?" element={<Assistentes />} />
           <Route path="/perfil/cronograma" element={<Cronograma />} />
           <Route path="/senha" element={<TrocarSenha usuario={usuario} />} />

@@ -2,12 +2,14 @@ import { eq } from 'drizzle-orm'
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { getCookie } from 'hono/cookie'
 import { z, ZodError } from 'zod'
 import { enderecoDoMcp, type Auth } from './auth'
 import { desconectar, limparRegistros, listarConexoes, pessoaDoAcesso } from './conexoes'
 import { mudarPropriaSenha } from './contas'
 import { user, type Db } from './db/schema'
 import { appDoEndereco } from '../apps'
+import { ehTom, manifesto } from '../tons'
 import { QUANTAS, TIPOS, type TipoPedido } from '../rascunho'
 import { criarDoPdf, criarParecidas, lerGabarito, lerProva, PAGINAS, criarDoTexto } from './leitor'
 import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
@@ -27,7 +29,7 @@ import {
   acrescentarPaginas, maisPaginas, MAXIMO_DO_LIVRO, apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial, marcarPagina } from './regras/materiais'
 import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, excluirPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
-import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
+import { apagarFoto, buscarFoto, guardarFoto, guardarTom, novaFoto, novoTom, resumoDaPessoa } from './regras/perfil'
 import { apagarQuestao, atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
 
@@ -80,6 +82,12 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   const doTexto = ate(4 * MB, 'O texto do PDF é grande demais.')
   const doPdf = ate(20 * MB, 'O PDF passa de 20 MB.')
   app.use('/api/*', (c, next) => (c.req.path === '/api/leitor' ? doPdf : /^\/api\/materiais(\/[^/]+\/paginas)?$/.test(c.req.path) ? doTexto : c.req.path === '/api/auth/oauth2/register' ? doRegistro : comum)(c, next))
+
+  // sai daqui, e não de um arquivo, para o ícone do app instalado seguir a cor da pessoa
+  app.get('/kai.webmanifest', (c) => {
+    const tom = getCookie(c, 'tom')
+    return c.json(manifesto(ehTom(tom) ? tom : 'vinho'), 200, { 'content-type': 'application/manifest+json', 'cache-control': 'private, no-cache' })
+  })
 
   async function login(c: Context, pedido = c.req.raw) {
     const resposta = await auth.handler(pedido)
@@ -222,6 +230,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.put('/api/cronograma', async (c) => {
     await guardarCronograma(db, c.get('userId'), novoCronograma.parse(await corpo(c)))
     return c.json({ guardado: true })
+  })
+  app.put('/api/perfil/tom', async (c) => {
+    const { tom } = novoTom.parse(await corpo(c))
+    await guardarTom(db, c.get('userId'), tom)
+    return c.json({ tom })
   })
   app.get('/api/perfil/foto', async (c) => c.json({ imagem: await buscarFoto(db, c.get('userId')) }))
   app.put('/api/perfil/foto', async (c) => {
