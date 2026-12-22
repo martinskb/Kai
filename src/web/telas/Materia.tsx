@@ -9,6 +9,8 @@ import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 import { Veio } from '../conexoes'
 import { CriarParecidas } from '../criar'
+import { Adicionar } from '../adicionar'
+import { videoDe } from '../../youtube'
 import { site } from './Ler'
 import { Espera } from '../espera'
 import { useEstudos, type ListaDeMaterias } from '../estudos'
@@ -62,7 +64,7 @@ export function Materia() {
   if (!dados) return <>{cabeca}<Esqueleto /></>
   const [placar, questoes, , conteudos] = dados
   const textos = estudo?.materiais.filter((m) => m.materiaId === id && m.paginas > 0) ?? []
-  const temLeitura = conteudos.length + textos.length > 0
+  const temLeitura = textos.length > 0 || conteudos.some((c) => c.letras > 0)
 
   async function comGemini(texto: string, acao: () => Promise<unknown>) {
     setFalha('')
@@ -94,19 +96,19 @@ export function Materia() {
       </p>
       {questoes.length > 0 && <Totais {...placar} />}
       {falha && <p role="alert" className="erro">{falha}</p>}
-      <h2>Para ler</h2>
-      {!temLeitura ? (
+      <h2>Para estudar</h2>
+      {!temLeitura && (
         <div className="sem-leitura">
           <p className="aviso">Nada para ler ainda.</p>
           <button type="button" className={questoes.length === 0 ? 'principal' : undefined} onClick={() => void escrever()}>Quero um resumo</button>
         </div>
-      ) : (
+      )}
           <ul className="fichas ler">
             {conteudos.map((c) => {
               const miolo = <><Veio origem={c.origem} /><span className="com-comeco"><b>{c.titulo}</b>{c.comeco && <span>{c.comeco.replace(/^#+ .*$/gm, '').replace(/\*\*/g, '').trim()}</span>}</span><small>{c.endereco ? site(c.endereco) : `${Math.max(1, Math.round(c.letras / 1000))} min`}</small></>
               return (
                 <Segurar key={c.id} opcoes={doConteudo(c, recarregar)}>
-                  {c.letras === 0 && c.endereco ? <a href={c.endereco} target="_blank" rel="noopener noreferrer">{miolo}</a> : <Link to={`/materias/${id}/ler/${c.id}`}>{miolo}</Link>}
+                  {c.letras === 0 && c.endereco && !videoDe(c.endereco) ? <a href={c.endereco} target="_blank" rel="noopener noreferrer">{miolo}</a> : <Link to={`/materias/${id}/ler/${c.id}`}>{miolo}</Link>}
                 </Segurar>
               )
             })}
@@ -115,8 +117,11 @@ export function Materia() {
                 <Link to={`/materiais/${m.id}${m.capitulos ? '/livro' : ''}`}><Veio origem={m.origem} /><b>{m.titulo}</b><small>{m.capitulos > 1 ? `${m.capitulos} capítulos` : m.paginas === 1 ? '1 página' : `${m.paginas} páginas`}</small></Link>
               </Segurar>
             ))}
+            <li>
+              <Adicionar className="ficha" pergunta="Qual é o vídeo?" exemplo="Link do YouTube" maximo={500}
+                criar={async (link) => { const { id: novo } = await api<{ id: string }>(`/api/materias/${id}/videos`, { corpo: { link } }); void irPara(`/materias/${id}/ler/${novo}`) }}><b>Vídeo do YouTube</b></Adicionar>
+            </li>
           </ul>
-      )}
       <h2>Questões</h2>
       {questoes.length > 0 && <CriarParecidas materia={materia.id} />}
       {questoes.length === 0 ? <p className="aviso">Nenhuma por enquanto.</p> : (

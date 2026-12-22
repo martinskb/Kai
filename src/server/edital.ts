@@ -10,7 +10,7 @@ import { RegraInvalida } from './regras/questoes'
 
 const PACIENCIA = { limiteMs: 90_000, esperas: [3000, 12_000, 30_000], insistir: true }
 const N = { type: 'NUMBER' }
-const acentos = 'Escreva em português do Brasil, com acentos e cedilha.'
+export const acentos = 'Escreva em português do Brasil, com acentos e cedilha.'
 
 export const pedidoDoEdital = z.object({ cargo: z.string().trim().max(300).optional() })
 const nome = z.string().trim().min(1).max(80)
@@ -93,9 +93,10 @@ export async function criarPrograma(db: Db, userId: string, estudoId: string, { 
 }
 
 // em partes: escrito de uma vez, ele às vezes esquece as quebras de linha
-const parte = z.object({ subtitulo: z.string().trim(), paragrafos: z.array(z.string().trim()), itens: z.array(z.string().trim()) })
+export const parte = z.object({ subtitulo: z.string().trim(), paragrafos: z.array(z.string().trim()), itens: z.array(z.string().trim()) })
 const escritos = z.object({ textos: z.array(z.object({ titulo: z.string().trim().min(1), partes: z.array(parte).min(1) })).min(1) })
-const juntar = (partes: z.output<typeof parte>[]) => partes.map((p) => [
+export const FORMATO_DAS_PARTES = lista(objeto({ subtitulo: S, paragrafos: lista(S), itens: lista(S) }))
+export const juntar = (partes: z.output<typeof parte>[]) => partes.map((p) => [
   p.subtitulo && `## ${p.subtitulo.replace(/^#+ */, '')}`, ...p.paragrafos, p.itens.map((i) => `- ${i.replace(/^[-*•] */, '')}`).join('\n'),
 ].filter(Boolean).join('\n\n')).join('\n\n')
 
@@ -118,7 +119,7 @@ ${(m.topicos ?? []).map((t) => `- ${t}`).join('\n') || '- os principais da maté
 
 TRECHOS:
 ${trechos.map((t) => `[${t.fonte.titulo}] ${t.texto}`).join('\n\n') || 'nenhum'}` }],
-    schema: objeto({ textos: lista(objeto({ titulo: S, partes: lista(objeto({ subtitulo: S, paragrafos: lista(S), itens: lista(S) })) })) }), ...PACIENCIA, maximo: 20_000,
+    schema: objeto({ textos: lista(objeto({ titulo: S, partes: FORMATO_DAS_PARTES })) }), ...PACIENCIA, maximo: 20_000,
   })), 'Não consegui escrever os resumos. Tente daqui a pouco.')
   const agora = Date.now()
   await db.insert(conteudo).values(textos.slice(0, 10).map((t, i) => ({ materiaId: m.id, titulo: t.titulo.slice(0, 200), texto: juntar(t.partes).slice(0, 20_000), criadoEm: new Date(agora + i) })))

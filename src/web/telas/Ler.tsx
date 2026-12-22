@@ -8,7 +8,9 @@ import { Erro, Esqueleto, useDados } from '../comum'
 import { Veio } from '../conexoes'
 import { useEstudos } from '../estudos'
 import { doConteudo, Mais } from '../opcoes'
+import { Espera } from '../espera'
 import { Texto } from '../texto'
+import { videoDe } from '../../youtube'
 
 export const site = (endereco: string) => new URL(endereco).hostname.replace(/^www\./, '')
 
@@ -22,9 +24,17 @@ export function LerConteudo() {
   const irPara = useNavigate()
   const { dados, erro, recarregar } = useDados(() => api<NonNullable<Awaited<ReturnType<typeof buscarConteudo>>>>(`/api/conteudos/${conteudo}`), `conteudo ${conteudo}`)
   const { dados: estudos } = useEstudos()
+  const [assistindo, setAssistindo] = useState(false)
+  const [falha, setFalha] = useState('')
   useLido(dados && `/api/conteudos/${conteudo}/lido`)
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
+  const video = videoDe(dados.endereco)
+  const resumir = () => {
+    setFalha('')
+    setAssistindo(true)
+    api(`/api/conteudos/${conteudo}/resumo`, { metodo: 'POST' }).then(recarregar, (e: Error) => setFalha(e.message)).finally(() => setAssistindo(false))
+  }
   const temQuestoes = estudos?.some((e) => e.materias.some((m) => m.id === dados.materiaId && m.totalQuestoes > 0))
   return (
     <article>
@@ -33,12 +43,17 @@ export function LerConteudo() {
         <h1 className="nome">{dados.titulo}</h1>
         <Mais {...doConteudo(dados, () => void irPara(`/materias/${dados.materiaId}`, { replace: true }))} />
       </div>
-      {dados.origem ? <Veio origem={dados.origem} escrito /> : <p className="aviso">Escrito por IA. Vale conferir o que for importante.</p>}
+      {/* sem dizer de onde vem, o YouTube recusa tocar */}
+      {video && <iframe className="video" src={`https://www.youtube-nocookie.com/embed/${video}?rel=0&playsinline=1`} title={dados.titulo} allow="fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
+      {dados.origem ? <Veio origem={dados.origem} escrito /> : dados.texto && <p className="aviso">Escrito por IA. Vale conferir o que for importante.</p>}
       <Texto>{dados.texto}</Texto>
+      {assistindo && <Espera texto="Assistindo à aula" />}
+      {falha && <p role="alert" className="erro">{falha}</p>}
       <p className="acoes">
-        {dados.endereco && <a className="botao principal" href={dados.endereco} target="_blank" rel="noopener noreferrer">Abrir {site(dados.endereco)}</a>}
+        {video && !dados.texto && !assistindo && <button type="button" className="principal" onClick={resumir}>Resumir a aula</button>}
+        {dados.endereco && <a className={video ? 'botao' : 'botao principal'} href={dados.endereco} target="_blank" rel="noopener noreferrer">Abrir {video ? 'no YouTube' : site(dados.endereco)}</a>}
         {temQuestoes && <Link className="botao" to={`/materias/${dados.materiaId}/responder`}>Questões</Link>}
-        <Link className="botao" to={`/estudos/${dados.estudoId}/duvidas?materia=${dados.materiaId}`}>Tirar dúvida</Link>
+        {dados.texto && <Link className="botao" to={`/estudos/${dados.estudoId}/duvidas?materia=${dados.materiaId}`}>Tirar dúvida</Link>}
       </p>
     </article>
   )

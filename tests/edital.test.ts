@@ -1,3 +1,4 @@
+import { videoDe } from '../src/youtube'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { criarApp } from '../src/server/app'
 import { criarAuth } from '../src/server/auth'
@@ -441,4 +442,36 @@ test('o que mais cai: conta só as de prova, junta nomes iguais e não repete o 
   f.mockClear()
   expect((await pedir(rota, {})).status).toBe(200)
   expect(f).not.toHaveBeenCalled()
+})
+
+test('vídeo do YouTube: guarda pelo link, resume uma vez e só para quem é dono', async () => {
+  const id = 'jBRraXRTECM'
+  for (const link of [`https://youtu.be/${id}?si=abc`, `https://www.youtube.com/watch?app=desktop&v=${id}&t=30s`, `youtube.com/shorts/${id}`, `Veja: https://m.youtube.com/live/${id}`]) expect(videoDe(link), link).toBe(id)
+  for (const link of ['https://vimeo.com/123', 'https://youtube.com/@canal', `https://youtu.be/${id}x`, '', null]) expect(videoDe(link)).toBe(null)
+
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Aulas' })).corpo
+  const { id: materia } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Português' })).corpo
+  const rota = `/api/materias/${materia}/videos`
+  const f = vi.spyOn(globalThis, 'fetch').mockClear()
+  expect((await pedir(rota, { link: 'https://vimeo.com/123' })).status).toBe(400)
+  expect((await pedir(rota, { link: `https://youtu.be/${id}` }, maria)).status).toBe(404)
+  expect(f).not.toHaveBeenCalled()
+  f.mockResolvedValueOnce(new Response('Not Found', { status: 404 }))
+  expect((await pedir(rota, { link: `https://youtu.be/${id}` })).status).toBe(400)
+  f.mockResolvedValueOnce(Response.json({ title: 'Crase' }))
+  const { id: video } = (await pedir(rota, { link: `https://youtu.be/${id}` })).corpo
+  expect((await pedir(`/api/conteudos/${video}`)).corpo).toMatchObject({ titulo: 'Crase', texto: '', endereco: `https://www.youtube.com/watch?v=${id}` })
+
+  f.mockClear()
+  expect((await pedir(`/api/conteudos/${video}/resumo`, {}, maria)).status).toBe(404)
+  expect(f).not.toHaveBeenCalled()
+  // não coube no limite por minuto: vai de novo com menos quadros
+  f.mockResolvedValueOnce(new Response('', { status: 429 }))
+  gemini({ partes: [{ subtitulo: 'Regra', paragrafos: ['Fusão de a com a.'], itens: [] }] })
+  expect((await pedir(`/api/conteudos/${video}/resumo`, {})).status).toBe(200)
+  expect(f).toHaveBeenCalledTimes(2)
+  expect(enviado(f)).toContain('"fps":0.1')
+  expect((await pedir(`/api/conteudos/${video}`)).corpo.texto).toBe('## Regra\n\nFusão de a com a.')
+  expect((await pedir(`/api/conteudos/${video}/resumo`, {})).status).toBe(200)
+  expect(f).toHaveBeenCalledTimes(2)
 })

@@ -444,6 +444,7 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 .cai a span { flex: 1; min-width: 0; }
 .cai a b { font-variant-numeric: tabular-nums; }
 .cai a i { position: absolute; z-index: -1; inset-block: 0; inset-inline-start: 0; background: var(--tom); opacity: .22; }
+.video { display: block; inline-size: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 18px; background: #000; margin-block: 1rem; }
 .achado { background: var(--superficie); padding: 1.25rem; margin-bottom: 1.25rem; }
 .achado h2 { margin: 0; }
 .alto { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 600; text-align: left; }

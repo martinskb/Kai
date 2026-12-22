@@ -17,6 +17,7 @@ import { comecoDoPdf, descobrirTipo } from './tipo'
 import { acharCapitulos, capitulosEscolhidos, exercitarCapitulo, montarLivro, verLivro } from './livro'
 import { guardarCronograma, novoCronograma, verCronograma } from './regras/cronograma'
 import { concluirEtapa, definirTrilha, novaTrilha, verTrilha } from './regras/trilha'
+import { guardarVideo, resumirVideo } from './video'
 import { oQueMaisCai, separarPorAssunto } from './assuntos'
 import { criarPrograma, escreverResumos, lerEdital, montarTrilha, pedidoDoEdital, programa, textoDaMateria } from './edital'
 import { apagarDuvida, listarDuvidas, novaDuvida, responderDuvida } from './duvidas'
@@ -477,6 +478,16 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.get('/api/materias/:id/conteudos', async (c) => {
     const lista = await listarConteudos(db, c.get('userId'), c.req.param('id'))
     return lista ? c.json(lista) : c.notFound()
+  })
+  app.post('/api/materias/:id/videos', async (c) => {
+    const { link } = z.object({ link: z.string().max(500) }, 'Link inválido.').parse(await corpo(c))
+    if (!(await daPessoaAMateria(c))) return c.notFound()
+    return c.json(await guardarVideo(db, c.get('userId'), c.req.param('id'), link), 201)
+  })
+  app.post('/api/conteudos/:id/resumo', async (c) => {
+    if (!(await buscarConteudo(db, c.get('userId'), c.req.param('id')))) return c.notFound()
+    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    return (await resumirVideo(db, chaveGemini, c.get('userId'), c.req.param('id'))) ? c.json({ feito: true }) : c.notFound()
   })
   app.get('/api/conteudos/:id', async (c) => {
     const lido = await buscarConteudo(db, c.get('userId'), c.req.param('id'))

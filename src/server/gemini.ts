@@ -4,11 +4,11 @@ const API = 'https://generativelanguage.googleapis.com'
 const MODELO = 'gemini-3.5-flash-lite'
 const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
 
-type Pedido = { partes: object[]; schema: object; limiteMs: number; esperas: number[]; insistir?: boolean; maximo?: number }
+type Pedido = { partes: object[]; schema: object; limiteMs: number; esperas: number[]; insistir?: boolean; maximo?: number; geracao?: object }
 
 /** Resposta do Gemini no formato pedido, ainda sem validar. `esperas`: pausas antes de cada nova tentativa quando o modelo está lotado;
  * `insistir` vale também para o limite por minuto do plano grátis. */
-export async function perguntar(chave: string, { partes, schema, limiteMs, esperas, insistir, maximo }: Pedido): Promise<unknown> {
+export async function perguntar(chave: string, { partes, schema, limiteMs, esperas, insistir, maximo, geracao }: Pedido): Promise<unknown> {
   const pedir = () => fetch(`${API}/v1beta/models/${MODELO}:generateContent`, {
     method: 'POST',
     headers: { 'x-goog-api-key': chave, 'content-type': 'application/json' },
@@ -16,7 +16,7 @@ export async function perguntar(chave: string, { partes, schema, limiteMs, esper
     body: JSON.stringify({
       contents: [{ parts: partes }],
       generationConfig: {
-        responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { thinkingLevel: 'low' }, maxOutputTokens: maximo,
+        responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { thinkingLevel: 'low' }, maxOutputTokens: maximo, ...geracao,
       },
     }),
   })
