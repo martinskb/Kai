@@ -88,7 +88,7 @@ async function usar(token: string, name: string, args: unknown = {}) {
 beforeAll(async () => {
   db = await abrirBanco()
   auth = criarAuth(db, { segredo: 'segredo-ficticio-so-de-teste-0123456789-abcdefghij', baseURL: base })
-  app = criarApp(db, auth)
+  app = criarApp(db, auth, undefined, async (endereco) => [`lido de ${endereco}`])
   for (const nome of ['kaio', 'maria', 'joao']) await criarConta(auth, nome, senha)
 })
 
@@ -119,13 +119,13 @@ test('conectar, ler, criar rascunho e desconectar', async () => {
   expect(await (await app.request('/api/conexoes', { headers: { cookie } })).json()).toEqual([{ app: 'claude', nome: 'Claude', ids: [client_id] }])
 
   const { tools } = await pedir(token, 'tools/list')
-  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes'])
+  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'enviar_material', 'completar_material', 'criar_materia', 'renomear', 'apagar'])
 
   const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'INSS' })
   const guardado = await json('/api/materiais', { estudo, titulo: 'Apostila', rascunhos: [], paginas: ['A posse ocorre em 30 dias.\0', 'O EXERCÍCIO começa em 15 dias.'] }, cookie)
   expect(guardado.status).toBe(201)
   const { id: material } = await guardado.json()
-  expect((await usar(token, 'listar_estudos'))[0].materiais).toEqual([{ id: material, titulo: 'Apostila', paginas: 2, aprovadas: 0, faltam: 0 }])
+  expect((await usar(token, 'listar_estudos'))[0].materiais).toEqual([{ id: material, titulo: 'Apostila', paginas: 2, aprovadas: 0, faltam: 0, origem: null }])
   expect(await usar(token, 'ler_material', { material, de: 2 })).toEqual({ titulo: 'Apostila', total: 2, paginas: [{ numero: 2, texto: 'O EXERCÍCIO começa em 15 dias.' }] })
   expect(await usar(token, 'buscar_no_material', { estudo, termo: 'exercício' })).toMatchObject([{ material, pagina: 2 }])
 
@@ -224,4 +224,43 @@ test('pedido adulterado, outro site e rotas fechadas não passam', async () => {
   for (const rota of ['oauth2/get-clients', 'oauth2/get-consents', 'admin/oauth2/resources', 'oauth2/userinfo']) {
     expect((await app.request(`/api/auth/${rota}`, { headers: { cookie } })).status, rota).toBe(404)
   }
+})
+
+test('o assistente envia, renomeia e apaga só o que é da pessoa, e tudo leva a marca dele', async () => {
+  const { token, cookie } = await conectar('kaio')
+  const outra = await conectar('joao')
+  const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'ANPD' })
+  const enviado = await usar(token, 'enviar_material', { estudo, titulo: 'Resumo', texto: 'Art. 1º Esta lei.' })
+  expect(enviado).toMatchObject({ paginas: 1, comeco: 'Art. 1º Esta lei.' })
+  expect(await usar(token, 'completar_material', { material: enviado.material, texto: 'Art. 2º Fim.' })).toEqual({ paginas: 2 })
+  expect(await usar(token, 'ler_material', { material: enviado.material })).toMatchObject({ paginas: [{ numero: 1 }, { numero: 2, texto: 'Art. 2º Fim.' }] })
+  expect((await usar(token, 'enviar_material', { estudo, titulo: 'x' })).erro).toMatch('um dos dois')
+  expect(await usar(token, 'enviar_material', { estudo, titulo: 'Lei', endereco: 'https://exemplo.gov.br/lei.pdf' })).toMatchObject({ paginas: 1, comeco: 'lido de https://exemplo.gov.br/lei.pdf' })
+
+  const { material } = await usar(token, 'salvar_questoes', { estudo, titulo: 'Treino', questoes: [{ materia: 'LGPD', tipo: 'certo_errado', enunciado: 'A lei existe.', gabarito: 'C', explicacao: 'Art. 1º' }] })
+  const { rascunhos, origem } = await (await app.request(`/api/materiais/${material}`, { headers: { cookie } })).json()
+  expect(origem).toBe('claude')
+  await json(`/api/materiais/${material}/aprovar`, { ids: [rascunhos[0].id] }, cookie)
+  const [aqui] = (await usar(token, 'listar_estudos')).filter((e: { id: string }) => e.id === estudo)
+  const materia = aqui.materias[0].id
+  const [questao] = (await usar(token, 'listar_questoes', { materia })).questoes
+  expect(questao.origem).toBe('claude')
+
+  // o que é de outra pessoa não existe para este acesso
+  for (const [tipo, id] of [['estudo', estudo], ['materia', materia], ['material', material], ['questao', questao.id]]) {
+    expect((await usar(outra.token, 'apagar', { tipo, id, confirmado: true })).erro, tipo).toMatch('Não encontrei')
+    if (tipo !== 'questao') expect((await usar(outra.token, 'renomear', { tipo, id, nome: 'meu' })).erro, tipo).toMatch('Não encontrei')
+  }
+  expect((await usar(outra.token, 'enviar_material', { estudo, titulo: 'x', texto: 'y' })).erro).toMatch('Não encontrei')
+  expect((await usar(outra.token, 'completar_material', { material: enviado.material, texto: 'y' })).erro).toMatch('Não encontrei')
+  expect((await usar(outra.token, 'criar_materia', { estudo, nome: 'y' })).erro).toMatch('Não encontrei')
+
+  await usar(token, 'renomear', { tipo: 'materia', id: materia, nome: 'Proteção de dados' })
+  expect((await usar(token, 'apagar', { tipo: 'questao', id: questao.id, confirmado: true })).apagado).toBe(true)
+  const aviso = await usar(token, 'apagar', { tipo: 'estudo', id: estudo })
+  expect(aviso).toMatchObject({ apagado: false, nome: 'ANPD' })
+  expect((await usar(token, 'listar_estudos')).some((e: { id: string }) => e.id === estudo)).toBe(true)
+  expect(await usar(token, 'apagar', { tipo: 'estudo', id: estudo, confirmado: true })).toEqual({ apagado: true, nome: 'ANPD' })
+  const { id: vazio } = await usar(token, 'criar_estudo', { nome: '_54' })
+  expect(await usar(token, 'apagar', { tipo: 'estudo', id: vazio })).toEqual({ apagado: true, nome: '_54' })
 })

@@ -5,6 +5,7 @@ import { perguntaDe } from '../../rascunho'
 import { api } from '../api'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
+import { Veio } from '../conexoes'
 import { CriarParecidas } from '../criar'
 import { useEstudos, type ListaDeMaterias } from '../estudos'
 import { daMateria, Mais } from '../opcoes'
@@ -68,6 +69,7 @@ export function Materia() {
         <ol className="lista">
           {questoes.map((q, i) => (
             <li key={q.id}>
+              <Veio origem={q.origem} />
               <span className="resumida">{perguntaDe(q.enunciado)}</span>
               <Link className="botao" to={`/materias/${id}/questoes/${q.id}`} aria-label={`Editar questão ${i + 1}`}>Editar</Link>
             </li>

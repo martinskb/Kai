@@ -6,5 +6,6 @@ declare module 'cloudflare:workers' {
     BASE_URL: string
     GEMINI_API_KEY?: string
     SENHAS: { getByName(nome: string): import('./worker').Senhas }
+    LEITOR: { getByName(nome: string): import('./worker').Leitor }
   }
 }

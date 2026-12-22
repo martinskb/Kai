@@ -1,3 +1,4 @@
+import { APPS } from '../../apps'
 import { index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
 import { CORES, DESENHOS } from '../../capas'
@@ -34,6 +35,9 @@ export const materia = pgTable('materia', {
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.userId), index().on(t.estudoId)])
 
+// o assistente que mandou; nulo: a própria pessoa, ou o Kai lendo o PDF
+const origem = () => text({ enum: APPS })
+
 export const questao = pgTable('questao', {
   id: uuid().primaryKey().defaultRandom(),
   materiaId: uuid('materia_id').notNull().references(() => materia.id, { onDelete: 'cascade' }),
@@ -43,6 +47,7 @@ export const questao = pgTable('questao', {
   gabarito: text().notNull(),
   explicacao: text(),
   fonte: text(),
+  origem: origem(),
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.materiaId)])
 
@@ -54,6 +59,7 @@ export const material = pgTable('material', {
   titulo: text().notNull(),
   rascunhos: jsonb().$type<Rascunho[]>().notNull(),
   aprovadas: integer().notNull().default(0),
+  origem: origem(),
   criadoEm: quando('criado_em'),
 }, (t) => [index().on(t.userId), index().on(t.estudoId)])
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import type { App } from '../apps'
+import { NOMES, type App } from '../apps'
 import type { listarConexoes } from '../server/conexoes'
 import { api } from './api'
 import { useDados } from './comum'
@@ -16,6 +16,11 @@ const DESENHOS: Record<App, string> = {
 
 export const Simbolo = ({ app }: { app: App }) => (
   <svg className={`simbolo ${app}`} aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fillRule="evenodd" d={DESENHOS[app]} /></svg>
+)
+
+/** A marca do que um assistente mandou, para não confundir com o que o Kai leu do PDF. */
+export const Veio = ({ origem, escrito }: { origem: App | null; escrito?: boolean }) => origem && (
+  <span className="veio" title={`Veio do ${NOMES[origem]}`}><Simbolo app={origem} /><span className={escrito ? undefined : 'so-leitor'}>Veio do {NOMES[origem]}</span></span>
 )
 
 /** O menu e o perfil mostram a mesma coisa: quando um muda, o outro busca de novo. */

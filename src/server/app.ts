@@ -12,7 +12,8 @@ import { QUANTAS, TIPOS, type TipoPedido } from '../rascunho'
 import { criarDoPdf, criarParecidas, lerGabarito, lerProva, PAGINAS } from './leitor'
 import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
 import { textoDoErro } from './log'
-import { criarMcp } from './mcp'
+import { lerEndereco } from './documento'
+import { criarMcp, type LerDocumento } from './mcp'
 import {
   apagarCapa, apagarLivro, buscarCapa, criarLivro, dadosDoLivro, editarLivro, guardarCapa, listarLivros, nomeDeLivro, novaCapa, novaLeitura,
   registrarLeitura,
@@ -56,7 +57,7 @@ async function corpo(c: Context): Promise<unknown> {
   return c.req.json().catch(() => { throw new RegraInvalida('O corpo enviado não é um JSON válido.') })
 }
 
-export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
+export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento: LerDocumento = lerEndereco) {
   const app = new Hono<{ Variables: { userId: string; sessaoId: string; admin: boolean } }>()
 
   app.notFound((c) => c.json({ erro: 'Não encontrado.' }, 404))
@@ -125,7 +126,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
 
   const base = auth.options.baseURL
   const mcp = enderecoDoMcp(base)
-  const servidorMcp = criarMcp(db)
+  const servidorMcp = criarMcp(db, lerDocumento)
   const metadados = oauthProviderAuthServerMetadata(auth)
   // o endereço do login tem caminho (/api/auth), e a norma põe esse caminho depois do "well-known"
   app.get('/.well-known/oauth-authorization-server/api/auth', (c) => metadados(c.req.raw))
@@ -144,7 +145,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
       c.header('WWW-Authenticate', `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource/mcp", scope="estudos offline_access"`)
       return c.json({ erro: 'Conecte o Kai de novo.' }, 401)
     }
-    if (!(await podeTentar(db, `mcp:${pessoa}`, 300))) return c.json(muitas, 429)
+    if (!(await podeTentar(db, `mcp:${pessoa.id}`, 300))) return c.json(muitas, 429)
     return servidorMcp(c.req.raw, pessoa)
   })
 

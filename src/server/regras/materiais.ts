@@ -1,5 +1,6 @@
 import { and, asc, between, desc, eq, notExists, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import type { App } from '../../apps'
 import { DUVIDAS, type Rascunho } from '../../rascunho'
 import { estudo, material, pagina, questao, type Db } from '../db/schema'
 import { criarMateria, listarMaterias } from './materias'
@@ -31,21 +32,21 @@ export const aprovadas = z.object({ ids: z.array(z.guid(invalido), invalido).min
 const daPessoa = (userId: string, id: string) => and(eq(material.id, id), eq(material.userId, userId))
 
 export const listarMateriais = (db: Db, userId: string) => db
-  .select({ id: material.id, estudoId: material.estudoId, titulo: material.titulo, aprovadas: material.aprovadas, faltam: sql<number>`jsonb_array_length(${material.rascunhos})`.mapWith(Number),
+  .select({ id: material.id, estudoId: material.estudoId, titulo: material.titulo, aprovadas: material.aprovadas, origem: material.origem, faltam: sql<number>`jsonb_array_length(${material.rascunhos})`.mapWith(Number),
     paginas: sql<number>`(select count(*) from ${pagina} where ${pagina.materialId} = ${material.id})`.mapWith(Number) })
   .from(material).where(eq(material.userId, userId)).orderBy(desc(material.criadoEm))
 
 export async function buscarMaterial(db: Db, userId: string, id: string) {
-  const [m] = await db.select({ id: material.id, estudoId: material.estudoId, titulo: material.titulo, rascunhos: material.rascunhos }).from(material).where(daPessoa(userId, id))
+  const [m] = await db.select({ id: material.id, estudoId: material.estudoId, titulo: material.titulo, rascunhos: material.rascunhos, origem: material.origem }).from(material).where(daPessoa(userId, id))
   return m ?? null
 }
 
 /** Nulo quando o estudo não é da pessoa. */
-export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, titulo, rascunhos, paginas = [] }: z.input<typeof novoMaterial>) {
+export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, titulo, rascunhos, paginas = [] }: z.input<typeof novoMaterial>, origem: App | null = null) {
   const [dono] = await db.select({ id: estudo.id }).from(estudo).where(and(eq(estudo.id, estudoId), eq(estudo.userId, userId)))
   if (!dono) return null
   const [m] = await db.insert(material)
-    .values({ userId, estudoId, titulo, rascunhos: rascunhos.map((r) => ({ ...r, id: crypto.randomUUID() })) }).returning({ id: material.id })
+    .values({ userId, estudoId, titulo, origem, rascunhos: rascunhos.map((r) => ({ ...r, id: crypto.randomUUID() })) }).returning({ id: material.id })
   // PDF escaneado não tem texto: guardar páginas vazias faria parecer que dá para ler
   if (paginas.some((t) => t.trim())) {
     try {
@@ -58,6 +59,18 @@ export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, 
   }
   return m
 }
+
+/** Continua um texto que veio em partes. Nulo quando o material não é da pessoa. */
+export async function acrescentarPaginas(db: Db, userId: string, id: string, paginas: string[], maximo: number) {
+  const m = (await listarMateriais(db, userId)).find((x) => x.id === id)
+  if (!m) return null
+  if (m.paginas + paginas.length > maximo) throw new RegraInvalida('O texto é grande demais para um material só. Crie outro.')
+  await db.insert(pagina).values(paginas.map((texto, i) => ({ materialId: id, numero: m.paginas + i + 1, texto })))
+  return { paginas: m.paginas + paginas.length }
+}
+
+export const renomearMaterial = async (db: Db, userId: string, id: string, titulo: string): Promise<boolean> =>
+  (await db.update(material).set({ titulo }).where(daPessoa(userId, id)).returning({ id: material.id })).length > 0
 
 export const apagarMaterial = async (db: Db, userId: string, id: string): Promise<boolean> =>
   (await db.delete(material).where(daPessoa(userId, id)).returning({ id: material.id })).length > 0
@@ -113,7 +126,7 @@ export async function aprovar(db: Db, userId: string, id: string, ids: string[])
   if (prontas.length > 0) {
     // o id do rascunho vira o da questão: aprovar de novo não duplica; os milissegundos guardam a ordem da prova
     const novas = await db.insert(questao)
-      .values(prontas.map(({ r, valores }, i) => ({ ...valores, id: r.id, materiaId: materias.get(igual(r.materia))!, criadaEm: new Date(agora + i) })))
+      .values(prontas.map(({ r, valores }, i) => ({ ...valores, id: r.id, origem: m.origem, materiaId: materias.get(igual(r.materia))!, criadaEm: new Date(agora + i) })))
       .onConflictDoNothing().returning({ id: questao.id })
     await db.update(material).set({ aprovadas: sql`${material.aprovadas} + ${novas.length}` }).where(daPessoa(userId, id))
   }

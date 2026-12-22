@@ -31,8 +31,8 @@ export function Conectar({ usuario }: { usuario: string }) {
     <main className="conectar">
       <div className={permitindo ? 'par juntos' : 'par'} aria-hidden="true"><Logo /><Simbolo app={app} /></div>
       <h1>Conectar {nome}?</h1>
-      <p>Ele vai ver seus estudos, PDFs, questões e acertos. Também pode criar estudos e mandar questões para você conferir.</p>
-      <p>Não apaga nem aprova nada.</p>
+      <p>Ele vai ver seus estudos, PDFs, questões e acertos. Também pode criar, renomear e apagar estudos e materiais.</p>
+      <p>As questões que ele mandar esperam você conferir.</p>
       {erro && <p role="alert" className="erro">{erro}</p>}
       <p className="acoes">
         <button type="button" className="principal" disabled={permitindo} onClick={() => void responder(true)}>{permitindo ? 'Conectando…' : 'Permitir'}</button>

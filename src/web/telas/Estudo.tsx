@@ -3,6 +3,7 @@ import { Adicionar } from '../adicionar'
 import { api } from '../api'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto, NaoEncontrado } from '../comum'
+import { Veio } from '../conexoes'
 import { daVez, situacao, totais, useEstudos, type Estudo as Dados } from '../estudos'
 import { daMateria, doEstudo, doMaterial, Mais, Segurar } from '../opcoes'
 
@@ -58,7 +59,7 @@ export function Estudo() {
           <ul className="fichas">
             {estudo.materiais.map((m) => (
               <Segurar key={m.id} opcoes={doMaterial(m, recarregar)}>
-                <Link to={`/importar/${m.id}`}><b>{m.titulo}</b>
+                <Link to={`/importar/${m.id}`}><Veio origem={m.origem} /><b>{m.titulo}</b>
                   {m.faltam > 0 ? <small className="pendente">{m.faltam} para conferir</small>
                     : <small>{m.aprovadas > 0 ? (m.aprovadas === 1 ? '1 questão' : `${m.aprovadas} questões`) : m.paginas === 1 ? '1 página' : `${m.paginas} páginas`}</small>}
                 </Link>
