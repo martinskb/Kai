@@ -142,7 +142,7 @@ O Kaio pediu o MCP primeiro: os itens 2 e 5 já estão prontos, faltando testar 
 3. (feito) **Tirar dúvidas** com o Gemini usando só o material da pessoa, com a página citada.
 4. **Importar por link:** só http/https, com limite de tamanho e de tempo.
 5. **MCP em `/mcp`, com OAuth:** Claude e ChatGPT primeiro, OpenCode e Muse depois. As questões que a IA cria são rascunho.
-6. **Provas em cada estudo**, no lugar do banco próprio: a pessoa envia as provas dela. (feito) As questões criadas copiam o jeito delas e da banca do estudo. (feito) Edital de concurso ou guia de certificação dá o peso de cada matéria, que a pessoa pode mudar, e o cronograma dá de 0,75 a 1,5 vez o tempo conforme ele. Faltam o que mais cai e vídeo do YouTube por link, sem a API.
+6. **Provas em cada estudo**, no lugar do banco próprio: a pessoa envia as provas dela. (feito) As questões criadas copiam o jeito delas e da banca do estudo. (feito) Edital de concurso ou guia de certificação dá o peso de cada matéria, que a pessoa pode mudar, e o cronograma dá de 0,75 a 1,5 vez o tempo conforme ele. Faltam o que mais cai e vídeo do YouTube por link, sem a API. (feito) "O que mais cai" conta os assuntos das questões copiadas de prova, por matéria.
 7. (feito) **Simulados** com tempo, divisão pelo peso das matérias e desconto por errada, com as regras lidas do edital. Faltam nota mínima, simulado diagnóstico e a nota do Enem por TRI, que precisa de estudo antes.
 8. (feito) **Fichas e caderno de erros:** questão errada ou em branco vira ficha, volta no dia seguinte e depois em 2x (difícil) ou 3x (fácil) os dias, até 180. Faltam fichas escritas pela pessoa.
 9. **Redação:** guardar temas, sugerir os prováveis conforme o edital e corrigir textos.

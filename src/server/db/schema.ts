@@ -67,6 +67,8 @@ export const questao = pgTable('questao', {
   explicacao: text(),
   fonte: text(),
   topico: jsonb().$type<Topico>(),
+  // o que ela cobra, para contar o que mais cai; só nas copiadas de prova
+  assunto: text(),
   origem: origem(),
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.materiaId)])

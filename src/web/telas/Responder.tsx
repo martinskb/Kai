@@ -36,10 +36,12 @@ function sortear(questoes: Questao[]): Questao[] {
 /** `rapido`: até dez sorteadas, e o toque já responde. */
 export function Responder({ rapido = false }) {
   const { id } = useParams()
-  const topico = useSearchParams()[0].get('topico')
+  const [busca] = useSearchParams()
+  const topico = busca.get('topico')
+  const assunto = busca.get('assunto')
   const { dados, erro, recarregar } = useDados(async () => {
     const [todas, materias] = await Promise.all([api<Questao[]>(`/api/materias/${id}/questoes`), api<ListaDeMaterias>('/api/materias')])
-    const questoes = topico ? todas.filter((q) => q.topico?.titulo === topico) : todas
+    const questoes = topico ? todas.filter((q) => q.topico?.titulo === topico) : assunto ? todas.filter((q) => q.assunto === assunto) : todas
     return { questoes: rapido ? sortear(questoes) : questoes, materia: materias.find((m) => m.id === id)! }
   })
 

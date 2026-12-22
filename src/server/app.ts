@@ -17,6 +17,7 @@ import { comecoDoPdf, descobrirTipo } from './tipo'
 import { acharCapitulos, capitulosEscolhidos, exercitarCapitulo, montarLivro, verLivro } from './livro'
 import { guardarCronograma, novoCronograma, verCronograma } from './regras/cronograma'
 import { concluirEtapa, definirTrilha, novaTrilha, verTrilha } from './regras/trilha'
+import { oQueMaisCai, separarPorAssunto } from './assuntos'
 import { criarPrograma, escreverResumos, lerEdital, montarTrilha, pedidoDoEdital, programa, textoDaMateria } from './edital'
 import { apagarDuvida, listarDuvidas, novaDuvida, responderDuvida } from './duvidas'
 import { apagarConteudo, marcarLido, buscarConteudo, listarConteudos } from './regras/conteudos'
@@ -362,6 +363,17 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const pedido = programa.parse(await corpo(c))
     if (!(await listarEstudos(db, c.get('userId'))).some((e) => e.id === c.req.param('id'))) return c.notFound()
     return c.json(await criarPrograma(db, c.get('userId'), c.req.param('id'), pedido), 201)
+  })
+  app.get('/api/estudos/:id/assuntos', async (c) => {
+    const cai = await oQueMaisCai(db, c.get('userId'), c.req.param('id'))
+    return cai ? c.json(cai) : c.notFound()
+  })
+  app.post('/api/estudos/:id/assuntos', async (c) => {
+    const [userId, id] = [c.get('userId'), c.req.param('id')]
+    if (!(await oQueMaisCai(db, userId, id))) return c.notFound()
+    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    await separarPorAssunto(db, chaveGemini, userId, id)
+    return c.json(await oQueMaisCai(db, userId, id))
   })
   app.get('/api/estudos/:id/simulados', async (c) => {
     const simulados = await simuladosDoEstudo(db, c.get('userId'), c.req.param('id'))

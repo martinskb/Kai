@@ -48,7 +48,7 @@ export async function trocarCapa(db: Db, userId: string, id: string, capa: z.out
 /** `respondidas` e `certas` olham só a última resposta de cada questão, sem contar as em branco. */
 export async function listarMaterias(
   db: Db, userId: string,
-): Promise<{ id: string; estudoId: string; nome: string; desenho: Desenho | null; cor: Cor | null; totalQuestoes: number; respondidas: number; certas: number; respondidaEm: Date | null; topicos: string[] | null; peso: number | null; conteudos: number }[]> {
+): Promise<{ id: string; estudoId: string; nome: string; desenho: Desenho | null; cor: Cor | null; totalQuestoes: number; deProva: number; respondidas: number; certas: number; respondidaEm: Date | null; topicos: string[] | null; peso: number | null; conteudos: number }[]> {
   const ultima = db
     .selectDistinctOn([tentativa.questaoId], { questaoId: tentativa.questaoId, resposta: tentativa.resposta, em: tentativa.respondidaEm })
     .from(tentativa)
@@ -57,7 +57,9 @@ export async function listarMaterias(
     .as('ultima')
   const linhas = await db
     .select({
-      id: materia.id, estudoId: materia.estudoId, nome: materia.nome, desenho: materia.desenho, cor: materia.cor, topicos: materia.topicos, peso: materia.peso, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
+      id: materia.id, estudoId: materia.estudoId, nome: materia.nome, desenho: materia.desenho, cor: materia.cor, topicos: materia.topicos, peso: materia.peso, totalQuestoes: count(questao.id),
+      // sem explicação: copiada de prova ou escrita à mão, nunca criada por IA
+      deProva: sql`count(${questao.id}) filter (where ${questao.explicacao} is null)`.mapWith(Number), respondidas: count(ultima.questaoId),
       certas: sql`count(*) filter (where ${ultima.resposta} = ${questao.gabarito})`.mapWith(Number),
       respondidaEm: max(ultima.em),
       // o que há para ler nela: textos, links e materiais ligados

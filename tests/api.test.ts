@@ -64,7 +64,7 @@ test('fluxo completo', async () => {
 
   const lista = await get('/api/materias', kaio)
   expect(lista.status).toBe(200)
-  expect(await lista.json()).toContainEqual({ id: nova.id, estudoId: nova.estudoId, respondidaEm: expect.any(String), conteudos: 0, nome: 'Química', desenho: null, cor: null, topicos: null, peso: null, totalQuestoes: 1, respondidas: 1, certas: 1 })
+  expect(await lista.json()).toContainEqual({ id: nova.id, estudoId: nova.estudoId, respondidaEm: expect.any(String), conteudos: 0, nome: 'Química', desenho: null, cor: null, topicos: null, peso: null, totalQuestoes: 1, deProva: expect.any(Number), respondidas: 1, certas: 1 })
 
   const editada = await enviar('PUT', `/api/questoes/${id}`, JSON.stringify({ ...ce, enunciado: 'Novo' }), kaio)
   expect(editada.status).toBe(200)

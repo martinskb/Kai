@@ -414,3 +414,31 @@ test('simulado: esconde o gabarito, guarda as respostas, corrige uma vez e fecha
   expect(feitos.map((f: { nota: number }) => f.nota)).toEqual([100, 25])
   expect(padrao).toEqual({ questoes: 1, minutos: 10, anulam: 1 })
 })
+
+test('o que mais cai: conta só as de prova, junta nomes iguais e não repete o que já separou', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Cai' })).corpo
+  const { id: materia } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Português' })).corpo
+  const rota = `/api/estudos/${estudo}/assuntos`
+  expect((await pedir(rota)).corpo).toEqual({ nome: 'Cai', faltam: 0, materias: [] })
+  const nova = (enunciado: string, explicacao?: string) => pedir(`/api/materias/${materia}/questoes`, { tipo: 'certo_errado', enunciado, gabarito: 'C', explicacao })
+  for (const n of [1, 2, 3, 4]) await nova(`Da prova ${n}.`)
+  await nova('Criada pela IA.', 'Porque sim.')
+  expect((await pedir(rota)).corpo.faltam).toBe(4)
+  for (const metodo of ['GET', 'POST']) expect((await pedir(rota, metodo === 'POST' ? {} : undefined, maria)).status).toBe(404)
+
+  const f = gemini({ itens: [{ numero: 1, assunto: 'Regência' }, { numero: 2, assunto: 'Crase' }, { numero: 3, assunto: ' crase ' }] })
+  const feito = (await pedir(rota, {})).corpo
+  expect(enviado(f)).not.toContain('Criada pela IA')
+  // a que ele pulou vai para o fim
+  expect(feito).toEqual({ nome: 'Cai', faltam: 0, materias: [{ id: materia, nome: 'Português', total: 4, assuntos: [{ nome: 'Crase', n: 2 }, { nome: 'Regência', n: 1 }, { nome: 'Outros', n: 1 }] }] })
+
+  await nova('Da prova 5.')
+  f.mockClear()
+  gemini({ itens: [{ numero: 1, assunto: 'CRASE' }] })
+  expect((await pedir(rota, {})).corpo.materias[0].assuntos[0]).toEqual({ nome: 'Crase', n: 3 })
+  expect(enviado(f)).toContain('Regência')
+  expect(enviado(f)).not.toContain('Da prova 1.')
+  f.mockClear()
+  expect((await pedir(rota, {})).status).toBe(200)
+  expect(f).not.toHaveBeenCalled()
+})

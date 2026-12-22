@@ -436,6 +436,14 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 .corrigidas [open] summary { align-items: flex-start; }
 .corrigidas [open] summary > span { display: block; white-space: pre-line; }
 .corrigidas ol { margin: 0 0 .75rem; padding-left: 1.5rem; }
+.cai { display: grid; gap: 0 2rem; }
+@media (min-width: 56rem) { .cai:has(section + section) { grid-template-columns: 1fr 1fr; } }
+.cai h2 small { font-weight: 400; color: var(--fraco); }
+.cai ol { list-style: none; margin: .75rem 0; padding: 0; display: grid; gap: .5rem; }
+.cai a { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 1rem; min-height: 3rem; padding: .5rem 1rem; border-radius: 14px; background: var(--superficie); text-decoration: none; }
+.cai a span { flex: 1; min-width: 0; }
+.cai a b { font-variant-numeric: tabular-nums; }
+.cai a i { position: absolute; z-index: -1; inset-block: 0; inset-inline-start: 0; background: var(--tom); opacity: .22; }
 .achado { background: var(--superficie); padding: 1.25rem; margin-bottom: 1.25rem; }
 .achado h2 { margin: 0; }
 .alto { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 600; text-align: left; }

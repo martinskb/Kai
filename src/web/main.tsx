@@ -35,6 +35,7 @@ import { Cronograma } from './telas/Cronograma'
 import { Conectar } from './telas/Conectar'
 import { Responder } from './telas/Responder'
 import { Prova, Resultado, Simulados } from './telas/Simulado'
+import { Assuntos } from './telas/Assuntos'
 import { Erros, Revisao } from './telas/Revisao'
 import { Trilha } from './telas/Trilha'
 import { TrocarSenha } from './telas/TrocarSenha'
@@ -134,6 +135,7 @@ function App() {
           <Route path="/estudos/:id/simulados" element={<Simulados />} />
           <Route path="/simulados/:id" element={<Resultado />} />
           <Route path="/simulados/:id/prova" element={<Prova />} />
+          <Route path="/estudos/:id/assuntos" element={<Assuntos />} />
           <Route path="/estudos/:id/erros" element={<Erros />} />
           <Route path="/estudos/:id/revisao" element={<Revisao />} />
           <Route path="/estudos/:id/trilha" element={<Trilha />} />

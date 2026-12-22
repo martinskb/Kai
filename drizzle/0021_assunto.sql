@@ -1,0 +1,1 @@
+ALTER TABLE "questao" ADD COLUMN "assunto" text;
