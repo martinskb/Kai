@@ -68,5 +68,21 @@ export function porBase() {
   anotar()
 }
 
+/**
+ * O gesto de voltar mostra uma foto da tela anterior, tirada quando se saiu dela: depois de trocar a cor, ela sai na cor velha.
+ * Voltar e avançar faz o navegador tirar outra do que está à vista agora. Chame com a tela coberta.
+ * Basta a tela logo antes: o Perfil fica sempre em cima do Início (veja passo.ts).
+ */
+export const refazerAnterior = (): Promise<void> => new Promise((ok) => {
+  if (indice() === 0 || aoChegar) return ok()
+  anotar()
+  const { pathname, search, hash, state } = base.location
+  recuar(1, () => {
+    base.push({ pathname, search, hash }, state)
+    anotar()
+    ok()
+  })
+})
+
 /** Abre o app do zero em `rota`, sem deixar as telas de antes para trás. */
 export const recomecar = (rota: string) => recuar(indice(), () => location.replace(rota))

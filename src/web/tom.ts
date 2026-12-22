@@ -1,4 +1,5 @@
 import { TONS, type Tom } from '../tons'
+import { refazerAnterior } from './historico'
 
 /** Pinta o Kai com a cor da pessoa e guarda no aparelho, para a próxima abertura. */
 export function vestir(tom: Tom) {
@@ -9,21 +10,42 @@ export function vestir(tom: Tom) {
   trocar('meta[name=theme-color][media*=dark]', 'content', TONS[tom].escuro)
 }
 
-let ultima: ViewTransition | undefined
+const quadros = (n: number): Promise<void> => new Promise((ok) => { const um = () => (n-- > 0 ? requestAnimationFrame(um) : ok()); um() })
+const LADO = 320
 
-/** A cor nova sai do lugar tocado e cobre a tela, como uma gota. */
-export function pingar(de: Element, mudar: () => void) {
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return mudar()
+/** A cor nova sai do lugar tocado, corre por trás do conteúdo como uma gota e some deixando o Kai já pintado. */
+export async function pingar(de: Element, tom: Tom) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return vestir(tom)
   const { left, top, width, height } = de.getBoundingClientRect()
   const x = left + width / 2, y = top + height / 2
   const raio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
-  const raiz = document.documentElement
-  raiz.classList.add('gota')
-  const troca = ultima = document.startViewTransition(mudar)
-  // tocar em outra cor no meio cancela a gota anterior: a rejeição é esperada
-  troca.ready.then(() => raiz.animate(
-    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${raio}px at ${x}px ${y}px)`] },
-    { duration: 950, easing: 'cubic-bezier(.6, 0, .3, 1)', pseudoElement: '::view-transition-new(root)' },
-  ), () => {})
-  void troca.finished.finally(() => { if (ultima === troca) raiz.classList.remove('gota') })
+  const { alto, claro, escuro } = TONS[tom]
+  const fundo = matchMedia('(prefers-color-scheme: dark)').matches ? escuro : claro
+  const gota = document.createElement('div')
+  gota.className = 'gota'
+  // pequena e ampliada: o celular só estica uma imagem pronta, sem redesenhar a tela a cada quadro
+  Object.assign(gota.style, {
+    width: `${LADO}px`, height: `${LADO}px`, left: `${x - LADO / 2}px`, top: `${y - LADO / 2}px`,
+    background: `radial-gradient(closest-side, ${fundo} 62%, ${alto} 90%, transparent)`,
+  })
+  document.body.append(gota)
+  const conteudo = document.getElementById('raiz')!
+  const apagar = conteudo.animate({ opacity: [1, 1, 0], offset: [0, 0.65, 1] }, { duration: 1500, fill: 'forwards' })
+  try {
+    // o miolo liso ocupa 62% do raio, e é ele que precisa alcançar o canto mais longe
+    const cheia = `scale(${raio / (LADO / 2 * 0.6)})`
+    await gota.animate({ transform: ['scale(0)', cheia] }, { duration: 1500, easing: 'cubic-bezier(.4, 0, .65, .85)', fill: 'forwards' }).finished
+    // só com o conteúdo apagado: a logo e os botões trocam de cor sem ninguém ver, e a foto do gesto de voltar sai limpa
+    vestir(tom)
+    await quadros(2)
+    await refazerAnterior()
+    await quadros(4)
+    apagar.cancel()
+    conteudo.animate({ opacity: [0, 1] }, { duration: 600, easing: 'ease-out' })
+    await gota.animate({ opacity: [1, 0] }, { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).finished
+  } finally {
+    vestir(tom)
+    apagar.cancel()
+    gota.remove()
+  }
 }

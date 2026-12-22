@@ -729,9 +729,9 @@ option { border-radius: calc(var(--canto) - 4px); }
 .tons input { transition: scale .35s cubic-bezier(.3, 1.8, .5, 1); }
 .tons input:active { scale: .8; }
 
-/* a gota: a tela inteira é uma imagem só, sem o menu à parte */
-.gota * { view-transition-name: none !important; }
-.gota::view-transition-old(root), .gota::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* a gota passa entre o fundo e o conteúdo, que não aceita toques até ela acabar */
+body:has(.gota) #raiz { pointer-events: none; }
+.gota { position: fixed; z-index: -1; pointer-events: none; border-radius: 50%; will-change: transform, opacity; }
 
 /* o Kai acordando */
 .despertar { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; overflow: hidden; background: var(--brilho), var(--fundo); }

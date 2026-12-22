@@ -1,5 +1,4 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 import type { resumoDaPessoa } from '../../server/regras/perfil'
 import { api } from '../api'
@@ -51,12 +50,16 @@ export function Perfil({ usuario, admin, foto, trocarFoto, tom, aoTrocarTom, sai
   const [cor, setCor] = useState(tom)
   const [erroDaCor, setErroDaCor] = useState('')
   async function pintar(nova: Tom, amostra: Element) {
+    if (document.querySelector('.gota')) return // uma gota de cada vez
     setErroDaCor('')
-    pingar(amostra, () => { flushSync(() => setCor(nova)); vestir(nova) })
+    setCor(nova)
+    const espalhou = pingar(amostra, nova)
     try {
       await api('/api/perfil/tom', { metodo: 'PUT', corpo: { tom: nova } })
+      await espalhou
       aoTrocarTom()
     } catch (e) {
+      await espalhou
       setCor(tom)
       vestir(tom)
       setErroDaCor((e as Error).message)
