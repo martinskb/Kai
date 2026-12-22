@@ -75,3 +75,9 @@ Links, figuras dentro das questões (a questão fica marcada), correção de red
 - `material` guarda só título e rascunhos; tipo e regras entram com o edital.
 - A política de segurança do site libera WebAssembly, usado para abrir imagens de PDF escaneado.
 - Medido só com PDFs fictícios: prova normal com 59 de 59 textos e gabaritos iguais; escaneada com 34 de 59 textos iguais (por isso todas pedem conferência) e nenhuma resposta errada.
+
+## Organização por estudos
+
+- `estudo` é o que a pessoa quer estudar; matérias e PDFs ficam dentro dele. A mesma matéria pode existir em dois estudos.
+- `material` continua no estudo depois de conferido, só com o título e quantas questões entraram.
+- Menu: coluna à esquerda no computador, barra embaixo no celular. A fonte do logo não é usada em textos.

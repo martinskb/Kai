@@ -1,12 +1,12 @@
 import { beforeAll, beforeEach, expect, test } from 'vitest'
 import { abrirBanco } from '../src/server/db/local'
 import type { Db } from '../src/server/db/schema'
-import { criarMateria, listarMaterias, type Materia } from '../src/server/regras/materias'
+import { listarMaterias, type Materia } from '../src/server/regras/materias'
 import {
   atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida, type NovaQuestao,
 } from '../src/server/regras/questoes'
 import { registrarTentativa, resumo } from '../src/server/regras/tentativas'
-import { criarPessoa } from './ajuda'
+import { criarPessoa, materiaDe } from './ajuda'
 
 const ce: NovaQuestao = { tipo: 'certo_errado', enunciado: 'x', gabarito: 'C' }
 const multi: NovaQuestao = { tipo: 'multipla', enunciado: 'x', alternativas: ['a', 'b', 'c'], gabarito: 'B' }
@@ -18,7 +18,7 @@ beforeAll(async () => {
   kaio = await criarPessoa(db, 'kaio')
   maria = await criarPessoa(db, 'maria')
 })
-beforeEach(async () => { m = await criarMateria(db, kaio, 'LGPD') })
+beforeEach(async () => { m = await materiaDe(db, kaio, 'LGPD') })
 
 test('corrige e resume, separando em branco', async () => {
   const q = (await criarQuestao(db, kaio, m.id, ce))!
@@ -85,14 +85,14 @@ test.each([
 
 test('matérias em ordem alfabética, com total; atualizar substitui tudo', async () => {
   const ana = await criarPessoa(db, 'ana')
-  await criarMateria(db, ana, 'Zoologia')
-  const etica = await criarMateria(db, ana, ' Ética ')
+  await materiaDe(db, ana, 'Zoologia')
+  const etica = await materiaDe(db, ana, ' Ética ')
   const q = (await criarQuestao(db, ana, etica.id, { ...ce, explicacao: 'porque sim', fonte: 'prova' }))!
   expect(await atualizarQuestao(db, ana, q.id, ce)).toMatchObject({ explicacao: null, fonte: null })
   expect((await listarMaterias(db, ana)).map((x) => [x.nome, x.totalQuestoes])).toEqual([['Ética', 1], ['Zoologia', 0]])
 })
 test('as regras valem mesmo para quem chama sem validar antes', async () => {
-  await expect(criarMateria(db, kaio, '  ')).rejects.toThrow(RegraInvalida)
+  await expect(materiaDe(db, kaio, '  ')).rejects.toThrow(RegraInvalida)
   await expect(criarQuestao(db, kaio, m.id, { ...ce, gabarito: 'X' } as NovaQuestao)).rejects.toThrow()
   expect(await listarQuestoes(db, kaio, m.id)).toEqual([])
 })

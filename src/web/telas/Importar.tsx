@@ -2,8 +2,9 @@ import { useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { Lido } from '../../server/leitor'
 import { api } from '../api'
-import { Erro, Esqueleto, useDados } from '../comum'
+import { Erro, Esqueleto } from '../comum'
 import { conferir } from '../conferir'
+import { useEstudos } from '../estudos'
 import { abrirPdf, textoDasPaginas, type Pdf } from '../pdf'
 
 /** PDFs abertos nesta visita, para mostrar a página ao lado da questão. O arquivo não é guardado em lugar nenhum. */
@@ -18,12 +19,17 @@ export async function enviarPdf<T>(arquivo: File, pdf: Pdf, como = ''): Promise<
 }
 
 export function Importar() {
-  const { dados, erro, recarregar } = useDados(() => api<{ id: string; titulo: string; faltam: number }[]>('/api/materiais'))
-  const materia = useSearchParams()[0].get('materia')
+  const { dados, erro, recarregar } = useEstudos()
+  const [endereco] = useSearchParams()
+  const materia = endereco.get('materia')
+  const [escolhido, setEscolhido] = useState(endereco.get('estudo'))
   const irPara = useNavigate()
   const [passo, setPasso] = useState('')
   const [falha, setFalha] = useState('')
   const [outro, setOutro] = useState<{ arquivo: File; tipo: Lido['tipo'] } | null>(null)
+
+  // sem escolha, o estudado por último
+  const estudo = dados?.find((e) => e.id === escolhido) ?? dados?.[0]
 
   async function ler(arquivo: File, como = '') {
     setFalha('')
@@ -38,7 +44,7 @@ export function Importar() {
       else if (lido.questoes.length === 0) setFalha('Não achei nenhuma questão neste PDF.')
       else {
         const rascunhos = conferir(lido.questoes, textos).map((r) => (materia ? { ...r, materia } : r))
-        const { id } = await api<{ id: string }>('/api/materiais', { corpo: { titulo: lido.titulo || arquivo.name.replace(/\.pdf$/i, ''), rascunhos } })
+        const { id } = await api<{ id: string }>('/api/materiais', { corpo: { estudo: estudo!.id, titulo: lido.titulo || arquivo.name.replace(/\.pdf$/i, ''), rascunhos } })
         abertos.set(id, pdf)
         void irPara(`/importar/${id}`, { state: { anuladas: lido.anuladas, faltando: lido.faltando } })
         return
@@ -58,10 +64,16 @@ export function Importar() {
 
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
+  if (!estudo) return <><h1>Enviar PDF</h1><p>Primeiro diga o que você quer estudar.</p><Link className="botao principal" to="/">Começar</Link></>
   return (
     <>
       <h1>Enviar PDF</h1>
       <p>Mande uma prova ou lista. O Kai copia as questões, e você confere antes de estudar.</p>
+      {dados.length > 1 && !materia && (
+        <p className="onde"><label htmlFor="estudo">Estudo</label>
+          <select id="estudo" value={estudo.id} disabled={!!passo} onChange={(e) => setEscolhido(e.target.value)}>{dados.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>
+        </p>
+      )}
       {passo ? <p role="status" className="lendo-pdf">{passo}</p> : (
         <label className="botao principal arquivo">Escolher PDF<input type="file" accept="application/pdf" className="so-leitor" onChange={escolher} /></label>
       )}
@@ -74,19 +86,6 @@ export function Importar() {
         </section>
       )}
       <p className="aviso">O arquivo vai para o Gemini, do Google, que no plano grátis pode usá-lo para melhorar os produtos dele. Não envie nada pessoal.</p>
-      {dados.length > 0 && (
-        <>
-          <h2>Para conferir</h2>
-          <ul className="lista">
-            {dados.map((m) => (
-              <li key={m.id}>
-                <span className="resumida">{m.titulo}<br /><small>{m.faltam === 1 ? '1 questão' : `${m.faltam} questões`}</small></span>
-                <Link className="botao" to={`/importar/${m.id}`} aria-label={`Conferir ${m.titulo}`}>Conferir</Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </>
   )
 }

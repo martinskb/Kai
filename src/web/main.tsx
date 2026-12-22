@@ -9,16 +9,19 @@ import '@fontsource-variable/golos-text'
 import './estilo.css'
 import type { Auth } from '../server/auth'
 import { api } from './api'
+import { ComEstudos } from './estudos'
 import { Convite, useConvite } from './instalar'
-import { Avatar, Logo } from './marca'
+import { Logo } from './marca'
+import { Menu } from './menu'
 import { decorrido, relogio, useSessao } from './sessao'
 import { EditarQuestao } from './telas/EditarQuestao'
 import { Entrar } from './telas/Entrar'
 import { Estante } from './telas/Estante'
+import { Estudo } from './telas/Estudo'
 import { Foco } from './telas/Foco'
+import { Inicio } from './telas/Inicio'
 import { Livro } from './telas/Livro'
 import { Materia } from './telas/Materia'
-import { Materias } from './telas/Materias'
 import { Perfil } from './telas/Perfil'
 import { Pessoas } from './telas/Pessoas'
 import { Responder } from './telas/Responder'
@@ -100,22 +103,15 @@ function App() {
   if (convite.mostrar && pathname === '/') return <Convite {...convite} />
   const telaCheia = /\/(ler|treino)$/.test(pathname)
   return (
-    <>
-      <header className="topo" hidden={telaCheia}>
-        <Link to="/" aria-label="Kai, ir para as matérias"><Logo /></Link>
-        <nav className="menu" aria-label="Principal">
-          <NavLink to="/" end>Hoje</NavLink>
-          <NavLink to="/estante">Estante</NavLink>
-        </nav>
-        {/* a chave relê o relógio a cada troca de tela */}
-        {!telaCheia && <Relogio key={`${pessoa} ${pathname}`} pessoa={pessoa!} />}
-        <Link to="/perfil" aria-label="Seu perfil"><Avatar foto={foto} usuario={usuario} /></Link>
-      </header>
-      <main className={pathname === '/' || telaCheia || pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
+    <ComEstudos key={pessoa}>
+    <div className={telaCheia ? undefined : 'casco'}>
+      {!telaCheia && <Menu foto={foto} usuario={usuario} relogio={<Relogio key={pathname} pessoa={pessoa!} />} />}
+      <main className={telaCheia ? undefined : pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
         {/* remonta a tela ao trocar de endereço ou de conta, para não sobrar dado do anterior */}
         <Suspense fallback={<Esqueleto />}><Routes key={`${pessoa} ${pathname}`}>
           <Route path="/entrar" element={<Navigate to="/" replace />} />
-          <Route path="/" element={<Materias />} />
+          <Route path="/" element={<Inicio />} />
+          <Route path="/estudos/:id" element={<Estudo />} />
           <Route path="/estante" element={<Estante />} />
           <Route path="/estante/:id" element={<Livro />} />
           <Route path="/estante/:id/ler" element={<Foco pessoa={pessoa!} />} />
@@ -132,7 +128,8 @@ function App() {
           <Route path="*" element={<NaoEncontrado />} />
         </Routes></Suspense>
       </main>
-    </>
+    </div>
+    </ComEstudos>
   )
 }
 

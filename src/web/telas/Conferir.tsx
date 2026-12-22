@@ -8,7 +8,7 @@ import { Erro, Esqueleto, useDados } from '../comum'
 import { abrirPdf, desenharPagina, type Pdf } from '../pdf'
 import { abertos, enviarPdf } from './Importar'
 
-type Material = { id: string; titulo: string; rascunhos: Rascunho[] }
+type Material = { id: string; estudoId: string; titulo: string; rascunhos: Rascunho[] }
 
 const MOTIVOS = {
   texto: 'O texto não bate com o PDF. Compare com a página.',
@@ -101,7 +101,7 @@ function Lista({ material }: { material: Material }) {
       <>
         <h1>Tudo conferido</h1>
         <p>{aprovadas === 0 ? 'Nenhuma questão foi aprovada.' : `${questoes(aprovadas)} já ${aprovadas === 1 ? 'está' : 'estão'} nas suas matérias.`}</p>
-        <p className="acoes"><Link className="botao principal" to="/">Ir estudar</Link><Link className="botao" to="/importar">Enviar outro PDF</Link></p>
+        <p className="acoes"><Link className="botao principal" to={`/estudos/${material.estudoId}`}>Ir estudar</Link><Link className="botao" to={`/importar?estudo=${material.estudoId}`}>Enviar outro PDF</Link></p>
       </>
     )
   }

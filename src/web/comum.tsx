@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { guardado } from './api'
 
 /**
  * Carrega ao montar; `recarregar` busca de novo sem tirar da tela o que já está lá.
+ * `quando`: ao mudar, busca de novo.
  * Com `chave`, a volta à tela mostra na hora o que ela tinha e atualiza por trás. Não use em formulários: eles nasceriam com dado velho.
  */
-export function useDados<T>(carregar: () => Promise<T>, chave?: string) {
+export function useDados<T>(carregar: () => Promise<T>, chave?: string, quando?: string) {
   const [estado, setEstado] = useState<{ dados?: T; erro?: string }>(() => ({ dados: chave ? guardado.get(chave) as T | undefined : undefined }))
   const [vez, setVez] = useState(0)
+  const atual = `${vez} ${quando}`
+  const [feito, setFeito] = useState('')
+  const pedida = useRef(false)
   useEffect(() => {
     let vivo = true
+    const aPedido = pedida.current
+    pedida.current = false
     const lugar = guardado
     carregar().then(
       (dados) => {
@@ -18,15 +24,16 @@ export function useDados<T>(carregar: () => Promise<T>, chave?: string) {
         if (vivo) setEstado({ dados })
       },
       // na volta à tela, sem conexão, o que estava guardado continua valendo
-      (e: Error) => { if (vivo) setEstado((antes) => (vez === 0 && antes.dados ? antes : { erro: e.message })) },
-    )
+      (e: Error) => { if (vivo) setEstado((antes) => (!aPedido && antes.dados ? antes : { erro: e.message })) },
+    ).finally(() => { if (vivo) setFeito(atual) })
     return () => { vivo = false }
-  }, [vez])
+  }, [vez, quando])
   const recarregar = () => {
+    pedida.current = true
     setEstado((e) => ({ dados: e.dados }))
     setVez((v) => v + 1)
   }
-  return { ...estado, recarregar }
+  return { ...estado, recarregar, buscando: feito !== atual }
 }
 
 /** Formas do tamanho do que vem depois, para a tela não pular. */
@@ -35,9 +42,9 @@ export function Esqueleto({ tipo = 'pagina' }: { tipo?: 'pagina' | 'inicio' | 'e
   return (
     <div role="status" className="esqueleto">
       <span className="so-leitor">Carregando…</span>
-      {tipo === 'inicio' && <><div className="vitrine"><i className="figura" /><div className="painel"><i className="titulo" /><i className="linha" /><i className="linha" /></div></div><div className="materias">{quadro}</div></>}
+      {tipo === 'inicio' && <div className="estudos"><i className="titulo" /><div className="grade"><i className="bloco" /><i className="bloco" /></div></div>}
       {tipo === 'estante' && <div className="materias"><i className="titulo" />{quadro}</div>}
-      {tipo === 'livro' && <div className="vitrine"><i className="figura" /><div className="painel"><i className="titulo" /><i className="linha" /><i className="linha" /></div></div>}
+      {tipo === 'livro' && <div className="destaque"><div className="lendo"><i className="livro" /></div><div className="sobre"><i className="titulo" /><i className="linha" /><i className="linha" /></div></div>}
       {tipo === 'foco' && <div className="tela-foco" />}
       {tipo === 'pagina' && <><i className="titulo" /><i className="bloco" /><i className="linha" /><i className="linha" /><i className="linha" /></>}
     </div>
@@ -50,7 +57,7 @@ export function Erro({ mensagem, tentar }: { mensagem: string; tentar: () => voi
       <p role="alert" className="erro">{mensagem}</p>
       <p className="acoes">
         <button type="button" onClick={tentar}>Tentar de novo</button>
-        <Link className="botao" to="/">Ir para as matérias</Link>
+        <Link className="botao" to="/">Ir para o início</Link>
       </p>
     </>
   )
@@ -60,7 +67,7 @@ export function NaoEncontrado({ texto = 'Não encontrado.' }) {
   return (
     <>
       <h1>{texto}</h1>
-      <Link className="botao" to="/">Ir para as matérias</Link>
+      <Link className="botao" to="/">Ir para o início</Link>
     </>
   )
 }

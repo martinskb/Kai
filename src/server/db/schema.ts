@@ -11,15 +11,27 @@ export type Db = PgDatabase<any, typeof import('./schema')>
 const userId = () => text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' })
 const quando = (nome: string) => timestamp(nome, { withTimezone: true }).notNull().defaultNow()
 
+// o que a pessoa quer estudar: um concurso, um idioma, um tema. Matérias e PDFs ficam dentro dele
+export const estudo = pgTable('estudo', {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  nome: text().notNull(),
+  desenho: text({ enum: DESENHOS }),
+  cor: text({ enum: CORES }),
+  criadoEm: quando('criado_em'),
+}, (t) => [index().on(t.userId)])
+const estudoId = () => uuid('estudo_id').notNull().references(() => estudo.id, { onDelete: 'cascade' })
+
 export const materia = pgTable('materia', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),
+  estudoId: estudoId(),
   nome: text().notNull(),
   // nulos: a tela escolhe pelo nome
   desenho: text({ enum: DESENHOS }),
   cor: text({ enum: CORES }),
   criadaEm: quando('criada_em'),
-}, (t) => [index().on(t.userId)])
+}, (t) => [index().on(t.userId), index().on(t.estudoId)])
 
 export const questao = pgTable('questao', {
   id: uuid().primaryKey().defaultRandom(),
@@ -37,10 +49,12 @@ export const questao = pgTable('questao', {
 export const material = pgTable('material', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),
+  estudoId: estudoId(),
   titulo: text().notNull(),
   rascunhos: jsonb().$type<Rascunho[]>().notNull(),
+  aprovadas: integer().notNull().default(0),
   criadoEm: quando('criado_em'),
-}, (t) => [index().on(t.userId)])
+}, (t) => [index().on(t.userId), index().on(t.estudoId)])
 
 export const limite = pgTable('limite', {
   chave: text().primaryKey(),

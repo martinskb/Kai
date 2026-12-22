@@ -6,7 +6,7 @@ import { api } from '../api'
 import { CapaMateria, Sinal, tomDaMateria } from '../capa'
 import { Erro, Esqueleto, useDados } from '../comum'
 import { Totais, type Placar } from './Materia'
-import type { ListaDeMaterias } from './Materias'
+import type { ListaDeMaterias } from '../estudos'
 
 type Correcao = NonNullable<Awaited<ReturnType<typeof registrarTentativa>>>
 

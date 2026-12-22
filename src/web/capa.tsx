@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { capaDaMateria, type Cor, type Desenho } from '../capas'
-import type { ListaDeMaterias } from './telas/Materias'
+import type { ListaDeMaterias } from './estudos'
 
 const TONS: Record<Cor, [string, string, string]> = {
   azul: ['#4c7dff', '#152c6e', '#d3dfff'],
@@ -43,7 +43,7 @@ export function Figura({ desenho, cor, cheia = 100 }: { desenho: Desenho; cor: C
   )
 }
 
-export const CapaMateria = ({ materia: m }: { materia: ListaDeMaterias[number] }) =>
+export const CapaMateria = ({ materia: m }: { materia: Pick<ListaDeMaterias[number], 'id' | 'nome' | 'desenho' | 'cor' | 'totalQuestoes' | 'certas'> }) =>
   <Figura {...capaDaMateria(m)} cheia={m.totalQuestoes ? (m.certas / m.totalQuestoes) * 100 : 0} />
 
 /** Círculo azul para certo, X vermelho para errado. */

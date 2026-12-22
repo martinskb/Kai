@@ -12,8 +12,9 @@ import {
   apagarCapa, apagarLivro, buscarCapa, criarLivro, dadosDoLivro, editarLivro, guardarCapa, listarLivros, nomeDeLivro, novaCapa, novaLeitura,
   registrarLeitura,
 } from './regras/livros'
+import { criarEstudo, listarEstudos, nomeDeEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
-  aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, listarMateriais, novoMaterial, rascunhosEditados,
+  aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados,
 } from './regras/materiais'
 import { capaEscolhida, criarMateria, listarMaterias, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
@@ -125,7 +126,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     const feito = await bloquear(db, c.req.param('id'), bloqueado)
     return feito ? c.json(feito) : c.notFound()
   })
-  for (const rota of ['/api/materias/:id/*', '/api/questoes/:id/*', '/api/livros/:id/*', '/api/materiais/:id/*']) {
+  for (const rota of ['/api/estudos/:id/*', '/api/materias/:id/*', '/api/questoes/:id/*', '/api/livros/:id/*', '/api/materiais/:id/*']) {
     app.use(rota, async (c, next) => {
       if (!z.guid().safeParse(c.req.param('id')).success) return c.notFound()
       await next()
@@ -146,9 +147,19 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
 
   app.get('/api/materias', async (c) => c.json(await listarMaterias(db, c.get('userId'))))
 
-  app.post('/api/materias', async (c) => {
+  app.get('/api/estudos', async (c) => c.json(await listarEstudos(db, c.get('userId'))))
+  app.post('/api/estudos', async (c) => {
+    const { nome } = nomeDeEstudo.parse(await corpo(c))
+    return c.json(await criarEstudo(db, c.get('userId'), nome), 201)
+  })
+  app.put('/api/estudos/:id/capa', async (c) => {
+    const capa = capaEscolhida.parse(await corpo(c))
+    return await trocarCapaDoEstudo(db, c.get('userId'), c.req.param('id'), capa) ? c.json(capa) : c.notFound()
+  })
+  app.post('/api/estudos/:id/materias', async (c) => {
     const { nome } = nomeDeMateria.parse(await corpo(c))
-    return c.json(await criarMateria(db, c.get('userId'), nome), 201)
+    const nova = await criarMateria(db, c.get('userId'), c.req.param('id'), nome)
+    return nova ? c.json(nova, 201) : c.notFound()
   })
 
   app.put('/api/materias/:id/capa', async (c) => {
@@ -240,8 +251,10 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
     const materias = (await listarMaterias(db, c.get('userId'))).map((m) => m.nome)
     return c.json(await lerProva(chaveGemini, pdf, tamanho, paginas, materias, c.req.query('como') === 'questoes'))
   })
-  app.get('/api/materiais', async (c) => c.json(await listarMateriais(db, c.get('userId'))))
-  app.post('/api/materiais', async (c) => c.json(await criarMaterial(db, c.get('userId'), novoMaterial.parse(await corpo(c))), 201))
+  app.post('/api/materiais', async (c) => {
+    const novo = await criarMaterial(db, c.get('userId'), novoMaterial.parse(await corpo(c)))
+    return novo ? c.json(novo, 201) : c.notFound()
+  })
   app.get('/api/materiais/:id', async (c) => {
     const m = await buscarMaterial(db, c.get('userId'), c.req.param('id'))
     return m ? c.json(m) : c.notFound()

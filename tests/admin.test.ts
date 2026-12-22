@@ -100,8 +100,9 @@ test('bloquear e gerar senha encerram as sessões; quem administra não é alvo'
 })
 
 test('a lista traz só o combinado, com os totais certos', async () => {
-  const materia = await (await pedir('POST', '/api/materias', chefe, { nome: 'Física' })).json()
-  await pedir('POST', '/api/materias', chefe, { nome: 'Química' })
+  const { id: estudo } = await (await pedir('POST', '/api/estudos', chefe, { nome: 'Vestibular' })).json()
+  const materia = await (await pedir('POST', `/api/estudos/${estudo}/materias`, chefe, { nome: 'Física' })).json()
+  await pedir('POST', `/api/estudos/${estudo}/materias`, chefe, { nome: 'Química' })
   const ids = []
   for (const enunciado of ['a', 'b']) {
     const q = await (await pedir('POST', `/api/materias/${materia.id}/questoes`, chefe, { tipo: 'certo_errado', enunciado, gabarito: 'C' })).json()

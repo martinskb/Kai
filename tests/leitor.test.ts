@@ -107,8 +107,12 @@ test('recusa outro formato, páginas demais, arquivo grande e quem não entrou',
 
 const rascunho = { numero: 1, pagina: 1, materia: 'Direito Civil', tipo: 'certo_errado', enunciado: 'Uma frase.', alternativas: [], gabarito: 'C', duvida: null }
 
+const novoEstudo = async (nome: string, cookie = kaio) => (await (await pedir('POST', '/api/estudos', cookie, { nome })).json()).id as string
+const estudos = async (cookie = kaio) => (await pedir('GET', '/api/estudos', cookie)).json()
+
 test('aprovar cria matéria e questão uma vez só; o que falta continua guardado', async () => {
-  const { id } = await (await pedir('POST', '/api/materiais', kaio, { titulo: 'Prova X', rascunhos: [rascunho, { ...rascunho, numero: 2, materia: 'direito civil' }, { ...rascunho, numero: 3, gabarito: null }] })).json()
+  const estudo = await novoEstudo('Concurso')
+  const { id } = await (await pedir('POST', '/api/materiais', kaio, { estudo, titulo: 'Prova X', rascunhos: [rascunho, { ...rascunho, numero: 2, materia: 'direito civil' }, { ...rascunho, numero: 3, gabarito: null }] })).json()
   const { rascunhos } = await (await pedir('GET', `/api/materiais/${id}`, kaio)).json()
   const ids = rascunhos.map((r: { id: string }) => r.id)
 
@@ -121,18 +125,46 @@ test('aprovar cria matéria e questão uma vez só; o que falta continua guardad
   const materias = (await (await pedir('GET', '/api/materias', kaio)).json()).filter((m: { nome: string }) => /direito civil/i.test(m.nome))
   const questoes = (await Promise.all(materias.map(async (m: { id: string }) => (await pedir('GET', `/api/materias/${m.id}/questoes`, kaio)).json()))).flat()
   expect(questoes.map((q) => q.fonte).sort()).toEqual(['Prova X, questão 1', 'Prova X, questão 2'])
-  expect(await (await pedir('GET', '/api/materiais', kaio)).json()).toEqual([{ id, titulo: 'Prova X', faltam: 1 }])
+  expect((await estudos())[0]).toMatchObject({ id: estudo, materias: materias.map((m: { id: string }) => ({ id: m.id })), materiais: [{ id, titulo: 'Prova X', faltam: 1, aprovadas: 2 }] })
 
+  // conferido até o fim, o PDF continua no estudo; descartado inteiro, some
   await pedir('PUT', `/api/materiais/${id}`, kaio, { rascunhos: [] })
-  expect((await pedir('GET', `/api/materiais/${id}`, kaio)).status).toBe(404)
+  expect((await estudos())[0].materiais).toMatchObject([{ faltam: 0, aprovadas: 2 }])
+  const outro = await (await pedir('POST', '/api/materiais', kaio, { estudo, titulo: 'Y', rascunhos: [rascunho] })).json()
+  await pedir('PUT', `/api/materiais/${outro.id}`, kaio, { rascunhos: [] })
+  expect((await pedir('GET', `/api/materiais/${outro.id}`, kaio)).status).toBe(404)
 })
 
 test('ninguém vê, muda nem aprova o material de outra pessoa', async () => {
-  const { id } = await (await pedir('POST', '/api/materiais', kaio, { titulo: '', rascunhos: [rascunho] })).json()
+  const estudo = await novoEstudo('Só meu')
+  const { id } = await (await pedir('POST', '/api/materiais', kaio, { estudo, titulo: '', rascunhos: [rascunho] })).json()
   const { rascunhos } = await (await pedir('GET', `/api/materiais/${id}`, kaio)).json()
-  expect(await (await pedir('GET', '/api/materiais', maria)).json()).toEqual([])
+  expect(await estudos(maria)).toEqual([])
+  const capa = { desenho: 'livro', cor: 'azul' }
+  const deFora = [
+    await pedir('POST', '/api/materiais', maria, { estudo, titulo: 'x', rascunhos: [rascunho] }),
+    await pedir('POST', `/api/estudos/${estudo}/materias`, maria, { nome: 'x' }),
+    await pedir('PUT', `/api/estudos/${estudo}/capa`, maria, capa),
+    await pedir('PUT', '/api/estudos/abc/capa', kaio, capa),
+  ]
+  expect(deFora.map((r) => r.status)).toEqual([404, 404, 404, 404])
+  expect((await pedir('PUT', `/api/estudos/${estudo}/capa`, kaio, capa)).status).toBe(200)
   expect((await pedir('GET', `/api/materiais/${id}`, maria)).status).toBe(404)
   expect((await pedir('PUT', `/api/materiais/${id}`, maria, { rascunhos: [] })).status).toBe(404)
   expect((await pedir('POST', `/api/materiais/${id}/aprovar`, maria, { ids: [rascunhos[0].id] })).status).toBe(404)
   expect((await (await pedir('GET', `/api/materiais/${id}`, kaio)).json()).titulo).toBe('PDF sem nome')
+})
+
+test('a mesma matéria em dois estudos não se mistura, e o estudado por último vem na frente', async () => {
+  const [antigo, novo] = [await novoEstudo('Antigo'), await novoEstudo('Novo')]
+  for (const estudo of [antigo, novo]) {
+    const { id } = await (await pedir('POST', '/api/materiais', kaio, { estudo, titulo: 'P', rascunhos: [rascunho] })).json()
+    const { rascunhos } = await (await pedir('GET', `/api/materiais/${id}`, kaio)).json()
+    await pedir('POST', `/api/materiais/${id}/aprovar`, kaio, { ids: [rascunhos[0].id] })
+    if (estudo === antigo) await pedir('POST', `/api/questoes/${rascunhos[0].id}/tentativas`, kaio, { resposta: 'C' })
+  }
+  const lista = (await estudos()).filter((e: { nome: string }) => ['Antigo', 'Novo'].includes(e.nome))
+  expect(lista.map((e: { materias: object[] }) => e.materias.length)).toEqual([1, 1])
+  await pedir('POST', `/api/questoes/${(await (await pedir('GET', `/api/materias/${lista.find((e: { id: string }) => e.id === antigo).materias[0].id}/questoes`, kaio)).json())[0].id}/tentativas`, kaio, { resposta: 'C' })
+  expect((await estudos())[0].nome).toBe('Antigo')
 })

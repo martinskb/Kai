@@ -7,7 +7,7 @@ import { perguntaDe } from '../../rascunho'
 import { api } from '../api'
 import { CapaMateria, Figura, tomDaCor } from '../capa'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
-import type { ListaDeMaterias } from './Materias'
+import { useEstudos, type ListaDeMaterias } from '../estudos'
 
 export type Placar = NonNullable<Awaited<ReturnType<typeof resumo>>>
 
@@ -23,6 +23,7 @@ export function Totais({ acertos, erros, emBranco }: Placar) {
 
 export function Materia() {
   const { id } = useParams()
+  const { dados: estudos } = useEstudos()
   const { dados, erro, recarregar } = useDados(() => Promise.all([
     api<Placar>(`/api/materias/${id}/resumo`),
     api<Questao[]>(`/api/materias/${id}/questoes`),
@@ -33,10 +34,12 @@ export function Materia() {
   if (!dados) return <Esqueleto />
   const [placar, questoes, materias] = dados
   const materia = materias.find((m) => m.id === id)
+  const estudo = estudos?.find((e) => e.id === materia?.estudoId)
   if (!materia) return <NaoEncontrado texto="Matéria não encontrada." />
 
   return (
     <>
+      {estudo && <Link className="volta" to={`/estudos/${estudo.id}`}>{estudo.nome}</Link>}
       <section className="cabeca">
         <CapaMateria materia={materia} />
         <div>
@@ -48,7 +51,7 @@ export function Materia() {
         {questoes.some((q) => q.tipo === 'certo_errado') && <Link className="botao treino" to={`/materias/${id}/treino`}>Treino rápido</Link>}
         {questoes.length > 0 && <Link className="botao completas" to={`/materias/${id}/responder`}>Questões completas</Link>}
         <Link className={questoes.length === 0 ? 'botao principal' : 'botao'} to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
-        <Link className="botao" to={`/importar?materia=${encodeURIComponent(materia.nome)}`}>Enviar PDF</Link>
+        <Link className="botao" to={`/importar?estudo=${materia.estudoId}&materia=${encodeURIComponent(materia.nome)}`}>Enviar PDF</Link>
       </p>
       <Totais {...placar} />
       <h2>Questões</h2>
@@ -62,13 +65,13 @@ export function Materia() {
           ))}
         </ol>
       )}
-      <TrocarCapa materia={materia} aoTrocar={recarregar} />
+      <TrocarCapa de={materia} rota={`/api/materias/${id}/capa`} aoTrocar={recarregar} />
     </>
   )
 }
 
-function TrocarCapa({ materia, aoTrocar }: { materia: ListaDeMaterias[number]; aoTrocar: () => void }) {
-  const atual = capaDaMateria(materia)
+export function TrocarCapa({ de, rota, aoTrocar }: { de: Parameters<typeof capaDaMateria>[0]; rota: string; aoTrocar: () => void }) {
+  const atual = capaDaMateria(de)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -76,7 +79,7 @@ function TrocarCapa({ materia, aoTrocar }: { materia: ListaDeMaterias[number]; a
     setErro('')
     setEnviando(true)
     try {
-      await api(`/api/materias/${materia.id}/capa`, { metodo: 'PUT', corpo: { ...atual, ...mudanca } })
+      await api(rota, { metodo: 'PUT', corpo: { ...atual, ...mudanca } })
       aoTrocar()
     } catch (e) {
       setErro((e as Error).message)

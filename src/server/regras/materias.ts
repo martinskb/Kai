@@ -1,7 +1,7 @@
-import { and, count, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, count, desc, eq, isNotNull, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { CORES, DESENHOS, type Cor, type Desenho } from '../../capas'
-import { materia, questao, tentativa, type Db } from '../db/schema'
+import { estudo, materia, questao, tentativa, type Db } from '../db/schema'
 import { RegraInvalida } from './questoes'
 
 export type Materia = typeof materia.$inferSelect
@@ -14,10 +14,13 @@ export async function materiaExiste(db: Db, userId: string, materiaId: string): 
   return linhas.length > 0
 }
 
-export async function criarMateria(db: Db, userId: string, nome: string): Promise<Materia> {
+/** Nulo quando o estudo não é da pessoa. */
+export async function criarMateria(db: Db, userId: string, estudoId: string, nome: string): Promise<Materia | null> {
   const limpo = nome.trim()
   if (!limpo || limpo.length > 120) throw new RegraInvalida('O nome da matéria precisa ter de 1 a 120 caracteres.')
-  const [nova] = await db.insert(materia).values({ userId, nome: limpo }).returning()
+  const [dono] = await db.select({ id: estudo.id }).from(estudo).where(and(eq(estudo.id, estudoId), eq(estudo.userId, userId)))
+  if (!dono) return null
+  const [nova] = await db.insert(materia).values({ userId, estudoId, nome: limpo }).returning()
   return nova
 }
 
@@ -32,17 +35,18 @@ export async function trocarCapa(db: Db, userId: string, id: string, capa: z.out
 /** `respondidas` e `certas` olham só a última resposta de cada questão, sem contar as em branco. */
 export async function listarMaterias(
   db: Db, userId: string,
-): Promise<{ id: string; nome: string; desenho: Desenho | null; cor: Cor | null; totalQuestoes: number; respondidas: number; certas: number }[]> {
+): Promise<{ id: string; estudoId: string; nome: string; desenho: Desenho | null; cor: Cor | null; totalQuestoes: number; respondidas: number; certas: number; respondidaEm: Date | null }[]> {
   const ultima = db
-    .selectDistinctOn([tentativa.questaoId], { questaoId: tentativa.questaoId, resposta: tentativa.resposta })
+    .selectDistinctOn([tentativa.questaoId], { questaoId: tentativa.questaoId, resposta: tentativa.resposta, em: tentativa.respondidaEm })
     .from(tentativa)
     .where(and(eq(tentativa.userId, userId), isNotNull(tentativa.resposta)))
     .orderBy(tentativa.questaoId, desc(tentativa.respondidaEm))
     .as('ultima')
   const linhas = await db
     .select({
-      id: materia.id, nome: materia.nome, desenho: materia.desenho, cor: materia.cor, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
+      id: materia.id, estudoId: materia.estudoId, nome: materia.nome, desenho: materia.desenho, cor: materia.cor, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
       certas: sql`count(*) filter (where ${ultima.resposta} = ${questao.gabarito})`.mapWith(Number),
+      respondidaEm: max(ultima.em),
     })
     .from(materia)
     .leftJoin(questao, eq(questao.materiaId, materia.id))
