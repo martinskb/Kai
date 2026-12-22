@@ -28,7 +28,7 @@ export function Desempenho({ estudos }: { estudos: Estudo[] }) {
       <ul>
         {linhas.map((l) => (
           <li key={l.id}>
-            <Link to={l.para} title={`${l.certas} certas, ${l.erradas} erradas, ${l.total - l.certas - l.erradas} por fazer`}>
+            <Link to={l.para} title={`${l.nome}: ${l.certas} certas, ${l.erradas} erradas, ${l.total - l.certas - l.erradas} por fazer`}>
               <span>{l.nome}</span><small>{l.certas} de {l.total}</small>
               <span className="barra-dupla" aria-hidden="true">
                 {l.certas > 0 && <i className="certas" style={{ flexGrow: l.certas }} />}
