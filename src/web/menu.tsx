@@ -17,7 +17,6 @@ export function Menu({ foto, usuario, relogio }: { foto: string | null; usuario:
       {relogio}
       <nav aria-label="Principal">
         <NavLink to="/" end><i /><Icone d="M1 9.500 10 2l9 7.500V18h-6v-6H7v6H1z" />Início</NavLink>
-        <NavLink to="/importar"><i /><Icone d="M10 1l6 7h-4v6H8V8H4zM2 16h16v3H2z" />Enviar</NavLink>
         <NavLink to="/estante"><i /><Icone d="M1 2h4v16H1zM7 2h4v16H7zM12.500 3l3.500-1 3.500 15-3.500 1z" />Estante</NavLink>
         <NavLink className="perfil" to="/perfil"><i /><Avatar foto={foto} usuario={usuario} />Perfil</NavLink>
       </nav>

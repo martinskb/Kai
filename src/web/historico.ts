@@ -36,10 +36,10 @@ function recuar(quantas: number, depois: () => void) {
 function ir(to: To, state: unknown, trocando: boolean) {
   // um toque repetido enquanto ainda recua não conta
   if (aoChegar) return
-  const { pathname = location.pathname, search = '' } = typeof to === 'string' ? parsePath(to) : to
+  const { pathname = location.pathname } = typeof to === 'string' ? parsePath(to) : to
   // antes de sair, para a volta saber por onde passou
   anotar()
-  const { voltar, trocar } = passo(pilha(), pathname, search)
+  const { voltar, trocar } = passo(pilha(), pathname)
   recuar(voltar, () => {
     base[trocar || trocando ? 'replace' : 'push'](to, state)
     anotar()

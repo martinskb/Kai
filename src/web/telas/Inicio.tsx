@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Adicionar, Comeco, EXEMPLO, novoEstudo } from '../adicionar'
+import { Adicionar, Comeco, espera, EXEMPLO, novoEstudo } from '../adicionar'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto } from '../comum'
 import { situacao, totais, useEstudos, type Estudo } from '../estudos'
@@ -14,7 +14,12 @@ export function Inicio() {
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto tipo="inicio" />
   const criar = async (nome: string) => irPara(`/estudos/${(await novoEstudo(nome)).id}`)
-  if (dados.length === 0) return <Comeco pergunta="O que você quer estudar?" criar={criar} />
+  const comPdf = async (nome: string, pdf: File) => {
+    const { id } = await novoEstudo(nome)
+    espera.pdf = pdf
+    void irPara(`/importar?estudo=${id}`)
+  }
+  if (dados.length === 0) return <Comeco pergunta="O que você quer estudar?" criar={criar} comPdf={comPdf} />
   const [ultimo, ...outros] = dados
   return (
     <div className="estudos">
@@ -30,7 +35,7 @@ export function Inicio() {
         {outros.length > 0 && <Cartoes estudos={outros.slice(0, 2)} />}
       </div>
       <Cartoes estudos={outros.slice(2)}>
-        <li><Adicionar className="estudo" pergunta="O que você quer estudar?" exemplo={EXEMPLO} maximo={120} criar={criar}><b>Novo estudo</b></Adicionar></li>
+        <li><Adicionar className="estudo" pergunta="O que você quer estudar?" exemplo={EXEMPLO} maximo={120} criar={criar} comPdf={comPdf}><b>Novo estudo</b></Adicionar></li>
       </Cartoes>
     </div>
   )

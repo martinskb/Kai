@@ -1,14 +1,15 @@
-import { useState, type ChangeEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import type { QuestaoCriada, Rascunho, TipoPedido } from '../../rascunho'
 import type { Lido } from '../../server/leitor'
-import { Comeco, novoEstudo } from '../adicionar'
+import { espera } from '../adicionar'
 import { api } from '../api'
 import { Erro, Esqueleto } from '../comum'
 import { conferir, conferirCriadas } from '../conferir'
 import { Pedido } from '../criar'
 import { useEstudos } from '../estudos'
-import { abrirPdf, textoDasPaginas, type Pdf } from '../pdf'
+import { Espera } from '../espera'
+import { abrirPdf, desenharPagina, textoDasPaginas, type Pdf } from '../pdf'
 
 /** PDFs abertos nesta visita, para mostrar a página ao lado da questão. O arquivo não é guardado em lugar nenhum. */
 export const abertos = new Map<string, Pdf>()
@@ -22,26 +23,26 @@ export async function enviarPdf<T>(arquivo: File, pdf: Pdf, como = ''): Promise<
 }
 
 export function Importar() {
-  const { dados, erro, recarregar } = useEstudos()
+  const { dados, erro, recarregar, buscando } = useEstudos()
   const [endereco] = useSearchParams()
   const materia = endereco.get('materia')
-  const [escolhido, setEscolhido] = useState(endereco.get('estudo'))
+  const estudo = dados?.find((e) => e.id === endereco.get('estudo'))
   const irPara = useNavigate()
   const [passo, setPasso] = useState('')
   const [falha, setFalha] = useState('')
   const [outro, setOutro] = useState<{ arquivo: File; tipo: Lido['tipo']; titulo: string } | null>(null)
-
-  // sem escolha, o estudado por último
-  const estudo = dados?.find((e) => e.id === escolhido) ?? dados?.[0]
+  const [aberto, setAberto] = useState<Pdf>()
+  const desenhar = useMemo(() => aberto && ((tela: HTMLCanvasElement, sinal: AbortSignal) => desenharPagina(aberto, 1, tela, sinal)), [aberto])
 
   async function ler(arquivo: File, como = '') {
     setFalha('')
     setOutro(null)
-    setPasso('Abrindo o PDF…')
+    setPasso('Abrindo o PDF')
     try {
       const pdf = await abrirPdf(arquivo)
+      setAberto(pdf)
       const textos = await textoDasPaginas(pdf)
-      setPasso('Lendo as questões… Leva até um minuto, não feche.')
+      setPasso('Lendo o PDF')
       const lido = await enviarPdf<Lido>(arquivo, pdf, como)
       if (lido.tipo !== 'questoes') setOutro({ arquivo, tipo: lido.tipo, titulo: lido.titulo })
       else if (lido.questoes.length === 0) setFalha('Não achei nenhuma questão neste PDF.')
@@ -64,7 +65,7 @@ export function Importar() {
 
   async function criar({ arquivo, titulo }: { arquivo: File; titulo: string }, quantas: number, tipo: TipoPedido) {
     setFalha('')
-    setPasso('Criando as questões… Leva até um minuto, não feche.')
+    setPasso('Criando as questões')
     try {
       const pdf = await abrirPdf(arquivo)
       const textos = await textoDasPaginas(pdf)
@@ -84,23 +85,25 @@ export function Importar() {
     if (arquivo) void ler(arquivo)
   }
 
+  // veio do começo com o PDF já escolhido
+  useEffect(() => {
+    if (!estudo || !espera.pdf) return
+    const pdf = espera.pdf
+    espera.pdf = null
+    void ler(pdf)
+  }, [estudo])
+
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
-  if (!estudo) return <Comeco pergunta="O PDF é para qual estudo?" criar={async (nome) => { await novoEstudo(nome); recarregar() }} />
+  if (!estudo) return buscando ? <Esqueleto /> : <Navigate to="/" replace />
+  if (passo) return <Espera key={desenhar ? 'com' : 'sem'} texto={passo} desenhar={desenhar} />
   return (
     <>
+      <Link className="volta" to={`/estudos/${estudo.id}`}>{estudo.nome}</Link>
       <h1>Enviar PDF</h1>
-      <p>Prova, lista de questões ou um texto para virar questões.</p>
-      {dados.length > 1 && !materia && (
-        <p className="onde"><label htmlFor="estudo">Estudo</label>
-          <select id="estudo" value={estudo.id} disabled={!!passo} onChange={(e) => setEscolhido(e.target.value)}>{dados.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>
-        </p>
-      )}
-      {passo ? <p role="status" className="lendo-pdf">{passo}</p> : (
-        <label className="botao principal arquivo">Escolher PDF<input type="file" accept="application/pdf" className="so-leitor" onChange={escolher} /></label>
-      )}
+      {!outro && <p>Prova, lista de questões ou um texto para virar questões.</p>}
       {falha && <p role="alert" className="erro">{falha}</p>}
-      {outro && !passo && (
+      {outro && (
         <section className="achado" role="status">
           <h2>Parece {NOMES[outro.tipo]}</h2>
           {outro.tipo === 'gabarito' ? <p>Mande a prova primeiro. O gabarito vem depois.</p> : (
@@ -112,6 +115,7 @@ export function Importar() {
           <button type="button" onClick={() => void ler(outro.arquivo, 'questoes')}>É uma prova</button>
         </section>
       )}
+      <label className={outro ? 'botao arquivo' : 'botao principal arquivo'}>{outro ? 'Escolher outro' : 'Escolher PDF'}<input type="file" accept="application/pdf" className="so-leitor" onChange={escolher} /></label>
       <p className="aviso">Quem lê é o Gemini, do Google, e no plano grátis ele pode aproveitar o arquivo. Não envie nada pessoal.</p>
     </>
   )

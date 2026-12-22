@@ -34,6 +34,10 @@ const Importar = lazy(() => import('./telas/Importar').then((m) => ({ default: m
 const Conferir = lazy(() => import('./telas/Conferir').then((m) => ({ default: m.Conferir })))
 
 // depois de uma publicação, a parte pedida pela versão antiga não existe mais: a página nova resolve
+// segurar o dedo em botão, link ou capa não abre o menu do navegador; nos textos e campos continua
+window.addEventListener('contextmenu', (e) => {
+  if ((e as PointerEvent).pointerType === 'touch' && (e.target as Element).closest('a, button, label, img, .menu')) e.preventDefault()
+})
 window.addEventListener('vite:preloadError', () => location.reload())
 
 const auth = createAuthClient({ plugins: [usernameClient(), inferAdditionalFields<Auth>()] })

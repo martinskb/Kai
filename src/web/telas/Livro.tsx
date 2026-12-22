@@ -4,6 +4,7 @@ import type { Sugestao } from '../../server/sugestoes'
 import { api } from '../api'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 import { reduzir } from '../imagem'
+import { Escolha } from '../escolha'
 import { Destaque, type Livro as DadosDoLivro } from '../livro'
 
 type Achado<T> = 'procurando' | 'nada' | { erro: string } | { valor: T } | null
@@ -128,20 +129,12 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
           <h2>Dados do livro</h2>
           <label htmlFor="nome">Nome</label>
           <input id="nome" name="nome" required maxLength={200} defaultValue={nome} />
-          <label htmlFor="situacao">Situação</label>
-          <select id="situacao" name="situacao" defaultValue={situacao}>
-            <option value="quero">Quero ler</option>
-            <option value="lendo">Lendo</option>
-            <option value="terminado">Terminado</option>
-          </select>
-          <div className="trio">
+          <Escolha nome="situacao" rotulo="Situação" inicial={situacao} opcoes={{ quero: 'Quero ler', lendo: 'Lendo', terminado: 'Terminado' }} />
+          <div className="dupla">
             <div><label htmlFor="atual">Parei em</label><input id="atual" name="atual" type="number" inputMode="numeric" min={0} max={100000} required defaultValue={atual} /></div>
             <div><label htmlFor="total">Total</label><input id="total" name="total" type="number" inputMode="numeric" min={1} max={100000} defaultValue={total ?? ''} /></div>
-            <div>
-              <label htmlFor="unidade">Contar em</label>
-              <select id="unidade" name="unidade" defaultValue={unidade}><option value="paginas">Páginas</option><option value="capitulos">Capítulos</option></select>
-            </div>
           </div>
+          <Escolha nome="unidade" rotulo="Contar em" inicial={unidade} opcoes={{ paginas: 'Páginas', capitulos: 'Capítulos' }} />
           <label htmlFor="autor">Autor</label>
           <input id="autor" name="autor" maxLength={200} defaultValue={autor ?? ''} />
           <label htmlFor="editora">Editora</label>

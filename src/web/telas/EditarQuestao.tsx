@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { NovaQuestao, Questao } from '../../server/regras/questoes'
 import { api } from '../api'
+import { Escolha } from '../escolha'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E']
@@ -74,11 +75,7 @@ function Formulario({ materiaId, questao }: { materiaId: string; questao?: Quest
     <form onSubmit={salvar}>
       <h1>{questao ? 'Editar questão' : 'Nova questão'}</h1>
 
-      <label htmlFor="tipo">Tipo</label>
-      <select id="tipo" disabled={!!questao} value={tipo} onChange={(e) => setTipo(e.target.value as NovaQuestao['tipo'])}>
-        <option value="certo_errado">Certo ou errado</option>
-        <option value="multipla">Múltipla escolha</option>
-      </select>
+      <Escolha nome="tipo" rotulo="Tipo" disabled={!!questao} valor={tipo} aoMudar={(v) => setTipo(v as NovaQuestao['tipo'])} opcoes={{ certo_errado: 'Certo ou errado', multipla: 'Múltipla escolha' }} />
 
       <label htmlFor="enunciado">Enunciado</label>
       <textarea id="enunciado" required rows={6} value={enunciado} onChange={(e) => setEnunciado(e.target.value)} />
