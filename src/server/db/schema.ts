@@ -1,6 +1,7 @@
 import { index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
 import { CORES, DESENHOS } from '../../capas'
+import type { Rascunho } from '../../rascunho'
 import { user } from './auth-schema'
 
 export * from './auth-schema'
@@ -31,6 +32,15 @@ export const questao = pgTable('questao', {
   fonte: text(),
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.materiaId)])
+
+// PDF lido: guarda só as questões que esperam conferência, nunca o arquivo
+export const material = pgTable('material', {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: userId(),
+  titulo: text().notNull(),
+  rascunhos: jsonb().$type<Rascunho[]>().notNull(),
+  criadoEm: quando('criado_em'),
+}, (t) => [index().on(t.userId)])
 
 export const limite = pgTable('limite', {
   chave: text().primaryKey(),

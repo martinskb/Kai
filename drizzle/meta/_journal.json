@@ -36,6 +36,13 @@
       "when": 1797897787712,
       "tag": "0004_capas_das_materias",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797898652609,
+      "tag": "0005_materiais",
+      "breakpoints": true
     }
   ]
 }

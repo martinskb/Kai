@@ -319,6 +319,32 @@ button.continuar { border: 0; cursor: pointer; }
   .porta .painel > .continuar { margin: 0 2.5rem auto; max-width: 30rem; }
 }
 
+/* leitor de PDF */
+.titulo-com-acao { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.botao.arquivo { position: relative; display: inline-flex; align-items: center; margin: 0; }
+.arquivo input[type=file] { width: 1px; min-height: 0; padding: 0; border: 0; }
+.botao.arquivo:focus-within { outline: 3px solid var(--texto); outline-offset: 3px; }
+.botao[aria-disabled=true] { opacity: .5; }
+.lendo-pdf { padding: 1rem 1.25rem; background: var(--superficie); border-left: 6px solid var(--vinho); font-weight: 600; animation: pulsar 1.2s ease-in-out infinite alternate; }
+.materia-lida { flex-direction: row; margin: .5rem 0; }
+.materia-lida small { flex: none; min-width: 6.5rem; text-align: right; }
+.conferir li { display: block; padding: 0; }
+.conferir summary { display: flex; align-items: center; gap: .9rem; min-height: 64px; padding: .5rem 0; cursor: pointer; list-style: none; }
+.conferir summary::-webkit-details-marker { display: none; }
+.conferir summary b { flex: none; min-width: 2rem; font: 1.35rem/1 var(--kai); }
+.conferir summary small { flex: none; }
+.conferir .pendente { padding: .15rem .5rem; background: #f2b705; color: #16181c; font-weight: 600; }
+.cartao-lido { margin: 0 0 1.5rem; gap: .75rem; }
+.motivo { margin: 0; padding: .6rem .9rem; border-left: 6px solid #f2b705; background: var(--superficie); }
+.alternativa-lida { display: flex; align-items: flex-start; gap: .75rem; margin: 0; font-weight: 400; }
+.alternativa-lida b { flex: none; width: 1.25rem; padding-top: .65rem; }
+.respostas { flex-direction: row; flex-wrap: wrap; }
+.respostas legend { float: left; width: 100%; }
+.respostas .cartao { flex: 1; min-width: 4.5rem; }
+.respostas .sinal { flex: none; margin: 0; }
+.folha { margin-top: .5rem; max-height: 26rem; overflow: auto; background: #fff; }
+.folha canvas { display: block; width: 100%; min-width: 34rem; }
+
 /* esqueleto: espera um instante para não piscar quando a resposta é rápida */
 .esqueleto { animation: surgir .2s .15s backwards; }
 .esqueleto i { display: block; background: var(--vazio); animation: pulsar 1.2s ease-in-out infinite alternate; }

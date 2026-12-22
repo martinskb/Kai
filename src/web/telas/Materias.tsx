@@ -24,7 +24,7 @@ export function Materias() {
           <h1>Comece aqui</h1>
           <p>Crie uma matéria e coloque questões nela. Cada acerto acende um pedaço da capa.</p>
           <NovaMateria aoCriar={recarregar} />
-          <Link className="continuar suave" to="/estante">Ou coloque um livro</Link>
+          <Link className="continuar suave" to="/importar">Ou envie o PDF de uma prova</Link>
         </div>
       </section>
     )
@@ -52,7 +52,7 @@ export function Materias() {
         </div>
       </section>
       <section className="materias">
-        <h2>Matérias</h2>
+        <div className="titulo-com-acao"><h2>Matérias</h2><Link className="botao" to="/importar">Enviar PDF</Link></div>
         <ul className="quadro">
           {dados.map((m) => (
             <li key={m.id}>

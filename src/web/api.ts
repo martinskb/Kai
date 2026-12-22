@@ -1,14 +1,15 @@
 /** Últimas respostas, só na memória: sair ou recarregar apaga, e nada fica no aparelho. */
 export let guardado = new Map<string, unknown>()
 
-export async function api<T>(rota: string, opcoes: { metodo?: string; corpo?: unknown } = {}): Promise<T> {
-  const temCorpo = opcoes.corpo !== undefined
+export async function api<T>(rota: string, opcoes: { metodo?: string; corpo?: unknown; arquivo?: File } = {}): Promise<T> {
+  const { corpo, arquivo } = opcoes
+  const temCorpo = corpo !== undefined || !!arquivo
   let resposta: Response
   try {
     resposta = await fetch(rota, {
       method: opcoes.metodo ?? (temCorpo ? 'POST' : 'GET'),
-      headers: temCorpo ? { 'content-type': 'application/json' } : undefined,
-      body: temCorpo ? JSON.stringify(opcoes.corpo) : undefined,
+      headers: temCorpo ? { 'content-type': arquivo ? 'application/pdf' : 'application/json' } : undefined,
+      body: arquivo ?? (temCorpo ? JSON.stringify(corpo) : undefined),
     })
   } catch {
     throw new Error('Sem conexão com o servidor. Tente de novo.')

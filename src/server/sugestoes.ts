@@ -1,9 +1,9 @@
 import { z } from 'zod'
+import { perguntar } from './gemini'
 import { RegraInvalida } from './regras/questoes'
 
 export type Sugestao = { autor: string | null; editora: string | null; resumo: string | null }
 
-const MODELO = 'gemini-3.5-flash-lite'
 const texto = (maximo: number) => z.string().trim().max(maximo).nullable().catch(null).transform((v) => v || null)
 const resposta = z.object({ conhece: z.boolean(), autor: texto(200), editora: texto(120), resumo: texto(1000) })
 const campo = { type: 'STRING', nullable: true }
@@ -17,34 +17,16 @@ O resumo diz do que se trata, em português, até 300 caracteres, sem revelar o 
 /** O que o Gemini sabe sobre o livro, ou null se ele não reconhecer. Sem busca na web: ela não é grátis. */
 export async function sugerirDados(chave: string | undefined, nome: string): Promise<Sugestao | null> {
   if (!chave) throw new RegraInvalida('A busca de livros ainda não foi ligada.')
-  const pedir = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`, {
-    method: 'POST',
-    headers: { 'x-goog-api-key': chave, 'content-type': 'application/json' },
-    signal: AbortSignal.timeout(12_000),
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: pergunta(nome) }] }],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'OBJECT',
-          properties: { conhece: { type: 'BOOLEAN' }, autor: campo, editora: campo, resumo: campo },
-          required: ['conhece', 'autor', 'editora', 'resumo'],
-        },
-        thinkingConfig: { thinkingLevel: 'low' },
-      },
-    }),
-  })
   try {
-    let r = await pedir()
-    if (r.status === 503) {
-      // modelo lotado: costuma passar em instantes
-      await new Promise((ok) => setTimeout(ok, 1500))
-      r = await pedir()
-    }
-    if (r.status === 429) throw new RegraInvalida('O limite grátis de buscas acabou por agora. Tente mais tarde.')
-    if (!r.ok) throw new Error(`Gemini respondeu ${r.status}`)
-    const dados = await r.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
-    const { conhece, ...livro } = resposta.parse(JSON.parse(dados.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''))
+    const { conhece, ...livro } = resposta.parse(await perguntar(chave, {
+      partes: [{ text: pergunta(nome) }],
+      schema: {
+        type: 'OBJECT',
+        properties: { conhece: { type: 'BOOLEAN' }, autor: campo, editora: campo, resumo: campo },
+        required: ['conhece', 'autor', 'editora', 'resumo'],
+      },
+      limiteMs: 12_000, esperas: [1500],
+    }))
     // sem reconhecer o livro ele ainda inventa resumo: nada disso serve
     return conhece && (livro.autor || livro.resumo) ? livro : null
   } catch (erro) {

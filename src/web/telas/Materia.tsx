@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { capaDaMateria, CORES, DESENHOS } from '../../capas'
 import type { Questao } from '../../server/regras/questoes'
 import type { resumo } from '../../server/regras/tentativas'
+import { perguntaDe } from '../../rascunho'
 import { api } from '../api'
 import { CapaMateria, Figura, tomDaCor } from '../capa'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
@@ -47,6 +48,7 @@ export function Materia() {
         {questoes.some((q) => q.tipo === 'certo_errado') && <Link className="botao treino" to={`/materias/${id}/treino`}>Treino rápido</Link>}
         {questoes.length > 0 && <Link className="botao completas" to={`/materias/${id}/responder`}>Questões completas</Link>}
         <Link className={questoes.length === 0 ? 'botao principal' : 'botao'} to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
+        <Link className="botao" to={`/importar?materia=${encodeURIComponent(materia.nome)}`}>Enviar PDF</Link>
       </p>
       <Totais {...placar} />
       <h2>Questões</h2>
@@ -54,7 +56,7 @@ export function Materia() {
         <ol className="lista">
           {questoes.map((q, i) => (
             <li key={q.id}>
-              <span className="resumida">{q.enunciado}</span>
+              <span className="resumida">{perguntaDe(q.enunciado)}</span>
               <Link className="botao" to={`/materias/${id}/questoes/${q.id}`} aria-label={`Editar questão ${i + 1}`}>Editar</Link>
             </li>
           ))}

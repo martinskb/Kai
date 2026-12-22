@@ -1,0 +1,138 @@
+import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { criarApp } from '../src/server/app'
+import { criarAuth } from '../src/server/auth'
+import { criarConta } from '../src/server/contas'
+import { limite, type Db } from '../src/server/db/schema'
+import { abrirBanco } from '../src/server/db/local'
+
+const baseURL = 'http://localhost:5173'
+let db: Db
+let app: ReturnType<typeof criarApp>
+let kaio: string
+let maria: string
+
+const pedir = (metodo: string, rota: string, cookie: string, corpo?: unknown) => app.request(rota, {
+  method: metodo, headers: { cookie, ...(corpo !== undefined && { 'content-type': 'application/json' }) }, body: corpo === undefined ? undefined : JSON.stringify(corpo),
+})
+const enviar = (rota = '/api/leitor?paginas=12', headers: Record<string, string> = {}) =>
+  app.request(rota, { method: 'POST', headers: { cookie: kaio, 'content-type': 'application/pdf', 'content-length': '5', ...headers }, body: '%PDF-' })
+
+beforeAll(async () => {
+  db = await abrirBanco()
+  const auth = criarAuth(db, { segredo: 'segredo-ficticio-so-de-teste-0123456789-abcdefghij', baseURL })
+  app = criarApp(db, auth, 'chave-ficticia')
+  const entrar = async (username: string) => {
+    await criarConta(auth, username, 'senha-de-teste-1')
+    const r = await app.request('/api/auth/sign-in/username', {
+      method: 'POST', headers: { 'content-type': 'application/json', origin: baseURL }, body: JSON.stringify({ username, password: 'senha-de-teste-1' }),
+    })
+    return r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
+  }
+  kaio = await entrar('kaio')
+  maria = await entrar('maria')
+})
+afterEach(async () => { vi.restoreAllMocks(); await db.delete(limite) })
+
+/** Gemini de mentira: aceita o arquivo e devolve uma resposta por pedido. */
+function gemini(...respostas: unknown[]) {
+  const pedidos: string[] = []
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, opcoes) => {
+    pedidos.push(`${opcoes?.method} ${String(url).replace(/^https:\/\/[^/]+/, '')}`)
+    if (String(url).endsWith('/upload/v1beta/files')) return new Response('{}', { headers: { 'x-goog-upload-url': 'https://envio.exemplo/destino' } })
+    if (String(url).includes('envio.exemplo')) return Response.json({ file: { name: 'files/abc', uri: 'https://exemplo/files/abc' } })
+    if (opcoes?.method === 'DELETE') return new Response('{}')
+    const r = respostas.shift()
+    return r instanceof Response ? r : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(r) }] } }] })
+  })
+  return pedidos
+}
+const lida = (numero: number, resto = {}) => ({ numero, pagina: 1, materia: ' Direito ', tipo: 'certo_errado', apoio: null, enunciado: `Frase ${numero}.`, alternativas: [], figura: false, gabarito: 'C', ...resto })
+const prova = (questoes: object[], resto = {}) => ({ tipo: 'questoes', titulo: 'Prova', primeira: 0, ultima: 0, apoios: [], questoes, ...resto })
+
+test('lê em partes, junta o apoio, tira repetida e anulada, e apaga o arquivo do Gemini', async () => {
+  const pedidos = gemini(
+    prova([lida(1), lida(2, { apoio: 7, gabarito: 'SEM' }), lida(3, { gabarito: 'ANULADA' })], { apoios: [{ id: 7, texto: 'Um texto.' }] }),
+    prova([lida(1, { enunciado: 'Fraze 1.' }), lida(4, { tipo: 'multipla', alternativas: ['(A) um', 'b) dois', 'A casa'], gabarito: 'B' }), lida(4, { enunciado: 'Other question here, in English.' })]),
+    { provas: [{ nome: '', respostas: [{ numero: 1, resposta: 'C' }] }] },
+  )
+  const r = await (await enviar('/api/leitor?paginas=8')).json()
+  expect(r).toMatchObject({ tipo: 'questoes', titulo: 'Prova', anuladas: 1, faltando: [] })
+  expect(r.questoes.map((q: { numero: number }) => q.numero)).toEqual([1, 2, 4, 4])
+  expect(r.questoes[1]).toMatchObject({ enunciado: 'Um texto.\n\nFrase 2.', gabarito: null, materia: 'Direito' })
+  expect(r.questoes[2].alternativas).toEqual(['um', 'dois', 'A casa'])
+  expect(pedidos.at(-1)).toBe('DELETE /v1beta/files/abc')
+})
+
+test('cobra as questões que o Gemini pulou e avisa as que não vieram', async () => {
+  const pedidos = gemini(prova([lida(1), lida(2)], { primeira: 1, ultima: 5 }), prova([lida(4), lida(3)], { ultima: 2026 }), prova([]), { provas: [] })
+  const r = await (await enviar('/api/leitor?paginas=3')).json()
+  expect([r.questoes.map((q: { numero: number }) => q.numero), r.faltando]).toEqual([[1, 2, 3, 4], [5]])
+  expect(pedidos.filter((p) => p.includes('generateContent'))).toHaveLength(4)
+})
+
+test('resposta que muda de uma leitura para a outra fica em branco para a pessoa', async () => {
+  gemini(prova([lida(1), lida(2, { gabarito: 'E' }), lida(3)]), { provas: [{ nome: '', respostas: [{ numero: 1, resposta: 'C' }, { numero: 2, resposta: 'C' }] }] })
+  const r = await (await enviar('/api/leitor?paginas=1')).json()
+  expect(r.questoes.map((q: { gabarito: string | null }) => q.gabarito)).toEqual(['C', null, 'C'])
+})
+
+test('arquivo de outro tipo só é reconhecido; gabarito vem por prova', async () => {
+  gemini(prova([], { tipo: 'edital', titulo: 'Edital' }), prova([], { tipo: 'edital' }))
+  expect(await (await enviar('/api/leitor?paginas=8')).json()).toEqual({ tipo: 'edital', titulo: 'Edital', anuladas: 0, faltando: [], questoes: [] })
+  gemini({ provas: [{ nome: 'Cargo 1', respostas: [{ numero: 1, resposta: 'E' }] }, { nome: 'vazia', respostas: [] }] })
+  expect(await (await enviar('/api/leitor?paginas=1&como=gabarito')).json()).toEqual([{ nome: 'Cargo 1', respostas: [{ numero: 1, resposta: 'E' }] }])
+})
+
+test('falha do Gemini vira aviso claro, sem vazar o motivo, e o arquivo é apagado', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  // sem esperar de verdade entre as tentativas
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: () => void) => { queueMicrotask(f) }) as unknown as typeof setTimeout)
+  const pedidos = gemini(...Array.from({ length: 4 }, () => new Response('segredo', { status: 429 })))
+  const cota = await enviar('/api/leitor?paginas=1')
+  expect([cota.status, (await cota.json()).erro]).toEqual([400, 'O limite grátis do Gemini acabou por agora. Tente mais tarde.'])
+  expect(pedidos.at(-1)).toContain('DELETE')
+  gemini({ qualquer: 'coisa' })
+  expect((await (await enviar('/api/leitor?paginas=1')).json()).erro).toContain('Não consegui ler')
+  expect(JSON.stringify(log.mock.calls)).not.toContain('segredo')
+})
+
+test('recusa outro formato, páginas demais, arquivo grande e quem não entrou', async () => {
+  const pedidos = gemini()
+  expect((await enviar(undefined, { 'content-type': 'text/plain' })).status).toBe(400)
+  expect((await enviar('/api/leitor?paginas=61')).status).toBe(400)
+  expect((await enviar(undefined, { 'content-length': String(21 * 1024 * 1024) })).status).toBe(413)
+  expect((await enviar(undefined, { cookie: '' })).status).toBe(401)
+  expect(pedidos).toEqual([])
+})
+
+const rascunho = { numero: 1, pagina: 1, materia: 'Direito Civil', tipo: 'certo_errado', enunciado: 'Uma frase.', alternativas: [], gabarito: 'C', duvida: null }
+
+test('aprovar cria matéria e questão uma vez só; o que falta continua guardado', async () => {
+  const { id } = await (await pedir('POST', '/api/materiais', kaio, { titulo: 'Prova X', rascunhos: [rascunho, { ...rascunho, numero: 2, materia: 'direito civil' }, { ...rascunho, numero: 3, gabarito: null }] })).json()
+  const { rascunhos } = await (await pedir('GET', `/api/materiais/${id}`, kaio)).json()
+  const ids = rascunhos.map((r: { id: string }) => r.id)
+
+  const semResposta = await pedir('POST', `/api/materiais/${id}/aprovar`, kaio, { ids })
+  expect([semResposta.status, (await semResposta.json()).erro]).toEqual([400, 'Questão 3: O gabarito precisa ser C (certo) ou E (errado).'])
+
+  const dois = { ids: ids.slice(0, 2) }
+  const respostas = await Promise.all([pedir('POST', `/api/materiais/${id}/aprovar`, kaio, dois), pedir('POST', `/api/materiais/${id}/aprovar`, kaio, dois)])
+  expect(respostas.map((r) => r.status)).toEqual([200, 200])
+  const materias = (await (await pedir('GET', '/api/materias', kaio)).json()).filter((m: { nome: string }) => /direito civil/i.test(m.nome))
+  const questoes = (await Promise.all(materias.map(async (m: { id: string }) => (await pedir('GET', `/api/materias/${m.id}/questoes`, kaio)).json()))).flat()
+  expect(questoes.map((q) => q.fonte).sort()).toEqual(['Prova X, questão 1', 'Prova X, questão 2'])
+  expect(await (await pedir('GET', '/api/materiais', kaio)).json()).toEqual([{ id, titulo: 'Prova X', faltam: 1 }])
+
+  await pedir('PUT', `/api/materiais/${id}`, kaio, { rascunhos: [] })
+  expect((await pedir('GET', `/api/materiais/${id}`, kaio)).status).toBe(404)
+})
+
+test('ninguém vê, muda nem aprova o material de outra pessoa', async () => {
+  const { id } = await (await pedir('POST', '/api/materiais', kaio, { titulo: '', rascunhos: [rascunho] })).json()
+  const { rascunhos } = await (await pedir('GET', `/api/materiais/${id}`, kaio)).json()
+  expect(await (await pedir('GET', '/api/materiais', maria)).json()).toEqual([])
+  expect((await pedir('GET', `/api/materiais/${id}`, maria)).status).toBe(404)
+  expect((await pedir('PUT', `/api/materiais/${id}`, maria, { rascunhos: [] })).status).toBe(404)
+  expect((await pedir('POST', `/api/materiais/${id}/aprovar`, maria, { ids: [rascunhos[0].id] })).status).toBe(404)
+  expect((await (await pedir('GET', `/api/materiais/${id}`, kaio)).json()).titulo).toBe('PDF sem nome')
+})

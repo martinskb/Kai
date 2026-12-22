@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { inferAdditionalFields, usernameClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
-import { StrictMode, useEffect, useRef, useState } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { Erro, Esqueleto, NaoEncontrado } from './comum'
@@ -24,6 +24,13 @@ import { Pessoas } from './telas/Pessoas'
 import { Responder } from './telas/Responder'
 import { TrocarSenha } from './telas/TrocarSenha'
 import { useVersaoNova } from './versao'
+
+// o leitor de PDF é grande: só baixa quem abrir estas telas
+const Importar = lazy(() => import('./telas/Importar').then((m) => ({ default: m.Importar })))
+const Conferir = lazy(() => import('./telas/Conferir').then((m) => ({ default: m.Conferir })))
+
+// depois de uma publicação, a parte pedida pela versão antiga não existe mais: a página nova resolve
+window.addEventListener('vite:preloadError', () => location.reload())
 
 const auth = createAuthClient({ plugins: [usernameClient(), inferAdditionalFields<Auth>()] })
 
@@ -106,7 +113,7 @@ function App() {
       </header>
       <main className={pathname === '/' || telaCheia || pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
         {/* remonta a tela ao trocar de endereço ou de conta, para não sobrar dado do anterior */}
-        <Routes key={`${pessoa} ${pathname}`}>
+        <Suspense fallback={<Esqueleto />}><Routes key={`${pessoa} ${pathname}`}>
           <Route path="/entrar" element={<Navigate to="/" replace />} />
           <Route path="/" element={<Materias />} />
           <Route path="/estante" element={<Estante />} />
@@ -120,8 +127,10 @@ function App() {
           <Route path="/materias/:id/questoes/:questaoId" element={<EditarQuestao />} />
           <Route path="/materias/:id/responder" element={<Responder />} />
           <Route path="/materias/:id/treino" element={<Responder rapido />} />
+          <Route path="/importar" element={<Importar />} />
+          <Route path="/importar/:id" element={<Conferir />} />
           <Route path="*" element={<NaoEncontrado />} />
-        </Routes>
+        </Routes></Suspense>
       </main>
     </>
   )
