@@ -9,6 +9,7 @@ import { Erro, Esqueleto, NaoEncontrado } from './comum'
 import '@fontsource-variable/golos-text'
 import './estilo.css'
 import type { Auth } from '../server/auth'
+import { useAoVivo } from './ao-vivo'
 import { api } from './api'
 import { ComEstudos } from './estudos'
 import { historico, porBase, recomecar } from './historico'
@@ -73,6 +74,8 @@ function App() {
     if (pessoa) api<{ imagem: string | null }>('/api/perfil/foto').then((r) => { if (vivo) setFoto(r.imagem) }, () => {})
     return () => { vivo = false }
   }, [pessoa])
+
+  useAoVivo(pessoa)
 
   useEffect(() => { if (pessoa) porBase() }, [pessoa])
 

@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { Adicionar } from '../adicionar'
 import { api } from '../api'
 import { Erro, Esqueleto, useDados } from '../comum'
+import { Veio } from '../conexoes'
 import { Capa, Destaque, progresso, type Livro } from '../livro'
 import { doLivro, Segurar } from '../opcoes'
 
@@ -26,7 +27,7 @@ export function Estante() {
               <Link to={`/estante/${l.id}`}>
                 <Capa livro={l} />
                 <b>{l.nome}</b>
-                <small>{progresso(l)}</small>
+                <small><Veio origem={l.origem} /> {progresso(l)}</small>
               </Link>
             </Segurar>
           ))}

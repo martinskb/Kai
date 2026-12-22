@@ -85,12 +85,16 @@ function NovoAcesso({ acesso, fechar }: { acesso: Acesso; fechar: () => void }) 
 function Linha({ pessoa: p, enviando, fazer }: {
   pessoa: Pessoa; enviando: boolean; fazer: (acao: () => Promise<Acesso | void>) => Promise<boolean>
 }) {
-  const [confirmando, setConfirmando] = useState(false)
+  const [confirmando, setConfirmando] = useState<'senha' | 'excluir' | null>(null)
   const situacao = p.admin ? 'administra' : p.bloqueado ? 'bloqueada' : p.trocarSenha ? 'ainda não criou a senha' : ''
   const bloqueio = () => void fazer(async () => { await api(`/api/pessoas/${p.id}/bloqueio`, { metodo: 'PUT', corpo: { bloqueado: !p.bloqueado } }) })
   const novaSenha = () => {
-    setConfirmando(false)
+    setConfirmando(null)
     void fazer(() => api<Acesso>(`/api/pessoas/${p.id}/senha`, { metodo: 'PUT', corpo: {} }))
+  }
+  const excluir = () => {
+    setConfirmando(null)
+    void fazer(async () => { await api(`/api/pessoas/${p.id}`, { metodo: 'DELETE' }) })
   }
   return (
     <li>
@@ -108,16 +112,19 @@ function Linha({ pessoa: p, enviando, fazer }: {
         <div className="acoes">
           {confirmando ? (
             <>
-              <span>A senha atual deixa de valer.</span>
-              <button key="gerar" type="button" autoFocus disabled={enviando} onClick={novaSenha}>Gerar mesmo assim</button>
-              <button type="button" onClick={() => setConfirmando(false)}>Cancelar</button>
+              <span>{confirmando === 'senha' ? 'A senha atual deixa de valer.' : `Tudo o que é de ${p.usuario} some junto, e não dá para desfazer.`}</span>
+              {confirmando === 'senha'
+                ? <button key="gerar" type="button" autoFocus disabled={enviando} onClick={novaSenha}>Gerar mesmo assim</button>
+                : <button key="excluir" type="button" className="principal" disabled={enviando} onClick={excluir}>Excluir</button>}
+              <button key="cancelar" type="button" autoFocus={confirmando === 'excluir'} onClick={() => setConfirmando(null)}>Cancelar</button>
             </>
           ) : (
             <>
-              <button type="button" disabled={enviando} aria-label={`Gerar nova senha para ${p.usuario}`} onClick={() => setConfirmando(true)}>Nova senha</button>
+              <button type="button" disabled={enviando} aria-label={`Gerar nova senha para ${p.usuario}`} onClick={() => setConfirmando('senha')}>Nova senha</button>
               <button type="button" disabled={enviando} aria-label={`${p.bloqueado ? 'Desbloquear' : 'Bloquear'} ${p.usuario}`} onClick={bloqueio}>
                 {p.bloqueado ? 'Desbloquear' : 'Bloquear'}
               </button>
+              <button type="button" disabled={enviando} aria-label={`Excluir ${p.usuario}`} onClick={() => setConfirmando('excluir')}>Excluir</button>
             </>
           )}
         </div>

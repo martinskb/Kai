@@ -39,7 +39,7 @@ beforeEach(async () => {
 afterEach(() => { vi.restoreAllMocks() })
 
 test('livro novo entra só com o nome', async () => {
-  expect(await lista()).toEqual([{ ...base, id, situacao: 'quero', atual: 0, total: null, capa: null, minutos: 0, avancou: 0, minutosAvancando: 0 }])
+  expect(await lista()).toEqual([{ ...base, id, situacao: 'quero', atual: 0, total: null, capa: null, origem: null, minutos: 0, avancou: 0, minutosAvancando: 0 }])
   expect((await pedir('POST', '/api/livros', kaio, { nome: '  ' })).status).toBe(400)
 })
 
@@ -89,8 +89,35 @@ test('outra pessoa não vê nem mexe no livro', async () => {
 const gemini = (dados: object) => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(dados) }] } }] })
 const buscar = async () => (await pedir('POST', '/api/sugestoes/livro', kaio, { nome: 'Lógica' })).json()
 
+// sem resposta combinada, nada sai para a rede de verdade
+const semRede = () => vi.spyOn(globalThis, 'fetch').mockImplementation(async () => { throw new Error('sem rede no teste') })
+
+test('sugestão: o resumo vem do artigo do livro, nunca do artigo do filme', async () => {
+  const f = semRede()
+  const conhecido = gemini({ conhece: true, original: 'Jurassic Park', autor: 'Michael Crichton', editora: null, resumo: 'O do filme.' })
+  const wiki = (...titulos: string[]) => Response.json({ query: { search: titulos.map((title) => ({ title })) } })
+  const artigo = Response.json({ query: { pages: [{ extract: 'É um romance.\n== Plot ==\nAtaques na Costa Rica.' }] } })
+  f.mockResolvedValueOnce(conhecido.clone()).mockResolvedValueOnce(wiki('Jurassic Park (film)', 'Jurassic Park', 'Jurassic Park (novel)')).mockResolvedValueOnce(artigo)
+    .mockResolvedValueOnce(gemini({ doLivro: true, resumo: 'Ataques na Costa Rica.' }))
+  expect((await buscar()).sugestao).toEqual({ autor: 'Michael Crichton', editora: null, resumo: 'Ataques na Costa Rica.' })
+  expect(String(f.mock.calls[2][0])).toContain('titles=Jurassic+Park+%28novel%29')
+  expect(JSON.stringify(f.mock.calls[3])).toContain('Ataques na Costa Rica')
+
+  // só há o filme, ou o artigo é de outra coisa: fica o que já se sabia
+  f.mockResolvedValueOnce(conhecido.clone()).mockResolvedValueOnce(wiki('Jurassic Park (film)'))
+  expect((await buscar()).sugestao.resumo).toBe('O do filme.')
+  f.mockResolvedValueOnce(conhecido.clone()).mockResolvedValueOnce(wiki('Jurassic Park')).mockResolvedValueOnce(Response.json({ query: { pages: [{ extract: 'Um parque.' }] } }))
+    .mockResolvedValueOnce(gemini({ doLivro: false, resumo: 'Outra coisa.' }))
+  expect((await buscar()).sugestao.resumo).toBe('O do filme.')
+
+  // com o artigo na mão e o Gemini fora do ar, não devolve o resumo do filme
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  f.mockResolvedValueOnce(conhecido.clone()).mockResolvedValueOnce(wiki('Jurassic Park')).mockResolvedValueOnce(Response.json({ query: { pages: [{ extract: 'Um romance.' }] } }))
+  expect((await buscar()).erro).toMatch('Tente de novo')
+})
+
 test('sugestão: devolve o que ele conhece e descarta o que inventou', async () => {
-  const f = vi.spyOn(globalThis, 'fetch')
+  const f = semRede()
   f.mockResolvedValueOnce(gemini({ conhece: true, autor: 'Ana', editora: null, resumo: 'Fala de lógica.' }))
   expect(await buscar()).toEqual({ sugestao: { autor: 'Ana', editora: null, resumo: 'Fala de lógica.' } })
   f.mockResolvedValueOnce(gemini({ conhece: false, autor: null, editora: null, resumo: 'Inventado.' }))
@@ -98,7 +125,7 @@ test('sugestão: devolve o que ele conhece e descarta o que inventou', async () 
 })
 
 test('sugestão: repete quando está lotado e explica quando falha, sem vazar a chave', async () => {
-  const f = vi.spyOn(globalThis, 'fetch')
+  const f = semRede()
   const erros = vi.spyOn(console, 'error').mockImplementation(() => {})
   f.mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(gemini({ conhece: true, autor: 'Ana', editora: null, resumo: null }))
   expect((await buscar()).sugestao.autor).toBe('Ana')

@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import type { App } from '../../apps'
 import { capa, leitura, livro, type Db } from '../db/schema'
 
 const inteiro = (erro: string, min: number) => z.int(erro).min(min, erro).max(100_000, erro)
@@ -48,7 +49,7 @@ export async function listarLivros(db: Db, userId: string) {
     .select({
       id: livro.id, nome: livro.nome, autor: livro.autor, editora: livro.editora, resumo: livro.resumo,
       situacao: livro.situacao, unidade: livro.unidade, atual: livro.atual, total: livro.total,
-      capa: capa.versao,
+      origem: livro.origem, capa: capa.versao,
       minutos: soma(sql`${leitura.minutos}`),
       avancou: soma(sql`greatest(${leitura.ate} - ${leitura.de}, 0)`),
       minutosAvancando: soma(sql`case when ${leitura.ate} > ${leitura.de} then ${leitura.minutos} else 0 end`),
@@ -59,8 +60,8 @@ export async function listarLivros(db: Db, userId: string) {
     .orderBy(desc(livro.mexidoEm))
 }
 
-export async function criarLivro(db: Db, userId: string, nome: string): Promise<{ id: string }> {
-  const [novo] = await db.insert(livro).values({ userId, nome }).returning({ id: livro.id })
+export async function criarLivro(db: Db, userId: string, dados: { nome: string } & Partial<z.output<typeof dadosDoLivro>>, origem: App | null = null): Promise<{ id: string }> {
+  const [novo] = await db.insert(livro).values({ ...dados, userId, origem }).returning({ id: livro.id })
   return novo
 }
 

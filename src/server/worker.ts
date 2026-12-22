@@ -24,6 +24,22 @@ export class Leitor extends DurableObject {
   }
 }
 
+// um por pessoa: segura as telas abertas dela e avisa quando um assistente muda algo. Dorme entre um aviso e outro
+export class Avisos extends DurableObject {
+  fetch() {
+    const { 0: daTela, 1: daqui } = new WebSocketPair()
+    this.ctx.acceptWebSocket(daqui)
+    // responde ao pulso da tela sem acordar
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('.', '.'))
+    return new Response(null, { status: 101, webSocket: daTela } as ResponseInit)
+  }
+  async avisar() {
+    for (const tela of this.ctx.getWebSockets()) {
+      try { tela.send('mudou') } catch { /* já fechou */ }
+    }
+  }
+}
+
 let app: ReturnType<typeof criarApp> | undefined
 
 export default {
@@ -42,6 +58,9 @@ export default {
         const lido = await env.LEITOR.getByName(crypto.randomUUID()).ler(endereco)
         if ('erro' in lido) throw new RegraInvalida(lido.erro)
         return lido.paginas
+      }, {
+        ouvir: (pessoa, pedido) => env.AVISOS.getByName(pessoa).fetch(pedido),
+        avisar: (pessoa) => env.AVISOS.getByName(pessoa).avisar(),
       })
     }
     return app.fetch(pedido)

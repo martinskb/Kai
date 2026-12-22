@@ -19,7 +19,7 @@ export async function api<T>(rota: string, opcoes: { metodo?: string; corpo?: un
   // recarregar descarta a sessão que o navegador ainda achava válida
   if (resposta.status === 401) recomecar('/entrar')
   const dados = await resposta.json().catch(() => null)
-  if (!resposta.ok || dados === null) throw new Error(dados?.erro ?? 'Algo deu errado. Tente de novo.')
+  if (!resposta.ok || dados === null) throw Object.assign(new Error(dados?.erro ?? 'Algo deu errado. Tente de novo.'), { status: resposta.status })
   // gravar muda contagens de outras telas; o mapa novo também descarta leituras que ainda estavam no caminho
   if (temCorpo || opcoes.metodo) guardado = new Map()
   return dados as T

@@ -32,6 +32,6 @@ test('o tempo pausado não conta e o relógio passa de uma hora', () => {
 
 test('tempo de leitura e quanto falta', () => {
   expect([tempo(45), tempo(60), tempo(125)]).toEqual(['45 min', '1h', '2h05'])
-  const l = { id: 'l', nome: 'L', autor: null, editora: null, resumo: null, situacao: 'lendo', unidade: 'paginas', atual: 40, total: 100, capa: null, minutos: 25, avancou: 20, minutosAvancando: 20 } as const
+  const l = { id: 'l', nome: 'L', autor: null, editora: null, resumo: null, situacao: 'lendo', unidade: 'paginas', atual: 40, total: 100, capa: null, origem: null, minutos: 25, avancou: 20, minutosAvancando: 20 } as const
   expect([falta(l), falta({ ...l, total: null }), falta({ ...l, avancou: 0 }), falta({ ...l, minutosAvancando: 5 })]).toEqual(['1h', null, null, null])
 })

@@ -100,6 +100,7 @@ export const livro = pgTable('livro', {
   unidade: text({ enum: ['paginas', 'capitulos'] }).notNull().default('paginas'),
   atual: integer().notNull().default(0),
   total: integer(),
+  origem: origem(),
   mexidoEm: quando('mexido_em'),
 }, (t) => [index().on(t.userId)])
 

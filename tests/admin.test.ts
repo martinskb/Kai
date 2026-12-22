@@ -1,10 +1,10 @@
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { beforeAll, expect, test } from 'vitest'
 import { criarApp } from '../src/server/app'
 import { criarAuth, type Auth } from '../src/server/auth'
 import { criarConta } from '../src/server/contas'
 import { abrirBanco } from '../src/server/db/local'
-import type { Db } from '../src/server/db/schema'
+import { account, estudo, livro, material, pagina, session, type Db } from '../src/server/db/schema'
 import { chaveDaConexao } from '../src/server/limite'
 import { tornarAdmin } from '../src/server/regras/pessoas'
 
@@ -52,6 +52,7 @@ test('quem não administra recebe 404 em tudo, inclusive quem já administrou', 
       await pedir('POST', '/api/pessoas', cookie, { usuario: 'intruso' }),
       await pedir('PUT', `/api/pessoas/${id}/senha`, cookie, {}),
       await pedir('PUT', `/api/pessoas/${id}/bloqueio`, cookie, { bloqueado: true }),
+      await pedir('DELETE', `/api/pessoas/${id}`, cookie),
     ]) expect(r.status).toBe(404)
   }
   expect((await pedir('GET', '/api/pessoas')).status).toBe(401)
@@ -174,4 +175,27 @@ test('limite de tentativas por usuário e por conexão, que vence em 5 minutos',
   for (let i = 0; i < 30; i++) await tentar(`ninguem${i}`, 'errada-errada', '10.2.0.1')
   expect((await tentar('visada', senha, '10.2.0.1')).status).toBe(429)
   expect((await tentar('visada', senha, '10.2.0.2')).status).toBe(200)
+})
+
+test('excluir leva a conta e tudo o que é dela, e só dela; quem administra não é alvo', async () => {
+  await criarConta(auth, 'saindo', senha)
+  await criarConta(auth, 'ficando', senha)
+  const [sai, fica] = [await entrar('saindo'), await entrar('ficando')]
+  for (const cookie of [sai, fica]) {
+    const novo = await (await pedir('POST', '/api/estudos', cookie, { nome: 'Meu' })).json()
+    await pedir('POST', '/api/materiais', cookie, { estudo: novo.id, titulo: 'PDF', rascunhos: [], paginas: ['texto'] })
+    await pedir('POST', '/api/livros', cookie, { nome: 'Livro' })
+  }
+  const { id } = await achar('saindo')
+  expect((await pedir('DELETE', `/api/pessoas/${id}`, chefe)).status).toBe(200)
+  expect((await pedir('GET', '/api/estudos', sai)).status).toBe(401)
+  expect((await tentar('saindo', senha)).status).toBe(401)
+  expect(await achar('saindo')).toBeUndefined()
+  for (const t of [estudo, material, livro, session, account]) expect(await db.select().from(t).where(eq(t.userId, id))).toEqual([])
+  expect(await db.select().from(pagina)).toHaveLength(1)
+  expect(await (await pedir('GET', '/api/livros', fica)).json()).toHaveLength(1)
+
+  expect((await pedir('DELETE', `/api/pessoas/${id}`, chefe)).status).toBe(404)
+  expect((await pedir('DELETE', `/api/pessoas/${(await achar('chefe')).id}`, chefe)).status).toBe(404)
+  expect((await pessoas()).some((p: { usuario: string }) => p.usuario === 'chefe')).toBe(true)
 })

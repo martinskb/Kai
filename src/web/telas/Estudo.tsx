@@ -8,10 +8,12 @@ import { daVez, situacao, totais, useEstudos, type Estudo as Dados } from '../es
 import { daMateria, doEstudo, doMaterial, Mais, Segurar } from '../opcoes'
 
 /** No celular o treino rápido; no computador, as questões completas. Sem questões, o próximo passo. */
-export function Continuar({ estudo }: { estudo: Dados }) {
+export function Continuar({ estudo, aqui }: { estudo: Dados; aqui?: boolean }) {
   const materia = daVez(estudo)
   const pdf = estudo.materiais.find((m) => m.faltam > 0)
   if (!materia) {
+    // já há o que ler: o próximo passo não é enviar mais um
+    if (!pdf && estudo.materiais.length > 0) return aqui ? null : <Link className="botao principal" to={`/estudos/${estudo.id}`}>Abrir</Link>
     return pdf
       ? <Link className="botao principal" to={`/importar/${pdf.id}`}>Conferir</Link>
       : <Link className="botao principal" to={`/importar?estudo=${estudo.id}`}>Enviar PDF</Link>
@@ -38,7 +40,7 @@ export function Estudo() {
       <section className="cabeca">
         <CapaQueAnda materia={{ ...estudo, ...totais(estudo) }} />
         <div><h1>{estudo.nome}</h1><p className="aviso">{situacao(estudo)}</p></div>
-        <Continuar estudo={estudo} />
+        <Continuar estudo={estudo} aqui />
         <Mais {...doEstudo(estudo, { aoTrocar: recarregar, aoApagar: () => void irPara('/', { replace: true }) })} />
       </section>
       <div className="duas">

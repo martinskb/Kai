@@ -23,7 +23,7 @@ import {
   apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados,
 } from './regras/materiais'
 import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
-import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
+import { bloquear, criarPessoa, excluirPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
 import { apagarQuestao, atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
@@ -57,7 +57,10 @@ async function corpo(c: Context): Promise<unknown> {
   return c.req.json().catch(() => { throw new RegraInvalida('O corpo enviado não é um JSON válido.') })
 }
 
-export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento: LerDocumento = lerEndereco) {
+/** Leva às telas abertas da pessoa a notícia de que algo mudou. */
+export type Avisos = { ouvir: (pessoa: string, pedido: Request) => Promise<Response>; avisar: (pessoa: string) => Promise<void> }
+
+export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento: LerDocumento = lerEndereco, avisos?: Avisos) {
   const app = new Hono<{ Variables: { userId: string; sessaoId: string; admin: boolean } }>()
 
   app.notFound((c) => c.json({ erro: 'Não encontrado.' }, 404))
@@ -126,7 +129,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
 
   const base = auth.options.baseURL
   const mcp = enderecoDoMcp(base)
-  const servidorMcp = criarMcp(db, lerDocumento)
+  const servidorMcp = criarMcp(db, lerDocumento, avisos?.avisar)
   const metadados = oauthProviderAuthServerMetadata(auth)
   // o endereço do login tem caminho (/api/auth), e a norma põe esse caminho depois do "well-known"
   app.get('/.well-known/oauth-authorization-server/api/auth', (c) => metadados(c.req.raw))
@@ -163,6 +166,13 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     await next()
   })
 
+  // só diz "mudou", nunca o quê; outro site não abre esta ligação
+  app.get('/api/avisos', (c) => {
+    if (!avisos || c.req.header('upgrade') !== 'websocket') return c.notFound()
+    if (c.req.header('origin') !== base) return c.json({ erro: 'Origem não permitida.' }, 403)
+    return avisos.ouvir(c.get('userId'), c.req.raw)
+  })
+
   app.put('/api/senha', async (c) => {
     const { atual, nova } = senhas.parse(await corpo(c))
     if (!(await podeTentar(db, `troca:${c.get('userId')}`, 10))) return c.json(muitas, 429)
@@ -185,6 +195,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const nova = await gerarSenha(db, auth, c.req.param('id'))
     return nova ? c.json(nova) : c.notFound()
   })
+  app.delete('/api/pessoas/:id', async (c) => (await excluirPessoa(db, c.req.param('id'))) ? c.json({ excluida: true }) : c.notFound())
   app.put('/api/pessoas/:id/bloqueio', async (c) => {
     const { bloqueado } = bloqueio.parse(await corpo(c))
     const feito = await bloquear(db, c.req.param('id'), bloqueado)
@@ -280,7 +291,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.get('/api/livros', async (c) => c.json(await listarLivros(db, c.get('userId'))))
   app.post('/api/livros', async (c) => {
     const { nome } = nomeDeLivro.parse(await corpo(c))
-    return c.json(await criarLivro(db, c.get('userId'), nome), 201)
+    return c.json(await criarLivro(db, c.get('userId'), { nome }), 201)
   })
   app.put('/api/livros/:id', async (c) => {
     const dados = dadosDoLivro.parse(await corpo(c))

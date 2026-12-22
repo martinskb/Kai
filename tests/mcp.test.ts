@@ -85,10 +85,14 @@ async function usar(token: string, name: string, args: unknown = {}) {
   return r.isError ? { erro: texto } : JSON.parse(texto)
 }
 
+const avisados: string[] = []
+
 beforeAll(async () => {
   db = await abrirBanco()
   auth = criarAuth(db, { segredo: 'segredo-ficticio-so-de-teste-0123456789-abcdefghij', baseURL: base })
-  app = criarApp(db, auth, undefined, async (endereco) => [`lido de ${endereco}`])
+  app = criarApp(db, auth, undefined, async (endereco) => [`lido de ${endereco}`], {
+    ouvir: async (pessoa) => Response.json({ pessoa }), avisar: async (pessoa) => { avisados.push(pessoa) },
+  })
   for (const nome of ['kaio', 'maria', 'joao']) await criarConta(auth, nome, senha)
 })
 
@@ -123,7 +127,7 @@ test('conectar, ler, criar rascunho e desconectar', async () => {
   expect(await (await app.request('/api/conexoes', { headers: { cookie } })).json()).toEqual([{ app: 'claude', nome: 'Claude', ids: [client_id] }])
 
   const { tools } = await pedir(token, 'tools/list')
-  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'enviar_material', 'completar_material', 'criar_materia', 'renomear', 'apagar'])
+  expect(tools.map((t: { name: string }) => t.name)).toEqual(['listar_estudos', 'ler_material', 'buscar_no_material', 'listar_questoes', 'ver_desempenho', 'criar_estudo', 'salvar_questoes', 'enviar_material', 'completar_material', 'criar_materia', 'renomear', 'listar_livros', 'criar_livro', 'editar_livro', 'registrar_leitura', 'apagar'])
 
   const { id: estudo } = await usar(token, 'criar_estudo', { nome: 'INSS' })
   const guardado = await json('/api/materiais', { estudo, titulo: 'Apostila', rascunhos: [], paginas: ['A posse ocorre em 30 dias.\0', 'O EXERCÍCIO começa em 15 dias.'] }, cookie)
@@ -269,4 +273,45 @@ test('o assistente envia, renomeia e apaga só o que é da pessoa, e tudo leva a
   expect(await usar(token, 'apagar', { tipo: 'estudo', id: estudo, confirmado: true })).toEqual({ apagado: true, nome: 'ANPD' })
   const { id: vazio } = await usar(token, 'criar_estudo', { nome: '_54' })
   expect(await usar(token, 'apagar', { tipo: 'estudo', id: vazio })).toEqual({ apagado: true, nome: '_54' })
+})
+
+test('a estante: o assistente põe, edita, registra leitura e apaga só os livros da pessoa', async () => {
+  const { token, cookie } = await conectar('kaio')
+  const outra = await conectar('joao')
+  const { id: livro } = await usar(token, 'criar_livro', { nome: 'Dom Casmurro', autor: 'Machado de Assis', total: 200 })
+  expect((await usar(token, 'listar_livros'))[0]).toMatchObject({ id: livro, situacao: 'quero', atual: 0, total: 200, origem: 'claude', temCapa: false })
+
+  expect(await usar(token, 'registrar_leitura', { livro, minutos: 30, ate: 50 })).toEqual({ nome: 'Dom Casmurro', situacao: 'lendo', atual: 50, total: 200, minutos: 30 })
+  // só muda o que veio; null limpa
+  expect(await usar(token, 'editar_livro', { livro, editora: 'Garnier', autor: null })).toMatchObject({ nome: 'Dom Casmurro', autor: null, editora: 'Garnier', atual: 50, total: 200, situacao: 'lendo' })
+  expect((await usar(token, 'editar_livro', { livro, atual: 300 })).erro).toMatch('depois do fim')
+  expect((await usar(token, 'criar_livro', { nome: ' ' })).erro).toMatch('1 a 200')
+  expect((await usar(token, 'registrar_leitura', { livro, minutos: 0, ate: 60 })).erro).toMatch('Tempo de leitura')
+
+  expect(await usar(outra.token, 'listar_livros')).toEqual([])
+  for (const [ferramenta, args] of [['editar_livro', { livro, nome: 'meu' }], ['registrar_leitura', { livro, minutos: 5, ate: 9 }], ['apagar', { tipo: 'livro', id: livro, confirmado: true }]] as const) {
+    expect((await usar(outra.token, ferramenta, args)).erro, ferramenta).toMatch('Não encontrei este livro')
+  }
+
+  await json('/api/livros', { nome: 'Pela tela' }, cookie)
+  expect((await usar(token, 'listar_livros')).find((l: { nome: string }) => l.nome === 'Pela tela').origem).toBeNull()
+  expect(await usar(token, 'apagar', { tipo: 'livro', id: livro })).toMatchObject({ apagado: false, perde: expect.stringContaining('30 minutos') })
+  expect(await usar(token, 'apagar', { tipo: 'livro', id: livro, confirmado: true })).toEqual({ apagado: true, nome: 'Dom Casmurro' })
+  expect((await usar(token, 'listar_livros')).map((l: { nome: string }) => l.nome)).toEqual(['Pela tela'])
+})
+
+test('o que o assistente muda avisa as telas da pessoa, e só as dela', async () => {
+  const { token, cookie } = await conectar('kaio')
+  avisados.length = 0
+  await usar(token, 'listar_estudos')
+  await usar(token, 'criar_materia', { estudo: crypto.randomUUID(), nome: 'x' })
+  expect(avisados).toEqual([])
+  await usar(token, 'criar_estudo', { nome: 'Ao vivo' })
+  expect(avisados).toHaveLength(1)
+
+  const ouvir = (headers: Record<string, string>) => app.request('/api/avisos', { headers: { upgrade: 'websocket', origin: base, ...headers } })
+  expect(await (await ouvir({ cookie })).json()).toEqual({ pessoa: avisados[0] })
+  expect(await (await ouvir({ cookie: (await conectar('joao')).cookie })).json()).not.toEqual({ pessoa: avisados[0] })
+  expect((await ouvir({})).status).toBe(401)
+  expect((await ouvir({ cookie, origin: 'https://outro.com' })).status).toBe(403)
 })

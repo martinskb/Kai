@@ -25,7 +25,9 @@ export function situacao(e: Estudo): string {
   const { totalQuestoes, certas } = totais(e)
   const faltam = e.materiais.reduce((n, m) => n + m.faltam, 0)
   if (totalQuestoes > 0) return `${certas} de ${totalQuestoes} certas`
-  return faltam > 0 ? `${faltam} para conferir` : 'Comece com um PDF'
+  if (faltam > 0) return `${faltam} para conferir`
+  const n = e.materiais.length
+  return n > 0 ? (n === 1 ? '1 material' : `${n} materiais`) : 'Comece com um PDF'
 }
 
 /** A matéria em que mais falta acertar. */

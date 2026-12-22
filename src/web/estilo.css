@@ -574,6 +574,7 @@ button:active:enabled, .botao:active, .quadro a:active .capa { transform: scale(
 .simbolo { width: 1.5rem; height: 1.5rem; flex: none; }
 .simbolo.claude { color: #d97757; }
 .veio { flex: none; display: inline-flex; align-items: center; gap: .5rem; color: var(--fraco); font-size: .95rem; }
+small .veio { vertical-align: -.25em; }
 .veio .simbolo { width: 1.25rem; height: 1.25rem; }
 .conectados { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; }
 .conectados .simbolo { width: 1.35rem; height: 1.35rem; animation: surgir .3s ease-out; }

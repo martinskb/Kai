@@ -62,6 +62,11 @@ export async function bloquear(db: Db, id: string, bloqueado: boolean): Promise<
   return pessoa
 }
 
+/** Leva junto tudo o que é da pessoa: o banco apaga em cascata, inclusive sessões e assistentes conectados. */
+export async function excluirPessoa(db: Db, id: string): Promise<boolean> {
+  return (await db.delete(user).where(alvo(id)).returning({ id: user.id })).length > 0
+}
+
 /** Só uma conta administra por vez. */
 export async function tornarAdmin(db: Db, usuario: string): Promise<void> {
   const nome = usuario.toLowerCase()

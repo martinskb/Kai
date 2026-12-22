@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { aoMudar } from './ao-vivo'
 import { guardado } from './api'
 
 /**
@@ -24,10 +25,12 @@ export function useDados<T>(carregar: () => Promise<T>, chave?: string, quando?:
         if (vivo) setEstado({ dados })
       },
       // na volta à tela, sem conexão, o que estava guardado continua valendo
-      (e: Error) => { if (vivo) setEstado((antes) => (!aPedido && antes.dados ? antes : { erro: e.message })) },
+      (e: Error & { status?: number }) => { if (vivo) setEstado((antes) => (!aPedido && antes.dados && e.status !== 404 ? antes : { erro: e.message })) },
     ).finally(() => { if (vivo) setFeito(atual) })
     return () => { vivo = false }
   }, [vez, quando])
+  // sem chave é formulário ou treino em andamento: não troca nada por baixo da pessoa
+  useEffect(() => (chave ? aoMudar(() => setVez((v) => v + 1)) : undefined), [chave])
   const recarregar = () => {
     pedida.current = true
     setEstado((e) => ({ dados: e.dados }))

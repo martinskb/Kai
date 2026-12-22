@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import type { Sugestao } from '../../server/sugestoes'
 import { api } from '../api'
 import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
+import { Veio } from '../conexoes'
 import { reduzir } from '../imagem'
 import { Escolha } from '../escolha'
 import { Destaque, type Livro as DadosDoLivro } from '../livro'
@@ -130,6 +131,7 @@ function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () 
         {/* a chave refaz o formulário quando os dados mudam por fora dele */}
         <form onSubmit={salvar} key={JSON.stringify([nome, autor, editora, resumo, situacao, unidade, atual, total])}>
           <h2>Dados do livro</h2>
+          <Veio origem={l.origem} escrito />
           <label htmlFor="nome">Nome</label>
           <input id="nome" name="nome" required maxLength={200} defaultValue={nome} />
           <Escolha nome="situacao" rotulo="Situação" inicial={situacao} opcoes={{ quero: 'Quero ler', lendo: 'Lendo', terminado: 'Terminado' }} />
