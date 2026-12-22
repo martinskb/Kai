@@ -162,6 +162,13 @@
       "when": 1797948866475,
       "tag": "0022_diagnostico",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797950237936,
+      "tag": "0023_ficha",
+      "breakpoints": true
     }
   ]
 }

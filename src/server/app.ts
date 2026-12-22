@@ -26,7 +26,7 @@ import { apagarConteudo, marcarLido, buscarConteudo, listarConteudos } from './r
 import { lerEndereco } from './documento'
 import { criarMcp, type LerDocumento } from './mcp'
 import { criarSimulado, entregarSimulado, novoSimulado, responderNoSimulado, respostaNoSimulado, respostasNoSimulado, simuladosDoEstudo, verSimulado } from './regras/simulado'
-import { comoFoi, fichasDoEstudo, revisar } from './regras/revisao'
+import { apagarFicha, comoFoi, criarFicha, editarFicha, fichasDoEstudo, novaFicha, revisar, revisarFicha } from './regras/revisao'
 import { apagarEstudo, criarEstudo, estiloDoEstudo, estudoEditado, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
   acrescentarPaginas, maisPaginas, MAXIMO_DO_LIVRO, apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial, marcarPagina } from './regras/materiais'
@@ -209,7 +209,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const feito = await bloquear(db, c.req.param('id'), bloqueado)
     return feito ? c.json(feito) : c.notFound()
   })
-  for (const rota of ['/api/estudos/:id/*', '/api/materias/:id/*', '/api/questoes/:id/*', '/api/materiais/:id/*', '/api/conteudos/:id/*', '/api/duvidas/:id/*']) {
+  for (const rota of ['/api/estudos/:id/*', '/api/materias/:id/*', '/api/questoes/:id/*', '/api/materiais/:id/*', '/api/conteudos/:id/*', '/api/duvidas/:id/*', '/api/fichas/:id/*']) {
     app.use(rota, async (c, next) => {
       if (!z.guid().safeParse(c.req.param('id')).success) return c.notFound()
       await next()
@@ -409,6 +409,16 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.put('/api/questoes/:id/revisao', async (c) => {
     const { como, intervalo } = comoFoi.parse(await corpo(c))
     return await revisar(db, c.get('userId'), c.req.param('id'), como, intervalo) ? c.json({ como }) : c.notFound()
+  })
+  app.post('/api/fichas', async (c) => {
+    const nova = await criarFicha(db, c.get('userId'), novaFicha.parse(await corpo(c)))
+    return nova ? c.json(nova, 201) : c.notFound()
+  })
+  app.put('/api/fichas/:id', async (c) => (await editarFicha(db, c.get('userId'), c.req.param('id'), novaFicha.parse(await corpo(c)))) ? c.json({ salva: true }) : c.notFound())
+  app.delete('/api/fichas/:id', async (c) => (await apagarFicha(db, c.get('userId'), c.req.param('id'))) ? c.json({ apagada: true }) : c.notFound())
+  app.put('/api/fichas/:id/revisao', async (c) => {
+    const { como, intervalo } = comoFoi.parse(await corpo(c))
+    return await revisarFicha(db, c.get('userId'), c.req.param('id'), como, intervalo) ? c.json({ como }) : c.notFound()
   })
   app.get('/api/estudos/:id/trilha', async (c) => {
     const trilha = await verTrilha(db, c.get('userId'), c.req.param('id'))

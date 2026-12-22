@@ -170,6 +170,17 @@ export const revisao = pgTable('revisao', {
   volta: date().notNull(),
 })
 
+// a que a pessoa escreve: volta como as dos erros
+export const ficha = pgTable('ficha', {
+  id: uuid().primaryKey().defaultRandom(),
+  materiaId: uuid('materia_id').notNull().references(() => materia.id, { onDelete: 'cascade' }),
+  frente: text().notNull(),
+  verso: text().notNull(),
+  // em dias
+  intervalo: integer().notNull(),
+  volta: date().notNull(),
+}, (t) => [index().on(t.materiaId)])
+
 export const tentativa = pgTable('tentativa', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),

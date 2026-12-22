@@ -12,7 +12,7 @@ import { dividir, notaDe } from '../src/simulado'
 import { pesos } from '../src/server/edital'
 import { perguntarComAcento } from '../src/server/gemini'
 import { abrirBanco } from '../src/server/db/local'
-import { conteudo } from '../src/server/db/schema'
+import { conteudo, revisao } from '../src/server/db/schema'
 
 const baseURL = 'http://localhost:5173'
 let app: ReturnType<typeof criarApp>
@@ -522,4 +522,36 @@ test('diagnóstico: cria só o que falta, fica com as conferidas e o branco puxa
   const minutos = (id: string) => blocos.filter((x: { titulo: string }) => x.titulo === id).reduce((n: number, x: { minutos: number }) => n + x.minutos, 0)
   // sem o diagnóstico, a primeira levaria mais, por ter mais questões
   expect([minutos(a), minutos(b)]).toEqual([25, 35])
+})
+
+test('fichas da pessoa: entram na mesma revisão que os erros e só a dona mexe', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Fichas' })).corpo
+  const { id: materia } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Inglês' })).corpo
+  const { id: deMaria } = (await pedir(`/api/estudos/${(await pedir('/api/estudos', { nome: 'Dela' }, maria)).corpo.id}/materias`, { nome: 'Dela' }, maria)).corpo
+  const boa = { materia, frente: ' to run ', verso: 'correr' }
+  for (const ruim of [{ ...boa, frente: ' ' }, { ...boa, verso: '' }, { ...boa, materia: 'x' }]) expect((await pedir('/api/fichas', ruim)).status).toBe(400)
+  expect((await pedir('/api/fichas', boa, maria)).status).toBe(404)
+  const { id } = (await pedir('/api/fichas', boa)).corpo
+  const { id: errada } = (await pedir(`/api/materias/${materia}/questoes`, { tipo: 'certo_errado', enunciado: 'Errada.', gabarito: 'C' })).corpo
+  await db.insert(revisao).values({ questaoId: errada, intervalo: 1, volta: '2020-01-01' })
+
+  const fichas = async () => (await pedir(`/api/estudos/${estudo}/revisao`)).corpo.fichas
+  expect(await fichas()).toMatchObject([{ id: errada, propria: false, gabarito: 'C' }, { id, propria: true, enunciado: 'to run', explicacao: 'correr', intervalo: 1 }])
+  const conta = async () => (await pedir('/api/estudos')).corpo.find((e: { id: string }) => e.id === estudo).erros
+  expect(await conta()).toEqual({ total: 2, hoje: 1 })
+
+  const rota = `/api/fichas/${id}`
+  const passar = (cookie = kaio) => pedir(`${rota}/revisao`, { como: 'facil', intervalo: 1 }, cookie, 'PUT')
+  expect((await passar(maria)).status).toBe(404)
+  // o reenvio não anda duas vezes
+  for (let i = 0; i < 2; i++) expect((await passar()).status).toBe(200)
+  expect((await fichas())[1].intervalo).toBe(3)
+
+  expect((await pedir(rota, { ...boa, materia: deMaria }, maria, 'PUT')).status).toBe(404)
+  expect((await pedir(rota, { ...boa, materia: deMaria }, kaio, 'PUT')).status).toBe(404)
+  expect((await pedir(rota, { ...boa, verso: 'correr, funcionar' }, kaio, 'PUT')).status).toBe(200)
+  expect((await fichas())[1]).toMatchObject({ explicacao: 'correr, funcionar', intervalo: 3 })
+  expect((await pedir(rota, undefined, maria, 'DELETE')).status).toBe(404)
+  expect((await pedir(rota, undefined, kaio, 'DELETE')).status).toBe(200)
+  expect(await conta()).toEqual({ total: 1, hoje: 1 })
 })

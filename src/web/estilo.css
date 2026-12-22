@@ -672,7 +672,7 @@ small .veio { vertical-align: -.25em; }
 
 /* cronograma */
 .aperto { padding: .85rem 1rem; background: var(--superficie); box-shadow: inset 4px 0 #f2b705; }
-.dia h3 { margin: 1.1rem 0 .4rem; font-size: 1rem; font-weight: 600; color: var(--fraco); }
+:is(.dia, .duas) h3 { margin: 1.1rem 0 .4rem; font-size: 1rem; font-weight: 600; color: var(--fraco); }
 .dia h3::first-letter { text-transform: uppercase; }
 .dia .fichas { margin: 0; }
 .feito b { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--fraco); }

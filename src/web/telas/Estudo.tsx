@@ -55,13 +55,13 @@ export function Estudo() {
           {temLeitura && <Link className="botao" to={`/estudos/${estudo.id}/duvidas`}>Tirar dúvida</Link>}
         </p>
       )}
-      {(estudo.trilha.total > 0 || estudo.erros.total > 0) && (
+      {(estudo.trilha.total > 0 || estudo.materias.length > 0) && (
         <ul className="fichas">
           {estudo.trilha.total > 0 && <li><Link to={`/estudos/${estudo.id}/trilha`}>
           <span className="com-comeco"><b>Trilha</b><span>{estudo.trilha.proxima ?? 'Tudo concluído'}</span></span><small>{estudo.trilha.feitas} de {estudo.trilha.total}</small>
           </Link></li>}
-          {estudo.erros.total > 0 && <li><Link to={`/estudos/${estudo.id}/erros`}>
-            <b>Caderno de erros</b>{estudo.erros.hoje > 0 ? <small className="pendente">{estudo.erros.hoje} para hoje</small> : <small>{estudo.erros.total}</small>}
+          {estudo.materias.length > 0 && <li><Link to={`/estudos/${estudo.id}/erros`}>
+            <b>Fichas</b>{estudo.erros.hoje > 0 ? <small className="pendente">{estudo.erros.hoje} para hoje</small> : <small>{estudo.erros.total || 'criar'}</small>}
           </Link></li>}
         </ul>
       )}

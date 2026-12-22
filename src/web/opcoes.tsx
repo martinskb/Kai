@@ -130,7 +130,8 @@ export const daMateria = (m: Materia, { aoTrocar, aoApagar = aoTrocar }: Depois)
   perde: [
     m.conteudos > 0 && (m.conteudos === 1 ? 'a leitura dela' : `as ${m.conteudos} leituras dela`),
     m.totalQuestoes > 0 && (m.totalQuestoes === 1 ? 'a questão dela com as suas respostas' : `as ${m.totalQuestoes} questões dela com as suas respostas`),
-  ].filter(Boolean).join(' e '),
+    m.fichas > 0 && (m.fichas === 1 ? 'a ficha que você escreveu' : `as ${m.fichas} fichas que você escreveu`),
+  ].filter((x) => x !== false).join(', ').replace(/, ([^,]*)$/, ' e $1'),
   ir: [
     { icone: 'nova', texto: 'Nova questão', para: `/materias/${m.id}/questoes/nova` },
     { icone: 'enviar', texto: 'Enviar PDF', para: enviarPara(m) },
@@ -140,6 +141,11 @@ export const daMateria = (m: Materia, { aoTrocar, aoApagar = aoTrocar }: Depois)
 export const daQuestao = (q: { id: string; materiaId: string }, pergunta: string, aoApagar: () => void): Opcoes => ({
   nome: pergunta.length > 60 ? `${pergunta.slice(0, 60).trimEnd()}…` : pergunta, rota: `/api/questoes/${q.id}`, oQue: 'questão', perde: 'as suas respostas a ela', aoApagar,
   ir: [{ icone: 'editar', texto: 'Editar', para: `/materias/${q.materiaId}/questoes/${q.id}` }],
+})
+
+export const daFicha = (f: { id: string; enunciado: string }, estudo: string, aoApagar: () => void): Opcoes => ({
+  nome: f.enunciado.length > 60 ? `${f.enunciado.slice(0, 60).trimEnd()}…` : f.enunciado, rota: `/api/fichas/${f.id}`, oQue: 'ficha', perde: '', aoApagar,
+  ir: [{ icone: 'editar', texto: 'Editar', para: `/estudos/${estudo}/fichas/${f.id}` }],
 })
 
 export const doConteudo = (c: { id: string; titulo: string }, aoApagar: () => void): Opcoes => ({
