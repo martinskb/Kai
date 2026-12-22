@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
-import { CapaMateria } from '../capa'
+import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto, NaoEncontrado } from '../comum'
+import { Editar } from '../editar'
 import { daVez, situacao, totais, useEstudos, type Estudo as Dados } from '../estudos'
-import { TrocarCapa } from './Materia'
 
 /** No celular o treino rápido; no computador, as questões completas. Sem questões, o próximo passo. */
 export function Continuar({ estudo }: { estudo: Dados }) {
@@ -25,6 +25,7 @@ export function Continuar({ estudo }: { estudo: Dados }) {
 
 export function Estudo() {
   const { id } = useParams()
+  const irPara = useNavigate()
   const { dados, erro, recarregar, buscando } = useEstudos()
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   const estudo = dados?.find((e) => e.id === id)
@@ -34,7 +35,7 @@ export function Estudo() {
   return (
     <>
       <section className="cabeca">
-        <CapaMateria materia={{ ...estudo, ...totais(estudo) }} />
+        <CapaQueAnda materia={{ ...estudo, ...totais(estudo) }} />
         <div><h1>{estudo.nome}</h1><p className="aviso">{situacao(estudo)}</p></div>
         <Continuar estudo={estudo} />
       </section>
@@ -44,13 +45,13 @@ export function Estudo() {
           {estudo.materias.length === 0 && <p className="aviso">O Kai cria as matérias a partir das provas que você enviar.</p>}
           <ul className="fichas">
             {estudo.materias.map((m) => (
-              <li key={m.id}><Link to={`/materias/${m.id}`}><CapaMateria materia={m} /><b>{m.nome}</b><small>{m.totalQuestoes ? `${m.certas} de ${m.totalQuestoes}` : 'sem questões'}</small></Link></li>
+              <li key={m.id}><Link to={`/materias/${m.id}`}><CapaQueAnda materia={m} /><b>{m.nome}</b><small>{m.totalQuestoes ? `${m.certas} de ${m.totalQuestoes}` : 'sem questões'}</small></Link></li>
             ))}
           </ul>
           <NovaMateria estudo={estudo.id} aoCriar={recarregar} />
         </section>
         <section>
-          <h2>PDFs</h2>
+          <h2>Materiais</h2>
           <ul className="fichas">
             {estudo.materiais.map((m) => (
               <li key={m.id}>
@@ -60,10 +61,11 @@ export function Estudo() {
               </li>
             ))}
           </ul>
-          <Link className="solta" to={`/importar?estudo=${estudo.id}`}><b>Colocar um PDF</b><small>Uma prova ou lista de questões, com ou sem gabarito.</small></Link>
+          <Link className="solta" to={`/importar?estudo=${estudo.id}`}><b>Colocar um PDF</b><small>Prova, lista de questões ou um texto para estudar.</small></Link>
         </section>
       </div>
-      <TrocarCapa de={estudo} rota={`/api/estudos/${estudo.id}/capa`} aoTrocar={recarregar} />
+      <Editar de={{ ...estudo, ...totais(estudo) }} rota={`/api/estudos/${estudo.id}`} oQue="estudo" aoTrocar={recarregar} aoApagar={() => void irPara('/', { replace: true })}
+        perde={estudo.materias.length + estudo.materiais.length === 0 ? '' : 'as matérias, as questões, as respostas e os PDFs dele'} />
     </>
   )
 }

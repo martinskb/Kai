@@ -14,15 +14,27 @@ export async function materiaExiste(db: Db, userId: string, materiaId: string): 
   return linhas.length > 0
 }
 
-/** Nulo quando o estudo não é da pessoa. */
-export async function criarMateria(db: Db, userId: string, estudoId: string, nome: string): Promise<Materia | null> {
+function nomeLimpo(nome: string): string {
   const limpo = nome.trim()
   if (!limpo || limpo.length > 120) throw new RegraInvalida('O nome da matéria precisa ter de 1 a 120 caracteres.')
+  return limpo
+}
+
+/** Nulo quando o estudo não é da pessoa. */
+export async function criarMateria(db: Db, userId: string, estudoId: string, nome: string): Promise<Materia | null> {
+  const limpo = nomeLimpo(nome)
   const [dono] = await db.select({ id: estudo.id }).from(estudo).where(and(eq(estudo.id, estudoId), eq(estudo.userId, userId)))
   if (!dono) return null
   const [nova] = await db.insert(materia).values({ userId, estudoId, nome: limpo }).returning()
   return nova
 }
+
+export const renomearMateria = async (db: Db, userId: string, id: string, nome: string): Promise<boolean> =>
+  (await db.update(materia).set({ nome: nomeLimpo(nome) }).where(daPessoa(userId, id)).returning({ id: materia.id })).length > 0
+
+/** Leva junto as questões e as respostas. */
+export const apagarMateria = async (db: Db, userId: string, id: string): Promise<boolean> =>
+  (await db.delete(materia).where(daPessoa(userId, id)).returning({ id: materia.id })).length > 0
 
 export const capaEscolhida = z.object({
   desenho: z.enum(DESENHOS, 'Esse desenho não existe.'), cor: z.enum(CORES, 'Essa cor não existe.'),

@@ -168,3 +168,54 @@ test('a mesma matéria em dois estudos não se mistura, e o estudado por último
   await pedir('POST', `/api/questoes/${(await (await pedir('GET', `/api/materias/${lista.find((e: { id: string }) => e.id === antigo).materias[0].id}/questoes`, kaio)).json())[0].id}/tentativas`, kaio, { resposta: 'C' })
   expect((await estudos())[0].nome).toBe('Antigo')
 })
+
+const nova = (enunciado: string, resto = {}) => ({ trecho: 'Frase do PDF.', pagina: 1, tipo: 'certo_errado', enunciado, alternativas: [], gabarito: 'C', explicacao: 'Porque sim.', ...resto })
+
+test('cria do PDF: tira malformada e repetida, segue a alternativa certa e aponta a resposta que não se confirma', async () => {
+  const pedidos = gemini(
+    { materia: ' Direito ', questoes: [
+      nova('Um.'), nova('Um.'), nova('Dois.'), nova('Sem letra.', { gabarito: 'A' }), nova('Iguais.', { tipo: 'multipla', alternativas: ['x', 'x'], gabarito: 'A' }),
+      nova('Três.', { tipo: 'multipla', alternativas: ['A) certa', 'b', 'c', 'd'], gabarito: 'A' }),
+    ] },
+    { respostas: [{ numero: 1, resposta: 'C' }, { numero: 2, resposta: 'SEM' }] },
+  )
+  const r = await (await enviar('/api/leitor?paginas=3&como=criar&quantas=5&tipo=misto')).json()
+  expect(r.map((q: { enunciado: string; confere: boolean }) => [q.enunciado, q.confere])).toEqual([['Um.', true], ['Dois.', false], ['Três.', false]])
+  expect(r[2].alternativas['ABCD'.indexOf(r[2].gabarito)]).toBe('certa')
+  expect(r[0].materia).toBe('Direito')
+  expect(pedidos.at(-1)).toBe('DELETE /v1beta/files/abc')
+  expect((await enviar('/api/leitor?paginas=3&como=criar&quantas=500&tipo=misto')).status).toBe(400)
+  expect((await enviar('/api/leitor?paginas=3&como=criar&quantas=5&tipo=outro')).status).toBe(400)
+})
+
+test('parecidas viram rascunho marcado como IA, e ninguém cria a partir da matéria de outra pessoa', async () => {
+  const { id: estudo } = await (await pedir('POST', '/api/estudos', kaio, { nome: 'Parecidas' })).json()
+  const { id } = await (await pedir('POST', `/api/estudos/${estudo}/materias`, kaio, { nome: 'Lógica' })).json()
+  const rota = `/api/materias/${id}/parecidas`
+  expect((await pedir('POST', rota, kaio, { quantas: 5 })).status).toBe(400)
+  await pedir('POST', `/api/materias/${id}/questoes`, kaio, { tipo: 'certo_errado', enunciado: 'Já existe.', gabarito: 'C' })
+  expect((await pedir('POST', rota, maria, { quantas: 5 })).status).toBe(404)
+  gemini({ materia: 'Lógica', questoes: [nova('Já existe.'), nova('Nova.')] }, { respostas: [{ numero: 1, resposta: 'C' }] })
+  const m = await (await pedir('POST', rota, kaio, { quantas: 5 })).json()
+  const { rascunhos } = await (await pedir('GET', `/api/materiais/${m.id}`, kaio)).json()
+  expect(rascunhos).toMatchObject([{ enunciado: 'Nova.', materia: 'Lógica', duvida: null, explicacao: 'Porque sim.' }])
+  expect((await pedir('POST', `/api/materiais/${m.id}/aprovar`, kaio, { ids: [rascunhos[0].id] })).status).toBe(200)
+  const questoes = await (await pedir('GET', `/api/materias/${id}/questoes`, kaio)).json()
+  expect(questoes.find((q: { enunciado: string }) => q.enunciado === 'Nova.')).toMatchObject({ explicacao: 'Porque sim.', fonte: 'Criada por IA: Parecidas: Lógica' })
+})
+
+test('só o dono renomeia e apaga; apagar o estudo leva o que está dentro', async () => {
+  const { id: estudo } = await (await pedir('POST', '/api/estudos', kaio, { nome: 'Velho' })).json()
+  const { id } = await (await pedir('POST', `/api/estudos/${estudo}/materias`, kaio, { nome: 'Antiga' })).json()
+  for (const rota of [`/api/estudos/${estudo}`, `/api/materias/${id}`]) {
+    expect((await pedir('PUT', rota, maria, { nome: 'Meu' })).status).toBe(404)
+    expect((await pedir('DELETE', rota, maria)).status).toBe(404)
+    expect((await pedir('PUT', rota, kaio, { nome: '  ' })).status).toBe(400)
+    expect((await pedir('PUT', rota, kaio, { nome: ' Novo ' })).status).toBe(200)
+  }
+  const achar = async () => (await (await pedir('GET', '/api/estudos', kaio)).json()).find((e: { id: string }) => e.id === estudo)
+  expect(await achar()).toMatchObject({ nome: 'Novo', materias: [{ nome: 'Novo' }] })
+  expect((await pedir('DELETE', `/api/estudos/${estudo}`, kaio)).status).toBe(200)
+  expect(await achar()).toBeUndefined()
+  expect((await pedir('GET', `/api/materias/${id}/questoes`, kaio)).status).toBe(404)
+})

@@ -81,3 +81,10 @@ Links, figuras dentro das questões (a questão fica marcada), correção de red
 - `estudo` é o que a pessoa quer estudar; matérias e PDFs ficam dentro dele. A mesma matéria pode existir em dois estudos.
 - `material` continua no estudo depois de conferido, só com o título e quantas questões entraram.
 - Menu: coluna à esquerda no computador, barra embaixo no celular. A fonte do logo não é usada em textos.
+
+## Como ficou a entrega 2
+
+- PDF de assunto: 5, 10 ou 20 questões, espalhadas pelas páginas. Cada uma traz a frase do PDF que a sustenta, e a tela confere se a frase está lá.
+- Parecidas: partem de até 15 questões sorteadas da matéria, sem fatos de fora. Não há texto para comparar, e a tela avisa.
+- Toda questão criada é respondida de novo sem ver o gabarito; se der outra resposta, vai para a pessoa conferir.
+- Medido com um texto fictício de 3 páginas: 30 de 30 com a frase achada e a resposta confirmada; 10 em 24 s, 20 em 37 s.

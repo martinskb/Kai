@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { ViewTransition, type CSSProperties, type ReactNode } from 'react'
 import { capaDaMateria, type Cor, type Desenho } from '../capas'
 import type { ListaDeMaterias } from './estudos'
 
@@ -45,6 +45,9 @@ export function Figura({ desenho, cor, cheia = 100 }: { desenho: Desenho; cor: C
 
 export const CapaMateria = ({ materia: m }: { materia: Pick<ListaDeMaterias[number], 'id' | 'nome' | 'desenho' | 'cor' | 'totalQuestoes' | 'certas'> }) =>
   <Figura {...capaDaMateria(m)} cheia={m.totalQuestoes ? (m.certas / m.totalQuestoes) * 100 : 0} />
+
+/** A capa principal de cada tela: vai da lista até o alto da tela seguinte sem sumir. Só uma por id em cada tela. */
+export const CapaQueAnda = (p: Parameters<typeof CapaMateria>[0]) => <ViewTransition name={`capa-${p.materia.id}`} share="capa-anda" default="none"><CapaMateria {...p} /></ViewTransition>
 
 /** Círculo azul para certo, X vermelho para errado. */
 export const Sinal = ({ certo }: { certo: boolean }) => (

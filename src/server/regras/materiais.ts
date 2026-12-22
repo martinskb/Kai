@@ -15,6 +15,7 @@ const rascunho = z.object({
   alternativas: z.array(z.string().max(5000)).max(10),
   gabarito: z.string().max(1).nullable(),
   duvida: z.enum(DUVIDAS).nullable(),
+  explicacao: z.string().max(5000, 'A explicação está comprida demais.').optional(),
 }, invalido)
 const muitos = 'São questões demais em um arquivo só.'
 export const novoMaterial = z.object({
@@ -58,9 +59,9 @@ export async function aprovar(db: Db, userId: string, id: string, ids: string[])
   if (!m) return null
   const escolhidos = m.rascunhos.filter((r) => ids.includes(r.id))
   const prontas = escolhidos.map((r) => {
-    const fonte = r.numero ? `${m.titulo}, questão ${r.numero}` : m.titulo
+    const fonte = r.explicacao !== undefined ? `Criada por IA: ${m.titulo}` : r.numero ? `${m.titulo}, questão ${r.numero}` : m.titulo
     try {
-      return { r, valores: colunas({ tipo: r.tipo, enunciado: r.enunciado, gabarito: r.gabarito, alternativas: r.alternativas, fonte }) }
+      return { r, valores: colunas({ tipo: r.tipo, enunciado: r.enunciado, gabarito: r.gabarito, alternativas: r.alternativas, fonte, explicacao: r.explicacao?.trim() || undefined }) }
     } catch (erro) {
       if (erro instanceof z.ZodError) throw new RegraInvalida(`Questão ${r.numero ?? 'sem número'}: ${erro.issues[0].message}`)
       throw erro
