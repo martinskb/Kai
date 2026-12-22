@@ -77,7 +77,8 @@ const db: Db = local ?? abrirNuvem(url!)
 try {
   const auth = criarAuth(db, { segredo, baseURL: 'http://localhost:8787' })
   if (acao === 'admin') await tornarAdmin(db, usuario)
-  else await (acao === 'criar' ? criarConta : trocarSenha)(auth, usuario, senha)
+  else if (acao === 'criar') await criarConta(auth, usuario, senha)
+  else await trocarSenha(db, auth, usuario, senha)
   console.log({ criar: 'Conta criada.', senha: 'Senha trocada.', admin: 'Esta conta agora administra o Kai.' }[acao])
 } catch (erro) {
   // a mensagem do Drizzle traz os parâmetros da consulta, inclusive o hash da senha

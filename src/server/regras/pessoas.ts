@@ -47,8 +47,7 @@ export async function gerarSenha(db: Db, auth: Auth, id: string): Promise<{ usua
   const [pessoa] = await db.update(user).set({ trocarSenha: true }).where(alvo(id)).returning({ usuario: user.username })
   if (!pessoa?.usuario) return null
   const senha = sortearSenha()
-  await trocarSenha(auth, pessoa.usuario, senha)
-  await desconectar(db, id)
+  await trocarSenha(db, auth, pessoa.usuario, senha)
   // uma troca que a pessoa fazia neste instante pode ter tirado a marca
   await db.update(user).set({ trocarSenha: true }).where(alvo(id))
   return { usuario: pessoa.usuario, senha }

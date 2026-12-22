@@ -36,7 +36,7 @@ export async function criarConta(auth: Auth, usuario: string, senha: string, pro
   return id
 }
 
-export async function trocarSenha(auth: Auth, usuario: string, senha: string): Promise<void> {
+export async function trocarSenha(db: Db, auth: Auth, usuario: string, senha: string): Promise<void> {
   validarSenha(senha)
   const ctx = await auth.$context
   const pessoa = await buscar(ctx, usuario.toLowerCase())
@@ -47,6 +47,7 @@ export async function trocarSenha(auth: Auth, usuario: string, senha: string): P
   if (contas.some((c) => c.providerId === 'credential')) await ctx.internalAdapter.updatePassword(pessoa.id, hash)
   else await ctx.internalAdapter.linkAccount(credencial(pessoa.id, hash))
   await ctx.internalAdapter.deleteUserSessions(pessoa.id)
+  await desconectar(db, pessoa.id)
 }
 
 /** Troca feita pela própria pessoa; a sessão em uso continua e as outras caem. */

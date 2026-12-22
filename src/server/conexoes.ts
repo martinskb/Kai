@@ -16,6 +16,9 @@ export async function pessoaDoAcesso(db: Db, cabecalho: string | undefined, recu
     .where(and(
       eq(oauthAccessToken.token, await embaralhar(token)), gt(oauthAccessToken.expiresAt, new Date()), isNull(oauthAccessToken.revoked),
       eq(user.bloqueado, false), eq(user.trocarSenha, false),
+      // um código pendente ou uma renovação no instante do corte ainda gera acesso; sem a permissão, ele não vale
+      exists(db.select({ id: oauthConsent.id }).from(oauthConsent)
+        .where(and(eq(oauthConsent.userId, oauthAccessToken.userId), eq(oauthConsent.clientId, oauthAccessToken.clientId)))),
     ))
   return achado?.resources?.includes(recurso) && achado.scopes.includes('estudos') ? achado.id : null
 }
@@ -25,7 +28,8 @@ export async function listarConexoes(db: Db, userId: string) {
   const temVivo = (t: typeof oauthRefreshToken | typeof oauthAccessToken) => exists(db.select({ id: t.id }).from(t)
     .where(and(eq(t.userId, userId), eq(t.clientId, oauthClient.clientId), isNull(t.revoked), gt(t.expiresAt, new Date()))))
   const vivos = await db.select({ id: oauthClient.clientId, nome: oauthClient.name, enderecos: oauthClient.redirectUris })
-    .from(oauthClient).where(or(temVivo(oauthRefreshToken), temVivo(oauthAccessToken)))
+    .from(oauthClient).innerJoin(oauthConsent, and(eq(oauthConsent.clientId, oauthClient.clientId), eq(oauthConsent.userId, userId)))
+    .where(or(temVivo(oauthRefreshToken), temVivo(oauthAccessToken)))
   const apps = new Map<App, { app: App; nome: string; ids: string[] }>()
   for (const c of vivos) {
     const app = appDoEndereco(c.enderecos[0]) ?? 'computador'

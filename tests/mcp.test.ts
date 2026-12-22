@@ -3,7 +3,8 @@ import { beforeAll, expect, test, vi } from 'vitest'
 import { appDoEndereco } from '../src/apps'
 import { criarApp } from '../src/server/app'
 import { criarAuth, type Auth } from '../src/server/auth'
-import { criarConta } from '../src/server/contas'
+import { desconectar, listarConexoes } from '../src/server/conexoes'
+import { criarConta, trocarSenha } from '../src/server/contas'
 import { abrirBanco } from '../src/server/db/local'
 import { user, type Db } from '../src/server/db/schema'
 import { bloquear } from '../src/server/regras/pessoas'
@@ -38,8 +39,8 @@ async function pedirAcesso(cliente: string, cookie = '') {
   return app.request(`/api/auth/oauth2/authorize?${busca}`, { headers: { cookie, accept: 'text/html' } })
 }
 
-/** O caminho do Claude: registra, a pessoa entra, permite, e o código vira acesso. */
-async function conectar(usuario: string) {
+/** O caminho do Claude: registra, a pessoa entra e permite. */
+async function permitir(usuario: string) {
   const { client_id } = await (await registrar(volta)).json()
   const porta = await pedirAcesso(client_id)
   expect(porta.status).toBe(302)
@@ -52,12 +53,19 @@ async function conectar(usuario: string) {
   const url = new URL((await permitido.json()).url)
   expect(`${url.origin}${url.pathname}`).toBe(volta)
   expect(url.searchParams.get('state')).toBe('abc')
-  const troca = await formulario('/api/auth/oauth2/token', {
-    grant_type: 'authorization_code', code: url.searchParams.get('code')!, client_id, redirect_uri: volta, code_verifier: verificador, resource: `${base}/mcp`,
-  })
+  return { cookie, client_id: client_id as string, code: url.searchParams.get('code')! }
+}
+
+const trocarCodigo = (code: string, client_id: string) => formulario('/api/auth/oauth2/token', {
+  grant_type: 'authorization_code', code, client_id, redirect_uri: volta, code_verifier: verificador, resource: `${base}/mcp`,
+})
+
+async function conectar(usuario: string) {
+  const { cookie, client_id, code } = await permitir(usuario)
+  const troca = await trocarCodigo(code, client_id)
   const acesso = await troca.json()
   expect(troca.status, JSON.stringify(acesso)).toBe(200)
-  return { cookie, client_id: client_id as string, token: acesso.access_token as string, renovar: acesso.refresh_token as string }
+  return { cookie, client_id, token: acesso.access_token as string, renovar: acesso.refresh_token as string }
 }
 
 const mcp = (token: string, method: string, params: unknown = {}, extra: Record<string, string> = {}) => app.request('/mcp', {
@@ -180,6 +188,25 @@ test('bloqueio, senha provisória e senha nova cortam o assistente', async () =>
   await bloquear(db, id, true)
   await bloquear(db, id, false)
   expect((await mcp(b.token, 'tools/list')).status).toBe(401)
+})
+
+test('um código guardado antes do corte não vira acesso, e a senha trocada pelo terminal corta tudo', async () => {
+  const [{ id }] = await db.select({ id: user.id }).from(user).where(eq(user.username, 'maria'))
+  const { client_id, code } = await permitir('maria')
+  await desconectar(db, id)
+  const acesso = await (await trocarCodigo(code, client_id)).json()
+  if (acesso.access_token) expect((await mcp(acesso.access_token, 'tools/list')).status).toBe(401)
+  expect(await listarConexoes(db, id)).toEqual([])
+
+  const { token } = await conectar('maria')
+  await trocarSenha(db, auth, 'maria', senha)
+  expect((await mcp(token, 'tools/list')).status).toBe(401)
+})
+
+test('registro enorme é recusado', async () => {
+  const corpo = JSON.stringify({ client_name: 'x'.repeat(20_000), redirect_uris: [volta] })
+  const r = await app.request('/api/auth/oauth2/register', { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': String(corpo.length) }, body: corpo })
+  expect(r.status).toBe(413)
 })
 
 test('pedido adulterado, outro site e rotas fechadas não passam', async () => {

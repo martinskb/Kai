@@ -69,9 +69,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
 
   const ate = (maxSize: number, erro: string) => bodyLimit({ maxSize, onError: (c) => c.json({ erro }, 413) })
   const comum = ate(MB, 'Envio grande demais.')
+  // aberto a quem não entrou: pequeno, para não encher o banco
+  const doRegistro = ate(16 * 1024, 'Registro grande demais.')
   const doTexto = ate(4 * MB, 'O texto do PDF é grande demais.')
   const doPdf = ate(20 * MB, 'O PDF passa de 20 MB.')
-  app.use('/api/*', (c, next) => (c.req.path === '/api/leitor' ? doPdf : c.req.path === '/api/materiais' ? doTexto : comum)(c, next))
+  app.use('/api/*', (c, next) => (c.req.path === '/api/leitor' ? doPdf : c.req.path === '/api/materiais' ? doTexto : c.req.path === '/api/auth/oauth2/register' ? doRegistro : comum)(c, next))
 
   async function login(c: Context, pedido = c.req.raw) {
     const resposta = await auth.handler(pedido)

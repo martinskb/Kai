@@ -64,7 +64,7 @@ test('banco guarda hash e e-mail .invalid', async () => {
 
 test('trocar a senha derruba as sessões abertas e a senha antiga', async () => {
   expect(await db.select().from(session)).not.toEqual([])
-  await trocarSenha(auth, 'KAIO', 'senha-nova-222')
+  await trocarSenha(db, auth, 'KAIO', 'senha-nova-222')
   expect(await db.select().from(session)).toEqual([])
   expect((await entrar(auth, 'kaio', 'senha-de-teste-1')).status).toBe(401)
   expect((await entrar(auth, 'kaio', 'senha-nova-222')).status).toBe(200)
@@ -73,13 +73,13 @@ test('trocar a senha derruba as sessões abertas e a senha antiga', async () => 
 test('trocar a senha conserta conta que ficou sem senha', async () => {
   const id = await criarConta(auth, 'orfa', 'senha-de-teste-1')
   await db.delete(account).where(eq(account.userId, id))
-  await trocarSenha(auth, 'orfa', 'senha-nova-222')
+  await trocarSenha(db, auth, 'orfa', 'senha-nova-222')
   expect((await entrar(auth, 'orfa', 'senha-nova-222')).status).toBe(200)
 })
 
 test('trocar a senha recusa usuário inexistente e senha curta', async () => {
-  await expect(trocarSenha(auth, 'ninguem', 'senha-nova-222')).rejects.toThrow('não existe')
-  await expect(trocarSenha(auth, 'kaio', 'curta')).rejects.toThrow('8 a 128')
+  await expect(trocarSenha(db, auth, 'ninguem', 'senha-nova-222')).rejects.toThrow('não existe')
+  await expect(trocarSenha(db, auth, 'kaio', 'curta')).rejects.toThrow('8 a 128')
 })
 
 test.each([

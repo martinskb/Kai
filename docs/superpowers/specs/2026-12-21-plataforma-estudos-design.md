@@ -77,10 +77,11 @@ e avisa quando a informação não está no material.
 - **Dentro do Claude ou do ChatGPT**, o assistente lê o material e faz o trabalho ele mesmo, salvando o
   resultado na plataforma. Também pode pedir ao Gemini, e ele decide.
 
-Desenho da primeira entrega (proposta, espera aprovação):
+Primeira entrega (aprovada e construída em 2026-12-21):
 
 - **Conectar:** a pessoa cola `https://kai.jeitinho.workers.dev/mcp` no Claude ou no ChatGPT, entra com usuário e senha na tela
-  do Kai e confirma numa tela de permissão. No Perfil aparece o que está conectado, com um botão para desconectar.
+  do Kai e confirma numa tela de permissão. No Perfil aparece o que está conectado, com um botão para desconectar; os símbolos do
+  Claude e do ChatGPT aparecem no Início (celular) e no menu (computador) enquanto estiverem conectados.
 - **OAuth:** `@better-auth/oauth-provider`, mesma versão do Better Auth. O registro automático de aplicativos fica aberto porque
   os assistentes precisam dele, mas só aceita retorno para endereços do Claude, do ChatGPT e do próprio computador, com limite
   de tentativas. Registrar um aplicativo não cria conta nem dá acesso a nada.
@@ -111,7 +112,7 @@ perfil, estante com leitura em foco, leitor de provas com gabarito, questões cr
 
 ## O que falta
 
-O Kaio pediu o MCP primeiro: os itens 2 e 5 passam na frente. O resto segue a ordem abaixo.
+O Kaio pediu o MCP primeiro: os itens 2 e 5 já estão prontos, faltando testar com o Claude e o ChatGPT de verdade. O resto segue a ordem abaixo.
 
 1. **Edital:** ler regras, pontuação, desconto por erro, nota mínima, data da prova e conteúdos por área; criar as matérias escolhidas.
    Vem primeiro porque o simulado e o cronograma dependem dele.
