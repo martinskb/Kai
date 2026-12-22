@@ -56,7 +56,7 @@ input, textarea { caret-color: var(--marca); }
 /* no toque, só o que é para ler ou copiar pode ser selecionado: o resto é botão e rótulo */
 @media (pointer: coarse) {
   body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-  input, textarea, .enunciado, .resumida, .leitura, .senha, .sobre p, .endereco code { user-select: text; -webkit-user-select: text; }
+  input, textarea, .enunciado, .resumida, .leitura, .senha, .endereco code { user-select: text; -webkit-user-select: text; }
 }
 
 .logo { display: block; height: 2.25rem; }
@@ -108,17 +108,20 @@ button:disabled { opacity: .5; }
 .figura svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* menu: barra embaixo no celular, coluna no computador */
-.casco { --pe: calc(.75rem + env(safe-area-inset-bottom)); padding-bottom: calc(4.75rem + var(--pe)); }
-.menu nav { position: fixed; z-index: 1; inset: auto .75rem var(--pe); max-width: 26rem; margin: 0 auto; padding: 4px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--vidro); -webkit-backdrop-filter: var(--borrado); backdrop-filter: var(--borrado); box-shadow: var(--sombra); }
-.menu nav a { position: relative; flex-direction: column; justify-content: center; gap: .15rem; min-height: 3.5rem; font-size: .78rem; font-weight: 600; line-height: 1.2; color: var(--fraco); text-decoration: none; }
-.menu nav a[aria-current] { color: var(--texto); }
+.menu { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: calc(.6rem + env(safe-area-inset-top)) 1rem 0; }
+.menu nav a { position: relative; display: flex; align-items: center; color: var(--texto); font-weight: 600; text-decoration: none; }
 .menu i { display: none; }
 /* por cima do ícone, por isso quase transparente: na troca de tela o marcador anda sem escondê-lo */
 .menu [aria-current] i, .menu .dentro i { display: block; position: absolute; inset: 0; background: color-mix(in srgb, var(--texto) 9%, transparent); box-shadow: inset 0 3px var(--marca); view-transition-name: aqui; }
 .menu nav svg { width: 1.25rem; height: 1.25rem; }
-.menu .avatar { width: 1.5rem; height: 1.5rem; font-size: .85rem; }
-.menu .marca, .menu .dos-estudos { display: none; }
-.menu .mini { position: fixed; z-index: 1; right: .75rem; bottom: calc(4.75rem + var(--pe)); display: grid; place-items: center; min-height: 44px; padding: 0 .9rem; background: var(--vinho); color: #fff; font-weight: 700; text-decoration: none; }
+.menu .avatar { width: 2.25rem; height: 2.25rem; font-size: 1.1rem; }
+.menu .marca { display: grid; align-items: center; min-height: 44px; }
+.menu .dos-estudos { display: none; }
+@media (max-width: 55.99rem) {
+  .menu .inicio { display: none; }
+  .menu .perfil { min-width: 44px; min-height: 44px; justify-content: flex-end; }
+  .menu .perfil > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
 /* estudos */
 .estudos { display: flex; flex-direction: column; gap: 1rem; }
@@ -152,8 +155,6 @@ article.estudo small { font-size: .95rem; }
 .fichas li > :not(dialog) { display: flex; align-items: center; gap: .9rem; min-height: 3.5rem; padding-right: 1rem; background: var(--superficie); text-decoration: none; }
 .fichas li > :not(:has(.figura, .capa), .vaga, dialog) { padding-left: 1rem; }
 .fichas .figura { width: 3.5rem; flex: none; }
-.fichas .capa { width: 2.6rem; flex: none; }
-.fichas .capa .titulo { display: none; }
 .fichas b { flex: 1; min-width: 0; padding: .5rem 0; font-weight: 600; line-height: 1.25; }
 .fichas small { flex: none; }
 @media (hover: hover) { .fichas a:hover b { text-decoration: underline; text-underline-offset: 4px; } }
@@ -164,10 +165,6 @@ article.estudo small { font-size: .95rem; }
 @media (hover: hover) { .vaga:hover, .vaga:hover:enabled { color: var(--texto); } }
 .vaga i { display: grid; place-items: center; background: var(--campo); }
 .vaga i::before { content: ''; width: 1.5rem; height: 1.5rem; background: currentColor; clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%); }
-.vaga.livro { display: block; width: 100%; background: none; line-height: inherit; }
-.vaga.livro i { aspect-ratio: 2 / 3; }
-.vaga.livro i::before { width: 2.25rem; height: 2.25rem; }
-@media (hover: hover) { .vaga.livro:hover i { background: var(--vazio); } }
 .vaga.estudo { width: 100%; background: var(--superficie); align-items: center; gap: .9rem; font-size: 1.05rem; }
 .vaga.estudo i { width: 4.75rem; aspect-ratio: 1; flex: none; }
 .fichas .vaga { width: 100%; padding: 0; gap: .9rem; }
@@ -209,8 +206,6 @@ details .papel { width: 7rem; margin-top: 1rem; }
 .escolha :checked + span { background: var(--vinho); color: #fff; }
 .escolha :focus-visible + span { outline: 3px solid var(--texto); outline-offset: 2px; }
 .escolha:disabled { opacity: .55; }
-.dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.dupla label { display: block; }
 
 .janela { width: min(100% - 2rem, 28rem); margin: 16vh auto auto; padding: 0; border: 0; background: var(--superficie); color: var(--texto); box-shadow: var(--sombra); overscroll-behavior: contain; }
 /* abre subindo um pouco, fecha mais rápido */
@@ -256,10 +251,6 @@ details .papel { width: 7rem; margin-top: 1rem; }
 .comeco h1 { margin-bottom: .5rem; }
 
 .materias { padding: 1.25rem 1rem 2rem; }
-.quadro { list-style: none; margin: 1.25rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(6rem, 100%), 1fr)); gap: 1.1rem .75rem; }
-.quadro a { display: block; text-decoration: none; }
-.quadro b { display: block; margin-top: .5rem; font-weight: 600; line-height: 1.25; }
-@media (hover: hover) { .quadro a:hover b { text-decoration: underline; text-underline-offset: 4px; } }
 
 /* ação principal: do tamanho do que diz, nunca uma faixa */
 .continuar { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 48px; padding: 0 1.5rem; background: var(--vinho); color: #fff; font-weight: 700; text-decoration: none; }
@@ -273,7 +264,7 @@ details .papel { width: 7rem; margin-top: 1rem; }
 @media (min-width: 56rem) {
   .casco { --coluna: 15.5rem; display: grid; grid-template-columns: var(--coluna) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; padding: 0; }
   /* solta da página, com o conteúdo passando por trás */
-  .menu { position: sticky; z-index: 2; top: .75rem; height: calc(100vh - 1.5rem); height: calc(100dvh - 1.5rem); margin: .75rem 0 .75rem .75rem; display: flex; flex-direction: column; gap: .15rem; padding: 1.25rem .75rem .75rem; background: var(--barra); box-shadow: var(--sombra); view-transition-name: menu; }
+  .menu { position: sticky; z-index: 2; top: .75rem; height: calc(100vh - 1.5rem); height: calc(100dvh - 1.5rem); margin: .75rem 0 .75rem .75rem; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: .15rem; padding: 1.25rem .75rem .75rem; background: var(--barra); box-shadow: var(--sombra); view-transition-name: menu; }
   .menu .marca { display: block; padding: 0 .65rem; margin-bottom: 1.25rem; }
   .menu nav { display: contents; }
   .menu nav a { flex-direction: row; justify-content: flex-start; gap: .75rem; min-height: 44px; padding: .4rem .65rem; font-size: 1rem; color: var(--texto); }
@@ -281,7 +272,6 @@ details .papel { width: 7rem; margin-top: 1rem; }
   .menu [aria-current] i { box-shadow: inset 4px 0 var(--marca); }
   /* aqui quem marca é o estudo, na lista de baixo */
   .menu .dentro i { display: none; }
-  .menu .mini { position: static; margin-bottom: .75rem; }
   .menu .dos-estudos { order: 1; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .15rem; margin: 1.25rem 0 0; max-width: none; position: static; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
   .dos-estudos p { margin: 0 .65rem .35rem; color: var(--fraco); font-size: .9rem; }
   .dos-estudos .figura { width: 1.6rem; flex: none; }
@@ -290,7 +280,6 @@ details .papel { width: 7rem; margin-top: 1rem; }
   .menu .avatar { width: 1.9rem; height: 1.9rem; font-size: 1rem; }
   .pagina { padding: 2.25rem 2.75rem 3rem; max-width: 76rem; }
   .materias { padding: 2.25rem 2.75rem 3rem; }
-  .quadro { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1.75rem 1.25rem; }
   .estudos { min-height: calc(100dvh - 5.25rem); gap: 1.5rem; }
   .estudos .grade { flex: 1; grid-template-columns: 1.45fr 1fr; gap: 1rem; min-height: 20rem; max-height: 34rem; }
   .estudos .so-um { grid-template-columns: 1fr; }
@@ -391,71 +380,11 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 .duelo .vermelho, .duelo .vermelho:hover:enabled { background: var(--sinal-nao); }
 .duelo .nao-sei, .duelo .nao-sei:hover:enabled { grid-column: 1 / -1; min-height: 52px; background: none; }
 .tela-treino .principal, .tela-treino .principal:hover:enabled, .tela-treino .principal:hover { order: 2; margin-top: auto; display: grid; place-items: center; min-height: 52px; background: var(--clara); color: var(--funda); }
-
-/* estante */
-.capa { position: relative; container-type: inline-size; display: block; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; background: #24272d; color: #fff; }
-.capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.capa::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px #ffffff1a; pointer-events: none; }
-.capa .apagada { filter: brightness(.38) saturate(.8); }
-.capa .linha-lida { position: absolute; left: 0; right: 0; height: 3px; background: #fff; }
-.capa .cheio { position: absolute; left: 0; right: 0; bottom: 0; background: var(--vinho); }
-.capa .titulo { position: relative; display: block; padding: min(.9rem, 9cqi); font: 700 clamp(.8rem, 14cqi, 1.35rem)/1.1 'Golos Text Variable', sans-serif; hyphens: auto; }
-.lendo { display: grid; grid-template-columns: minmax(0, 6.5rem) 1fr; gap: 1rem; align-items: end; padding: 1rem; background: var(--superficie); }
-.marca-pagina p { margin: .75rem 0 0; }
-.marca-pagina strong { display: block; white-space: nowrap; font: 700 2.25rem/1.1 'Golos Text Variable', sans-serif; }
-.marca-pagina .palavra { font-size: 1.5rem; }
-.sobre { display: flex; flex-direction: column; }
-.sobre > * { margin-inline: 1rem; }
-.sobre h1 { margin-top: 0; }
-.sobre h1 a { text-decoration: none; }
-.sobre p { max-width: 60ch; }
-.sobre { background: var(--superficie); }
-.sobre .fim { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: .5rem 1rem 1rem; }
-.sobre .fim > .mais { margin-left: auto; }
-.destaque + .pagina { padding-top: 1.5rem; }
 .achado { background: var(--superficie); padding: 1.25rem; margin-bottom: 1.25rem; }
 .achado h2 { margin: 0; }
-.com-capa { display: grid; grid-template-columns: 7rem 1fr; gap: 1.25rem; }
-.com-capa img { display: block; width: 100%; }
-
-.tela-foco { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100dvh; --texto: #fff; background: var(--vinho); color: #fff; text-align: center; }
-.tela-foco > p { margin: 0; }
-.tela-foco > h1 { margin: 1.5rem 1rem; }
 .alto { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 600; text-align: left; }
-.tela-foco > .alto { align-self: stretch; padding: 1rem 1.25rem 0; }
 .alto a { flex: none; display: flex; align-items: center; min-height: 44px; }
 .alto small { color: inherit; font-weight: 400; }
-.palco { flex: 1; min-height: 15rem; align-self: stretch; display: grid; place-items: center; overflow: hidden; perspective: 900px; }
-.chao { position: relative; width: min(66vw, 46dvh, 30rem); aspect-ratio: 1; display: grid; place-items: center; transform: rotateX(48deg) rotateZ(-28deg); transform-style: preserve-3d; }
-.chao svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.chao rect { fill: none; stroke: var(--vinho-fundo); stroke-width: 26; }
-.chao .andou { stroke: #fff; transition: stroke-dasharray 1s linear; }
-.deitado { width: 40%; transform: translateZ(26px); box-shadow: -2px 2px #ddd, -4px 4px #fff, -6px 6px #ddd, -8px 8px #fff, -10px 10px #ddd, -12px 12px #000; }
-.deitado .cheio { background: var(--vinho-fundo); }
-.lendo-agora .deitado { animation: respirar 5s ease-in-out infinite alternate; }
-.relogio { font: 700 clamp(5.5rem, 26vw, 8rem)/1 'Golos Text Variable', sans-serif; }
-.controles, .tempos { align-self: stretch; margin-top: auto; padding-top: 1.5rem; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-.controles > *, .tempos button { display: grid; place-items: center; min-height: 60px; text-decoration: none; padding: .25rem; border: 0; background: #16181c; color: #fff; font-size: 1rem; font-weight: 700; }
-.tempos button { font: 700 1.35rem/1 'Golos Text Variable', sans-serif; }
-@media (hover: hover) { .controles > :hover, .tempos button:hover:enabled { background: #2a2d33; } }
-.controles > :last-child, .tempos button:nth-child(even) { background: #f3f4f6; color: #16181c; }
-@media (hover: hover) { .controles > :last-child:hover, .tempos button:nth-child(even):hover:enabled { background: #d9dce2; } }
-.controles :focus-visible, .tempos button:focus-visible { outline-color: currentColor; outline-offset: -8px; }
-/* o cartão é sempre claro, nos dois temas */
-.parada form { color-scheme: light; --texto: #16181c; --superficie: #fff; --campo: #dfe2e8; --vazio: #cdd1d9; --borda: #858b96; }
-.parada { justify-content: center; padding: 1.25rem; }
-.parada form { width: min(100%, 25rem); margin: 0; padding: 1.75rem; background: #f3f4f6; color: #16181c; text-align: left; }
-.parada .principal { margin-top: 1rem; }
-@media (min-width: 56rem) {
-  .destaque { background: var(--superficie); display: grid; grid-template-columns: auto 1fr; margin-left: calc(-1 * var(--coluna)); padding-left: var(--coluna); }
-  .lendo { grid-template-columns: 11rem auto; gap: 1.5rem; padding: 2.25rem 0 2.25rem 2.75rem; }
-  .marca-pagina strong { font-size: 3rem; }
-  .marca-pagina .palavra { font-size: 2rem; }
-  .sobre > * { margin-inline: 2.5rem; }
-  .sobre h1 { margin-top: 2.25rem; }
-  .sobre .fim { justify-content: flex-start; margin: auto 2.5rem 2.25rem; }
-  .sobre .fim > .mais { margin-left: 0; }
-}
 
 .convite { width: min(100%, 25rem); padding: 2rem 1.75rem; background: var(--fundo); }
 .convite img { display: block; margin-bottom: 1.5rem; }
@@ -521,8 +450,6 @@ button.continuar { border: 0; cursor: pointer; }
 .esqueleto .bloco { height: 7rem; margin-bottom: 1.5rem; }
 .esqueleto .linha { height: 1.1rem; margin: .9rem 0; }
 .esqueleto .linha:last-child { width: 70%; }
-.esqueleto .quadrada { aspect-ratio: 1; }
-.esqueleto .livro { aspect-ratio: 2 / 3; }
 .esqueleto .painel { padding: 1.5rem 1.25rem; }
 .esqueleto .grade .bloco { height: 100%; min-height: 9rem; margin: 0; }
 
@@ -534,13 +461,11 @@ button.continuar { border: 0; cursor: pointer; }
 @keyframes colorir { from { clip-path: inset(100% 0 0 0); } }
 @keyframes subir { from { bottom: 0; } }
 @keyframes encher { from { height: 0; } }
-.pagina > *, .materias, .sobre { animation: surgir .18s ease-out; }
+.pagina > *, .materias{ animation: surgir .18s ease-out; }
 .aneis [class^=anel] { animation: desenhar .7s cubic-bezier(.2, .7, .2, 1); transition: stroke-dasharray .35s ease-out; }
 details::details-content { height: 0; overflow: clip; overflow-clip-margin: 8px; transition: height .24s cubic-bezier(.2, .7, .2, 1), content-visibility .24s allow-discrete; }
 details[open]::details-content { height: auto; }
-.capa img:not(.apagada), .figura .acesa { animation: colorir .7s cubic-bezier(.2, .7, .2, 1); transition: clip-path .5s ease-out; }
-.capa .linha-lida { animation: subir .7s cubic-bezier(.2, .7, .2, 1); transition: bottom .5s ease-out; }
-.capa .cheio { animation: encher .7s cubic-bezier(.2, .7, .2, 1); transition: height .5s ease-out; }
+.figura .acesa { animation: colorir .7s cubic-bezier(.2, .7, .2, 1); transition: clip-path .5s ease-out; }
 .cabeca .acesa { animation: none; }
 /* troca de tela: a antiga sai, a nova sobe um pouco, a capa e o marcador do menu andam até o lugar novo */
 @keyframes sair { to { opacity: 0; } }
@@ -553,16 +478,16 @@ details[open]::details-content { height: auto; }
 @media (max-width: 55.99rem) { ::view-transition-group(menu) { -webkit-backdrop-filter: var(--borrado); backdrop-filter: var(--borrado); } }
 ::view-transition-old(.tela) { animation: sair .1s ease-in both; }
 ::view-transition-new(.tela) { animation: entrar .18s cubic-bezier(.2, .7, .2, 1) both; }
-button, .botao, .continuar, .quadro .capa { transition: transform .12s ease-out, background-color .12s, color .12s; }
-button:active:enabled, .botao:active, .quadro a:active .capa { transform: scale(.97); }
+button, .botao, .continuar{ transition: transform .12s ease-out, background-color .12s, color .12s; }
+button:active:enabled, .botao:active{ transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::details-content { animation: none !important; transition: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 @media (max-width: 55.99rem) {
   /* capa, nome e opções na primeira linha; a ação fica embaixo */
-  .cabeca { flex-wrap: wrap; }
-  .cabeca > div { flex-basis: calc(100% - 4rem - 44px - 1.8rem); }
+  .cabeca > .figura ~ div { flex-basis: calc(100% - 4rem - 44px - 1.8rem); }
+  .cabeca:has(> .figura) { flex-wrap: wrap; }
   .cabeca > .botao { order: 1; }
   .menu nav .dentro { color: var(--texto); }
   .menu nav:not(.dos-estudos) { view-transition-name: menu; }
@@ -630,3 +555,36 @@ small .veio { vertical-align: -.25em; }
 .fichas li > button { width: 100%; text-align: left; }
 /* tela larga: as listas ocupam o espaço que sobrava à direita; o que é para ler continua estreito */
 @media (min-width: 90rem) { .pagina:has(.duas, .fichas) { max-width: 104rem; } }
+
+.percurso { list-style: none; margin: 0; padding: 0; }
+.percurso > li { display: grid; grid-template-columns: 2.25rem 1fr; gap: 1rem; padding-bottom: .5rem; position: relative; }
+.percurso > li > div { min-width: 0; background: var(--superficie); }
+/* a linha liga um marco ao seguinte; o trecho já andado fica cheio */
+.percurso > li:not(:last-child)::before { content: ''; position: absolute; left: calc(1.125rem - 1.5px); top: .75rem; bottom: -.75rem; width: 3px; background: var(--vazio); }
+.percurso > .feita:not(:last-child)::before { background: var(--vinho); }
+.marco { position: relative; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-top: .75rem; background: var(--campo); font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.feita > .marco, .vez > .marco { background: var(--vinho); color: #fff; }
+.marco svg { width: 1.1rem; }
+.percurso .etapa { display: block; width: 100%; min-height: 3.75rem; padding: .7rem 1rem; background: none; text-align: left; line-height: 1.3; }
+.percurso .etapa b { display: block; font-weight: 600; }
+.percurso .etapa small { display: block; margin-top: .15rem; color: var(--fraco); font-weight: 400; }
+.percurso .feita b { color: var(--fraco); }
+.percurso .dentro { padding: 0 1rem 1rem; animation: surgir .22s ease-out; }
+.percurso .dentro p { margin: 0 0 .85rem; }
+.percurso .dentro .acoes { margin: 0; }
+.percurso .marco svg { width: 1.1rem; }
+.rever > .marco { background: #f2b705; color: #16181c; }
+.percurso p.etapa, .percurso p.dentro { margin: 0; }
+.percurso .dentro label { margin: 0 0 1rem; }
+.percurso .dentro input, .percurso .dentro select { margin-top: .35rem; }
+.percurso .campos { padding-top: 1rem; }
+.editor { max-width: none; margin: 0; }
+.editor h1 { margin-bottom: 1rem; }
+.editor .percurso > li::before { display: none; }
+.alca { display: grid; place-items: center; width: 2.25rem; min-height: 3.75rem; padding: 0; background: none; color: var(--fraco); cursor: grab; touch-action: none; }
+.alca svg { width: 1.25rem; }
+.percurso > .levando { position: relative; z-index: 1; }
+.levando > div { box-shadow: var(--sombra); }
+.levando .alca { color: var(--texto); cursor: grabbing; }
+.editor .salvar { position: sticky; bottom: 0; margin: 0; padding: .75rem 0 calc(.75rem + env(safe-area-inset-bottom)); background: var(--fundo); }
+.para-rever { margin-bottom: 1.5rem; }

@@ -40,15 +40,11 @@ export function useDados<T>(carregar: () => Promise<T>, chave?: string, quando?:
 }
 
 /** Formas do tamanho do que vem depois, para a tela não pular. */
-export function Esqueleto({ tipo = 'pagina' }: { tipo?: 'pagina' | 'inicio' | 'estante' | 'livro' | 'foco' }) {
-  const quadro = <div className="quadro">{[0, 1, 2, 3].map((i) => <div key={i}><i className={tipo === 'estante' ? 'livro' : 'quadrada'} /><i className="linha" /></div>)}</div>
+export function Esqueleto({ tipo = 'pagina' }: { tipo?: 'pagina' | 'inicio' }) {
   return (
     <div role="status" className="esqueleto">
       <span className="so-leitor">Carregando…</span>
       {tipo === 'inicio' && <div className="estudos"><i className="titulo" /><div className="grade"><i className="bloco" /><i className="bloco" /></div></div>}
-      {tipo === 'estante' && <div className="materias"><i className="titulo" />{quadro}</div>}
-      {tipo === 'livro' && <div className="destaque"><div className="lendo"><i className="livro" /></div><div className="sobre"><i className="titulo" /><i className="linha" /><i className="linha" /></div></div>}
-      {tipo === 'foco' && <div className="tela-foco" />}
       {tipo === 'pagina' && <><i className="titulo" /><i className="bloco" /><i className="linha" /><i className="linha" /><i className="linha" /></>}
     </div>
   )

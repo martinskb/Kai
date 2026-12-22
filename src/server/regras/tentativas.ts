@@ -1,11 +1,11 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { questao, tentativa, type Db } from '../db/schema'
 import { materiaExiste } from './materias'
-import { opcoes, questaoDaPessoa, RegraInvalida } from './questoes'
+import { opcoes, questaoDaPessoa, RegraInvalida, type Questao } from './questoes'
 
 export async function registrarTentativa(
   db: Db, userId: string, questaoId: string, resposta: string | null, id: string = crypto.randomUUID(),
-): Promise<{ resposta: string | null; acertou: boolean | null; gabarito: string; explicacao: string | null } | null> {
+): Promise<{ resposta: string | null; acertou: boolean | null; gabarito: string; explicacao: string | null; questao: Questao } | null> {
   const q = await questaoDaPessoa(db, userId, questaoId)
   if (!q) return null
   if (resposta !== null && !opcoes(q).includes(resposta)) {
@@ -19,7 +19,7 @@ export async function registrarTentativa(
     if (!gravada) return null
     resposta = gravada.resposta
   }
-  return { resposta, acertou: resposta === null ? null : resposta === q.gabarito, gabarito: q.gabarito, explicacao: q.explicacao }
+  return { resposta, acertou: resposta === null ? null : resposta === q.gabarito, gabarito: q.gabarito, explicacao: q.explicacao, questao: q }
 }
 
 const contar = (filtro: ReturnType<typeof sql>) => sql`count(*) filter (where ${filtro})`.mapWith(Number)

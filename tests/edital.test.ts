@@ -87,3 +87,94 @@ test('veio sem acento: pede mais uma vez', async () => {
   expect(await perguntarComAcento('x', pedido)).toEqual(bom)
   expect(f).toHaveBeenCalledTimes(3)
 })
+
+test('trilha: o Gemini monta com números, a pessoa conclui e refazer guarda o que já foi concluído', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Trilha' })).corpo
+  const rota = `/api/estudos/${estudo}/trilha`
+  expect((await pedir(rota, {})).status).toBe(400)
+  const { id: a } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Base' })).corpo
+  const { id: b } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Avançado' })).corpo
+  const { id: leitura } = (await pedir('/api/materiais', { estudo, titulo: 'Resumo', rascunhos: [], paginas: ['x'] })).corpo
+  expect((await pedir(`/api/materiais/${leitura}/materia`, { materia: a }, kaio, 'PUT')).status).toBe(200)
+  const nomes = (await pedir('/api/estudos')).corpo.find((e: { id: string }) => e.id === estudo).materias.map((m: { id: string }) => m.id)
+  const [na, nb] = [nomes.indexOf(a) + 1, nomes.indexOf(b) + 1]
+  const etapas = [
+    { titulo: 'Conceitos', materia: na, leitura: 1, orientacao: 'Comece aqui.' },
+    // leitura de outra matéria e matéria que não existe
+    { titulo: 'Casos', materia: nb, leitura: 1, orientacao: '' }, { titulo: 'Inventada', materia: 9, leitura: 0, orientacao: '' },
+  ]
+  gemini({ etapas })
+  expect(await pedir(rota, {})).toEqual({ status: 201, corpo: { etapas: 2, concluidas: 0 } })
+  const { corpo: trilha } = await pedir(rota)
+  expect(trilha).toMatchObject({ origem: null, etapas: [{ titulo: 'Conceitos', materia: { id: a }, leitura: { id: leitura, tipo: 'material' }, feitaEm: null }, { titulo: 'Casos', leitura: null }] })
+
+  const etapa = `${rota}/${trilha.etapas[0].id}`
+  expect((await pedir(etapa, { feita: true }, maria, 'PUT')).status).toBe(404)
+  expect((await pedir(rota, undefined, maria)).status).toBe(404)
+  expect((await pedir(rota, {}, maria)).status).toBe(404)
+  expect((await pedir(etapa, { feita: true }, kaio, 'PUT')).status).toBe(200)
+  const resumo = async () => (await pedir('/api/estudos')).corpo.find((e: { id: string }) => e.id === estudo).trilha
+  expect(await resumo()).toEqual({ total: 2, feitas: 1, proxima: 'Casos' })
+  gemini({ etapas: etapas.toReversed() })
+  expect((await pedir(rota, {})).corpo).toEqual({ etapas: 2, concluidas: 1 })
+
+  await pedir(`/api/materias/${b}`, undefined, kaio, 'DELETE')
+  expect(await resumo()).toEqual({ total: 1, feitas: 1, proxima: null })
+  expect((await pedir(rota, undefined, kaio, 'DELETE')).status).toBe(200)
+  expect((await pedir(rota)).corpo).toEqual({ origem: null, rever: [], etapas: [] })
+})
+
+test('livro: capítulos, trilha na ordem deles, exercícios de cada um e o erro que volta como tópico', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Lógica' })).corpo
+  const longo = (de: string) => `${de} explica as variáveis com calma. `.repeat(20)
+  // o texto chega em dois envios
+  const { id: livro } = (await pedir('/api/materiais', { estudo, titulo: 'Lógica de programação', rascunhos: [], paginas: ['Capa', longo('Um')], total: 4, capitulos: [{ titulo: 'Capa', pagina: 1 }, { titulo: '1 Variáveis', pagina: 2 }, { titulo: '2 Laços', pagina: 3 }] })).corpo
+  const rota = `/api/materiais/${livro}`
+  expect((await pedir(`${rota}/paginas`, { paginas: ['x'] }, maria)).status).toBe(404)
+  expect((await pedir(`${rota}/paginas`, { paginas: [longo('Laço'), longo('Repetir')] })).status).toBeLessThan(300)
+  expect((await pedir(`${rota}/livro`)).corpo).toMatchObject({ faltam: 0, capitulos: [{ titulo: 'Capa', de: 1, ate: 1, naTrilha: false }, { titulo: '1 Variáveis', de: 2, ate: 2 }, { titulo: '2 Laços', de: 3, ate: 4 }] })
+  for (const [r, c] of [['livro', undefined], ['livro', { capitulos: [1] }], ['capitulos/1/questoes', {}], ['capitulos', {}]] as const) expect((await pedir(`${rota}/${r}`, c, maria)).status, r).toBe(404)
+
+  expect((await pedir(`${rota}/capitulos/1/questoes`, {})).status).toBe(400)
+  expect((await pedir(`${rota}/livro`, { capitulos: [1, 2] })).corpo).toMatchObject({ etapas: 2 })
+  // de novo: não duplica
+  expect((await pedir(`${rota}/livro`, { capitulos: [1, 2] })).corpo).toMatchObject({ etapas: 0 })
+  gemini({ materia: 'x', questoes: [{ trecho: 'Repetir explica as variáveis com calma.', pagina: 0, tipo: 'certo_errado', enunciado: 'O laço repete.', alternativas: [], gabarito: 'C', explicacao: 'Repete.' }] }, { respostas: [{ numero: 1, resposta: 'C' }] })
+  expect((await pedir(`${rota}/capitulos/2/questoes`, {})).corpo).toEqual({ feitas: 1 })
+  const { rascunhos } = (await pedir(rota)).corpo
+  expect(rascunhos[0]).toMatchObject({ topico: { titulo: '2 Laços', leitura: { tipo: 'material', id: livro } } })
+  expect((await pedir(`${rota}/aprovar`, { ids: [rascunhos[0].id] })).status).toBeLessThan(300)
+
+  const trilha = `/api/estudos/${estudo}/trilha`
+  let { corpo: vista } = await pedir(trilha)
+  expect(vista).toMatchObject({ rever: [], etapas: [{ titulo: '1 Variáveis', pagina: 2, questoes: { total: 0 } }, { titulo: '2 Laços', pagina: 3, questoes: { total: 1, rapidas: 1 } }] })
+  const { id: questao } = (await pedir(`/api/materias/${vista.etapas[0].materia.id}/questoes`)).corpo[0]
+  const topico = { titulo: '2 Laços', leitura: { tipo: 'material', id: livro, pagina: expect.any(Number) } }
+  const errada = (await pedir(`/api/questoes/${questao}/tentativas`, { resposta: 'E' })).corpo
+  expect(errada).toMatchObject({ acertou: false, rever: topico })
+  expect(errada).not.toHaveProperty('questao')
+  expect((await pedir(trilha)).corpo.rever).toMatchObject([{ topico, erros: 1 }])
+  // acertar tira da lista
+  expect((await pedir(`/api/questoes/${questao}/tentativas`, { resposta: 'C' })).corpo.rever).toBeNull()
+  expect((await pedir(trilha)).corpo.rever).toEqual([])
+
+  // a pessoa reordena, muda o título e acrescenta: a concluída continua concluída
+  await pedir(`${trilha}/${vista.etapas[1].id}`, { feita: true }, kaio, 'PUT')
+  const linha = (e: { id: string; titulo: string; materia: { id: string } }, titulo = e.titulo) => ({ id: e.id, titulo, materia: e.materia.id })
+  const nova = [linha(vista.etapas[1], 'Laços primeiro'), linha(vista.etapas[0]), { titulo: 'Minha', materia: vista.etapas[0].materia.id }]
+  expect((await pedir(trilha, { etapas: nova }, maria, 'PUT')).status).toBe(404)
+  expect((await pedir(trilha, { etapas: nova }, kaio, 'PUT')).corpo).toEqual({ etapas: 3, concluidas: 1 })
+  vista = (await pedir(trilha)).corpo
+  expect(vista.etapas.map((e: { titulo: string; feitaEm: string | null }) => [e.titulo, e.feitaEm !== null])).toEqual([['Laços primeiro', true], ['1 Variáveis', false], ['Minha', false]])
+})
+
+test('tipo do PDF: sugere o tipo e só matéria que existe; sem texto, nem pergunta', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Tipos' })).corpo
+  await pedir(`/api/estudos/${estudo}/materias`, { nome: 'Direito Digital' })
+  const comeco = { nome: 'l13709', total: 40, paginas: ['LEI Nº 13.709, DE 14 DE AGOSTO DE 2018. Dispõe sobre a proteção de dados.'] }
+  gemini({ tipo: 'lei', titulo: 'LGPD', materia: 'direito digital' })
+  expect((await pedir(`/api/estudos/${estudo}/tipo`, comeco)).corpo).toEqual({ tipo: 'lei', titulo: 'LGPD', materia: 'Direito Digital' })
+  gemini({ tipo: 'livro', titulo: 'X', materia: 'Inventada' })
+  expect((await pedir(`/api/estudos/${estudo}/tipo`, comeco)).corpo.materia).toBeNull()
+  expect((await pedir(`/api/estudos/${estudo}/tipo`, { ...comeco, paginas: ['', ' '] })).status).toBe(400)
+})

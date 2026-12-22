@@ -7,10 +7,11 @@ import { Veio } from '../conexoes'
 import { daVez, situacao, totais, useEstudos, type Estudo as Dados } from '../estudos'
 import { daMateria, doEstudo, doMaterial, Mais, Segurar } from '../opcoes'
 
-/** No celular o treino rápido; no computador, as questões completas. Sem questões, o próximo passo. */
+/** Com trilha, a etapa da vez. Sem ela, o treino rápido no celular e as questões completas no computador, ou o próximo passo. */
 export function Continuar({ estudo, aqui }: { estudo: Dados; aqui?: boolean }) {
   const materia = daVez(estudo)
   const pdf = estudo.materiais.find((m) => m.faltam > 0)
+  if (estudo.trilha.proxima) return <Link className="botao principal" to={`/estudos/${estudo.id}/trilha`}>Continuar</Link>
   const temLeitura = estudo.materiais.length > 0 || estudo.materias.some((m) => m.conteudos > 0)
   if (!materia) {
     // já há o que ler: o próximo passo não é enviar mais um
@@ -36,6 +37,7 @@ export function Estudo() {
   // um estudo recém-criado ainda não está na lista guardada
   if (!dados || (!estudo && buscando)) return <Esqueleto />
   if (!estudo) return <NaoEncontrado texto="Estudo não encontrado." />
+  const temLeitura = estudo.materiais.some((m) => m.paginas > 0) || estudo.materias.some((m) => m.conteudos > 0)
   return (
     <>
       <section className="cabeca">
@@ -44,8 +46,16 @@ export function Estudo() {
         <Continuar estudo={estudo} aqui />
         <Mais {...doEstudo(estudo, { aoTrocar: recarregar, aoApagar: () => void irPara('/', { replace: true }) })} />
       </section>
-      {(estudo.materiais.some((m) => m.paginas > 0) || estudo.materias.some((m) => m.conteudos > 0)) && (
-        <p className="acoes"><Link className="botao" to={`/estudos/${estudo.id}/duvidas`}>Tirar dúvida</Link></p>
+      {(temLeitura || estudo.materias.length > 0) && (
+        <p className="acoes">
+          {estudo.materias.length > 0 && estudo.trilha.total === 0 && <Link className="botao" to={`/estudos/${estudo.id}/trilha`}>Montar trilha</Link>}
+          {temLeitura && <Link className="botao" to={`/estudos/${estudo.id}/duvidas`}>Tirar dúvida</Link>}
+        </p>
+      )}
+      {estudo.trilha.total > 0 && (
+        <ul className="fichas"><li><Link to={`/estudos/${estudo.id}/trilha`}>
+          <span className="com-comeco"><b>Trilha</b><span>{estudo.trilha.proxima ?? 'Tudo concluído'}</span></span><small>{estudo.trilha.feitas} de {estudo.trilha.total}</small>
+        </Link></li></ul>
       )}
       <div className="duas">
         <section>
@@ -66,7 +76,7 @@ export function Estudo() {
             {/* o que é de uma matéria aparece dentro dela */}
             {estudo.materiais.filter((m) => !m.materiaId || m.faltam > 0).map((m) => (
               <Segurar key={m.id} opcoes={doMaterial(m, recarregar)}>
-                <Link to={m.faltam === 0 && m.paginas > 0 ? `/materiais/${m.id}` : `/importar/${m.id}`}><Veio origem={m.origem} /><b>{m.titulo}</b>
+                <Link to={m.capitulos ? `/materiais/${m.id}/livro` : m.faltam === 0 && m.paginas > 0 ? `/materiais/${m.id}` : `/importar/${m.id}`}><Veio origem={m.origem} /><b>{m.titulo}</b>
                   {m.faltam > 0 ? <small className="pendente">{m.faltam} para conferir</small>
                     : <small>{m.aprovadas > 0 ? (m.aprovadas === 1 ? '1 questão' : `${m.aprovadas} questões`) : m.paginas === 1 ? '1 página' : `${m.paginas} páginas`}</small>}
                 </Link>

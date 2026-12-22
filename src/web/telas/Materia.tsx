@@ -111,7 +111,7 @@ export function Materia() {
             })}
             {textos.map((m) => (
               <Segurar key={m.id} opcoes={doMaterial(m, recarregar)}>
-                <Link to={`/materiais/${m.id}`}><Veio origem={m.origem} /><b>{m.titulo}</b><small>{m.paginas === 1 ? '1 página' : `${m.paginas} páginas`}</small></Link>
+                <Link to={`/materiais/${m.id}${m.capitulos ? '/livro' : ''}`}><Veio origem={m.origem} /><b>{m.titulo}</b><small>{m.capitulos > 1 ? `${m.capitulos} capítulos` : m.paginas === 1 ? '1 página' : `${m.paginas} páginas`}</small></Link>
               </Segurar>
             ))}
           </ul>

@@ -1,9 +1,9 @@
-import { APPS } from '../../apps'
+import { APPS, type App } from '../../apps'
 import { sql } from 'drizzle-orm'
 import { index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn, PgDatabase } from 'drizzle-orm/pg-core'
 import { CORES, DESENHOS } from '../../capas'
-import type { Rascunho } from '../../rascunho'
+import type { Rascunho, Topico } from '../../rascunho'
 import { user } from './auth-schema'
 
 export * from './auth-schema'
@@ -14,6 +14,12 @@ export type Db = PgDatabase<any, typeof import('./schema')>
 const userId = () => text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' })
 const quando = (nome: string) => timestamp(nome, { withTimezone: true }).notNull().defaultNow()
 
+/** Páginas de um capítulo no arquivo, a primeira e a última. */
+export type Capitulo = { titulo: string; de: number; ate: number }
+/** Um passo da trilha: uma matéria, o que fazer nela e, se houver, o que ler. */
+export type Etapa = { id: string; titulo: string; materia: string; orientacao: string; leitura: string | null; pagina: number | null; topico: string | null; feitaEm: string | null }
+export type Trilha = { origem: App | null; etapas: Etapa[] }
+
 // o que a pessoa quer estudar: um concurso, um idioma, um tema. Matérias e PDFs ficam dentro dele
 export const estudo = pgTable('estudo', {
   id: uuid().primaryKey().defaultRandom(),
@@ -21,6 +27,7 @@ export const estudo = pgTable('estudo', {
   nome: text().notNull(),
   desenho: text({ enum: DESENHOS }),
   cor: text({ enum: CORES }),
+  trilha: jsonb().$type<Trilha>(),
   criadoEm: quando('criado_em'),
 }, (t) => [index().on(t.userId)])
 const estudoId = () => uuid('estudo_id').notNull().references(() => estudo.id, { onDelete: 'cascade' })
@@ -50,6 +57,7 @@ export const questao = pgTable('questao', {
   gabarito: text().notNull(),
   explicacao: text(),
   fonte: text(),
+  topico: jsonb().$type<Topico>(),
   origem: origem(),
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.materiaId)])
@@ -64,6 +72,8 @@ export const material = pgTable('material', {
   materiaId: uuid('materia_id').references(() => materia.id, { onDelete: 'set null' }),
   rascunhos: jsonb().$type<Rascunho[]>().notNull(),
   aprovadas: integer().notNull().default(0),
+  // só nos livros
+  capitulos: jsonb().$type<Capitulo[]>(),
   origem: origem(),
   criadoEm: quando('criado_em'),
 }, (t) => [index().on(t.userId), index().on(t.estudoId)])
@@ -123,6 +133,7 @@ export const tentativa = pgTable('tentativa', {
   respondidaEm: quando('respondida_em'),
 }, (t) => [index().on(t.userId, t.questaoId)])
 
+// shortcut: a estante saiu do app e estas três tabelas ficaram só para não perder o que havia nelas; apagar quando a pessoa confirmar
 export const livro = pgTable('livro', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),

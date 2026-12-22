@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { App } from '../../apps'
 import { DUVIDAS, type Rascunho } from '../../rascunho'
 import { conteudo, estudo, materia, material, pagina, questao, type Db } from '../db/schema'
+import { comFim } from '../livro'
 import { criarMateria, listarMaterias } from './materias'
 import { colunas, RegraInvalida } from './questoes'
 
@@ -18,22 +19,33 @@ const rascunho = z.object({
   duvida: z.enum(DUVIDAS).nullable(),
   explicacao: z.string().max(5000, 'A explicação está comprida demais.').optional(),
   fonte: z.string().max(300).optional(),
+  topico: z.object({
+    titulo: z.string().trim().min(1).max(200),
+    leitura: z.object({ tipo: z.enum(['material', 'conteudo']), id: z.guid(), pagina: z.number().int().positive().nullable() }).nullable(),
+  }).optional(),
 }, invalido)
+/** Um livro grande chega em partes. */
+export const MAXIMO_DO_LIVRO = 1500
 const muitos = 'São questões demais em um arquivo só.'
+// o Postgres não aceita o caractere nulo, que alguns PDFs trazem
+const paginas = z.array(z.string(invalido).transform((t) => t.replaceAll('\0', '').slice(0, 50_000))).max(200, 'O PDF tem páginas demais.')
 export const novoMaterial = z.object({
   estudo: z.guid('Escolha o estudo.'),
   titulo: z.string(invalido).trim().max(200).transform((t) => t || 'PDF sem nome'),
   rascunhos: z.array(rascunho, invalido).max(400, muitos),
-  // o Postgres não aceita o caractere nulo, que alguns PDFs trazem
-  paginas: z.array(z.string(invalido).transform((t) => t.replaceAll('\0', '').slice(0, 50_000))).max(200, 'O PDF tem páginas demais.').default([]),
+  paginas: paginas.default([]),
+  // o índice que o próprio arquivo do livro traz; total: o texto ainda pode vir em partes
+  capitulos: z.array(z.object({ titulo: z.string().max(1000), pagina: z.number().int() })).max(200).optional(),
+  total: z.number().int().min(1).max(MAXIMO_DO_LIVRO).optional(),
 }, invalido).refine((m) => m.rascunhos.length > 0 || m.paginas.some((t) => t.trim()), 'Não achei texto neste PDF para guardar.')
+export const maisPaginas = z.object({ paginas: paginas.min(1) }, invalido)
 export const rascunhosEditados = z.object({ rascunhos: z.array(rascunho.extend({ id: z.guid(invalido) }), invalido).max(400, muitos) }, invalido)
 export const aprovadas = z.object({ ids: z.array(z.guid(invalido), invalido).min(1, invalido).max(400, muitos) }, invalido)
 
 const daPessoa = (userId: string, id: string) => and(eq(material.id, id), eq(material.userId, userId))
 
 export const listarMateriais = (db: Db, userId: string) => db
-  .select({ id: material.id, estudoId: material.estudoId, titulo: material.titulo, aprovadas: material.aprovadas, origem: material.origem, materiaId: material.materiaId, faltam: sql<number>`jsonb_array_length(${material.rascunhos})`.mapWith(Number),
+  .select({ id: material.id, estudoId: material.estudoId, titulo: material.titulo, aprovadas: material.aprovadas, origem: material.origem, materiaId: material.materiaId, capitulos: sql<number>`coalesce(jsonb_array_length(${material.capitulos}), 0)`.mapWith(Number), faltam: sql<number>`jsonb_array_length(${material.rascunhos})`.mapWith(Number),
     paginas: sql<number>`(select count(*) from ${pagina} where ${pagina.materialId} = ${material.id})`.mapWith(Number) })
   .from(material).where(eq(material.userId, userId)).orderBy(desc(material.criadoEm))
 
@@ -53,12 +65,12 @@ export async function temEspaco(db: Db, userId: string) {
 }
 
 /** Nulo quando o estudo não é da pessoa. */
-export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, titulo, rascunhos, paginas = [] }: z.input<typeof novoMaterial>, origem: App | null = null, materiaId: string | null = null) {
+export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, titulo, rascunhos, paginas = [], capitulos, total = paginas.length }: z.input<typeof novoMaterial>, origem: App | null = null, materiaId: string | null = null) {
   const [dono] = await db.select({ id: estudo.id }).from(estudo).where(and(eq(estudo.id, estudoId), eq(estudo.userId, userId)))
   if (!dono) return null
   if (paginas.length > 0) await temEspaco(db, userId)
   const [m] = await db.insert(material)
-    .values({ userId, estudoId, titulo, origem, materiaId, rascunhos: rascunhos.map((r) => ({ ...r, id: crypto.randomUUID() })) }).returning({ id: material.id })
+    .values({ userId, estudoId, titulo, origem, materiaId, capitulos: capitulos?.length ? comFim(capitulos, total) : null, rascunhos: rascunhos.map((r) => ({ ...r, id: crypto.randomUUID() })) }).returning({ id: material.id })
   // PDF escaneado não tem texto: guardar páginas vazias faria parecer que dá para ler
   if (paginas.some((t) => t.trim())) {
     try {
@@ -73,7 +85,7 @@ export async function criarMaterial(db: Db, userId: string, { estudo: estudoId, 
 }
 
 /** Continua um texto que veio em partes. Nulo quando o material não é da pessoa. */
-export async function acrescentarPaginas(db: Db, userId: string, id: string, paginas: string[], maximo: number, origem: App) {
+export async function acrescentarPaginas(db: Db, userId: string, id: string, paginas: string[], maximo: number, origem: App | null) {
   const m = (await listarMateriais(db, userId)).find((x) => x.id === id)
   if (!m) return null
   // senão o texto de um se passaria pelo do outro
@@ -117,7 +129,8 @@ export async function lerPaginas(db: Db, userId: string, id: string, de: number,
   if (!m) return null
   const paginas = await db.select({ numero: pagina.numero, texto: pagina.texto }).from(pagina)
     .where(and(eq(pagina.materialId, id), between(pagina.numero, de, ate))).orderBy(asc(pagina.numero))
-  return { titulo: m.titulo, estudoId: m.estudoId, origem: m.origem, total: m.paginas, paginas }
+  const [{ capitulos }] = await db.select({ capitulos: material.capitulos }).from(material).where(daPessoa(userId, id))
+  return { titulo: m.titulo, estudoId: m.estudoId, origem: m.origem, total: m.paginas, paginas, ...(capitulos && { capitulos }) }
 }
 
 /** Trechos em volta do termo, sem diferenciar maiúsculas. */
@@ -147,7 +160,7 @@ export async function aprovar(db: Db, userId: string, id: string, ids: string[])
   const prontas = escolhidos.map((r) => {
     const fonte = r.fonte ? r.fonte : r.explicacao !== undefined ? `Criada por IA: ${m.titulo}` : r.numero ? `${m.titulo}, questão ${r.numero}` : m.titulo
     try {
-      return { r, valores: colunas({ tipo: r.tipo, enunciado: r.enunciado, gabarito: r.gabarito, alternativas: r.alternativas, fonte, explicacao: r.explicacao?.trim() || undefined }) }
+      return { r, valores: colunas({ tipo: r.tipo, enunciado: r.enunciado, gabarito: r.gabarito, alternativas: r.alternativas, fonte, explicacao: r.explicacao?.trim() || undefined }), topico: r.topico }
     } catch (erro) {
       if (erro instanceof z.ZodError) throw new RegraInvalida(`Questão ${r.numero ?? 'sem número'}: ${erro.issues[0].message}`)
       throw erro
@@ -162,7 +175,7 @@ export async function aprovar(db: Db, userId: string, id: string, ids: string[])
   if (prontas.length > 0) {
     // o id do rascunho vira o da questão: aprovar de novo não duplica; os milissegundos guardam a ordem da prova
     const novas = await db.insert(questao)
-      .values(prontas.map(({ r, valores }, i) => ({ ...valores, id: r.id, origem: m.origem, materiaId: materias.get(igual(r.materia))!, criadaEm: new Date(agora + i) })))
+      .values(prontas.map(({ r, valores, topico }, i) => ({ ...valores, topico, id: r.id, origem: m.origem, materiaId: materias.get(igual(r.materia))!, criadaEm: new Date(agora + i) })))
       .onConflictDoNothing().returning({ id: questao.id })
     await db.update(material).set({ aprovadas: sql`${material.aprovadas} + ${novas.length}` }).where(daPessoa(userId, id))
   }

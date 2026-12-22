@@ -6,7 +6,6 @@ import { Erro, Esqueleto, useDados } from '../comum'
 import { Assistentes } from '../conexoes'
 import { reduzir } from '../imagem'
 import { ComoInstalar, useInstalar } from '../instalar'
-import { Capa, progresso, tempo, type Livro } from '../livro'
 import { CapaMateria } from '../capa'
 import { Avatar } from '../marca'
 import type { ListaDeMaterias } from '../estudos'
@@ -17,7 +16,6 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
   const { dados, erro, recarregar } = useDados(() => Promise.all([
     api<Awaited<ReturnType<typeof resumoDaPessoa>>>('/api/perfil'),
     api<ListaDeMaterias>('/api/materias'),
-    api<Livro[]>('/api/livros'),
   ]), 'perfil')
   const [erroDaFoto, setErroDaFoto] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -61,7 +59,7 @@ export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
         </div>
       </section>
 
-      {erro ? <Erro mensagem={erro} tentar={recarregar} /> : !dados ? <Esqueleto /> : <><Progresso resumo={dados[0]} materias={dados[1]} /><Leituras livros={dados[2]} /></>}
+      {erro ? <Erro mensagem={erro} tentar={recarregar} /> : !dados ? <Esqueleto /> : <Progresso resumo={dados[0]} materias={dados[1]} />}
 
       <Assistentes />
       {erroAoSair && <p role="alert" className="erro">{erroAoSair}</p>}
@@ -101,20 +99,4 @@ function Progresso({ resumo, materias }: { resumo: Awaited<ReturnType<typeof res
       ))}
     </>
   )
-}
-
-function Leituras({ livros }: { livros: Livro[] }) {
-  const minutos = livros.reduce((n, l) => n + l.minutos, 0)
-  const grupos = [['Lendo', livros.filter((l) => l.situacao === 'lendo')], ['Livros terminados', livros.filter((l) => l.situacao === 'terminado')]] as const
-  return grupos.map(([titulo, lista], i) => lista.length > 0 && (
-    <section key={titulo}>
-      <h2>{titulo}</h2>
-      {minutos > 0 && (i === 0 || grupos[0][1].length === 0) && <p>{tempo(minutos)} de leitura no total</p>}
-      <ul className="fichas">
-        {lista.map((l) => (
-          <li key={l.id}><Link to={`/estante/${l.id}`}><Capa livro={l} /><b>{l.nome}</b><small>{l.situacao === 'lendo' ? progresso(l) : l.minutos > 0 ? tempo(l.minutos) : ''}</small></Link></li>
-        ))}
-      </ul>
-    </section>
-  ))
 }

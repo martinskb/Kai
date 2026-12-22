@@ -28,7 +28,7 @@ export function useVersaoNova(pathname: string) {
       if (!ficouVelha(pagina, codigo!)) return
       velha.current = true
       // nestas telas só se lê: dá para trocar já
-      if (['/', '/estante', '/perfil'].includes(caminho.current) && !document.activeElement?.matches('input, textarea, select')) location.reload()
+      if (['/', '/perfil'].includes(caminho.current) && !document.activeElement?.matches('input, textarea, select')) location.reload()
     }
     void conferir()
     document.addEventListener('visibilitychange', conferir)

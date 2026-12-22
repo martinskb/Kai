@@ -108,7 +108,8 @@ export function Montar() {
           {!andando && (
             <p className="acoes">
               {prontas < feitas.length && <button type="button" className="principal" onClick={() => void escreverTodas(feitas)}>Continuar</button>}
-              {estudo && <Link className={prontas < feitas.length ? 'botao' : 'botao principal'} to={`/estudos/${estudo.id}`}>Ir para o estudo</Link>}
+              {estudo && prontas === feitas.length && <Link className="botao principal" to={`/estudos/${estudo.id}/trilha`}>{estudo.trilha.total > 0 ? 'Ver trilha' : 'Montar trilha'}</Link>}
+              {estudo && <Link className="botao" to={`/estudos/${estudo.id}`}>Ir para o estudo</Link>}
             </p>
           )}
         </>

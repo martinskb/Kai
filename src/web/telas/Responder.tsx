@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import type { Topico } from '../../rascunho'
 import type { Questao } from '../../server/regras/questoes'
 import type { registrarTentativa } from '../../server/regras/tentativas'
 import { api } from '../api'
@@ -9,7 +10,7 @@ import { Erro, Esqueleto, useDados } from '../comum'
 import { Totais, type Placar } from './Materia'
 import type { ListaDeMaterias } from '../estudos'
 
-type Correcao = NonNullable<Awaited<ReturnType<typeof registrarTentativa>>>
+type Correcao = Omit<NonNullable<Awaited<ReturnType<typeof registrarTentativa>>>, 'questao'> & { rever: Topico | null }
 
 const opcoesDe = (q: Questao): [string, string][] =>
   q.tipo === 'certo_errado'
@@ -28,8 +29,10 @@ function sortear(questoes: Questao[]): Questao[] {
 /** `rapido`: só certo ou errado, até dez sorteadas, e o toque já responde. */
 export function Responder({ rapido = false }) {
   const { id } = useParams()
+  const topico = useSearchParams()[0].get('topico')
   const { dados, erro, recarregar } = useDados(async () => {
-    const [questoes, materias] = await Promise.all([api<Questao[]>(`/api/materias/${id}/questoes`), api<ListaDeMaterias>('/api/materias')])
+    const [todas, materias] = await Promise.all([api<Questao[]>(`/api/materias/${id}/questoes`), api<ListaDeMaterias>('/api/materias')])
+    const questoes = topico ? todas.filter((q) => q.topico?.titulo === topico) : todas
     return { questoes: rapido ? sortear(questoes) : questoes, materia: materias.find((m) => m.id === id)! }
   })
 
@@ -51,11 +54,13 @@ export function Responder({ rapido = false }) {
       </div>
     )
   }
-  const rodada = <Rodada {...dados} rapido={rapido} />
+  const rodada = <Rodada {...dados} rapido={rapido} daTrilha={topico !== null} />
   return rapido ? <div className="tela-treino" style={tomDaMateria(dados.materia)}>{rodada}</div> : rodada
 }
 
-function Rodada({ questoes, materia, rapido }: { questoes: Questao[]; materia: ListaDeMaterias[number]; rapido: boolean }) {
+function Rodada({ questoes, materia, rapido, daTrilha }: { questoes: Questao[]; materia: ListaDeMaterias[number]; rapido: boolean; daTrilha: boolean }) {
+  const voltar = daTrilha ? `/estudos/${materia.estudoId}/trilha` : `/materias/${materia.id}`
+  const [rever, setRever] = useState<Topico[]>([])
   const materiaId = materia.id
   const [indice, setIndice] = useState(0)
   const [escolha, setEscolha] = useState<string | null>(null)
@@ -86,6 +91,7 @@ function Rodada({ questoes, materia, rapido }: { questoes: Questao[]; materia: L
       const campo = r.acertou === null ? 'emBranco' : r.acertou ? 'acertos' : 'erros'
       setPlacar((p) => ({ ...p, [campo]: p[campo] + 1 }))
       setCorrecao(r)
+      if (r.rever) setRever((l) => (l.some((t) => t.titulo === r.rever!.titulo) ? l : [...l, r.rever!]))
     } catch (e) {
       setErro((e as Error).message)
     }
@@ -118,7 +124,13 @@ function Rodada({ questoes, materia, rapido }: { questoes: Questao[]; materia: L
       <div className="rodada fim">
         <h1 ref={foco} tabIndex={-1}>{rapido ? 'Fim do treino' : 'Fim da rodada'}</h1>
         <Totais {...placar} />
-        <Link className="botao principal" to={`/materias/${materiaId}`}>Voltar à matéria</Link>
+        {rever.length > 0 && (
+          <section className="para-rever">
+            <h2>Para rever</h2>
+            <ul className="fichas">{rever.map((t) => <li key={t.titulo}><LinkDoTopico topico={t} materia={materiaId}><b>{t.titulo}</b></LinkDoTopico></li>)}</ul>
+          </section>
+        )}
+        <Link className="botao principal" to={voltar}>{daTrilha ? 'Voltar à trilha' : 'Voltar à matéria'}</Link>
       </div>
     )
   }
@@ -128,7 +140,7 @@ function Rodada({ questoes, materia, rapido }: { questoes: Questao[]; materia: L
 
   return (
     <div className={rapido ? 'rodada rapida' : 'rodada'} style={tomDaMateria(materia)} onClickCapture={ignorarRepetido}>
-      <nav className="alto"><span>{materia.nome}</span><Link to={`/materias/${materiaId}`}>Sair</Link></nav>
+      <nav className="alto"><span>{materia.nome}</span><Link to={voltar}>Sair</Link></nav>
       <div className="trilha" aria-hidden="true">
         {questoes.map((q, i) => <span key={q.id} className={i < indice || (i === indice && correcao) ? 'feita' : i === indice ? 'atual' : ''} />)}
       </div>
@@ -179,6 +191,8 @@ function Rodada({ questoes, materia, rapido }: { questoes: Questao[]; materia: L
               <strong>{correcao.acertou === null ? 'Em branco' : correcao.acertou ? 'Acertou' : 'Errou'}</strong> Gabarito: {questao.tipo === 'certo_errado' && <Sinal certo={correcao.gabarito === 'C'} />} {nomeDe(correcao.gabarito)}.
             </h2>
             {correcao.explicacao && <p className="enunciado">{correcao.explicacao}</p>}
+            {/* em outra aba: sair daqui perderia a rodada */}
+            {correcao.rever?.leitura && <p>Para rever: <LinkDoTopico topico={correcao.rever} materia={materiaId} fora>{correcao.rever.titulo}</LinkDoTopico></p>}
           </>
         )}
       </div>
@@ -189,4 +203,9 @@ function Rodada({ questoes, materia, rapido }: { questoes: Questao[]; materia: L
       )}
     </div>
   )
+}
+
+function LinkDoTopico({ topico: { titulo, leitura }, materia, fora, children }: { topico: Topico; materia: string; fora?: boolean; children: ReactNode }) {
+  const para = leitura?.tipo === 'material' ? `/materiais/${leitura.id}${leitura.pagina ? `?pagina=${leitura.pagina}` : ''}` : leitura ? `/materias/${materia}/ler/${leitura.id}` : `/materias/${materia}/responder?topico=${encodeURIComponent(titulo)}`
+  return <Link to={para} target={fora ? '_blank' : undefined}>{children}</Link>
 }

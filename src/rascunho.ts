@@ -7,12 +7,18 @@ export type QuestaoLida = {
 }
 /** `trecho`: a frase do PDF que sustenta a questão. `confere`: respondida de novo, às cegas, deu a mesma resposta. */
 export type QuestaoCriada = Omit<QuestaoLida, 'numero' | 'figura'> & { explicacao: string; trecho: string; confere: boolean }
+export const TIPOS_DE_PDF = ['edital', 'prova', 'gabarito', 'lei', 'livro', 'texto'] as const
+export type TipoDePdf = (typeof TIPOS_DE_PDF)[number]
+
+/** O assunto da questão e onde ele está explicado. No livro, é o capítulo. */
+export type Topico = { titulo: string; leitura: { tipo: 'material' | 'conteudo'; id: string; pagina: number | null } | null }
 export type Rascunho = Omit<QuestaoLida, 'figura'> & {
   id: string; duvida: (typeof DUVIDAS)[number] | null
   /** Só nas criadas por IA; as copiadas não têm. */
   explicacao?: string
   /** Título do material e página que sustentam a resposta, quando a questão veio separada dele. */
   fonte?: string
+  topico?: Topico
 }
 
 export const QUANTAS = [5, 10, 20] as const

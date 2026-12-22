@@ -31,7 +31,7 @@ export function Conectar({ usuario }: { usuario: string }) {
     <main className="conectar">
       <div className={permitindo ? 'par juntos' : 'par'} aria-hidden="true"><Logo /><Simbolo app={app} /></div>
       <h1>Conectar {nome}?</h1>
-      <p>Ele vai ver seus estudos, PDFs, questões, acertos e livros. Também pode criar, mudar e apagar tudo isso.</p>
+      <p>Ele vai ver seus estudos, PDFs, questões e acertos. Também pode criar, mudar e apagar tudo isso.</p>
       <p>As questões que ele mandar esperam você conferir.</p>
       {erro && <p role="alert" className="erro">{erro}</p>}
       <p className="acoes">

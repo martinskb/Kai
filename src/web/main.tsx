@@ -16,12 +16,9 @@ import { historico, porBase, recomecar } from './historico'
 import { Convite, useConvite } from './instalar'
 import { Logo } from './marca'
 import { Menu } from './menu'
-import { decorrido, relogio, useSessao } from './sessao'
 import { EditarQuestao } from './telas/EditarQuestao'
 import { Entrar } from './telas/Entrar'
-import { Estante } from './telas/Estante'
 import { Estudo } from './telas/Estudo'
-import { Foco } from './telas/Foco'
 import { Inicio } from './telas/Inicio'
 import { Duvidas } from './telas/Duvidas'
 import { LerConteudo, LerMaterial } from './telas/Ler'
@@ -32,6 +29,7 @@ import { Perfil } from './telas/Perfil'
 import { Pessoas } from './telas/Pessoas'
 import { Conectar } from './telas/Conectar'
 import { Responder } from './telas/Responder'
+import { Trilha } from './telas/Trilha'
 import { TrocarSenha } from './telas/TrocarSenha'
 import { useVersaoNova } from './versao'
 
@@ -47,17 +45,6 @@ window.addEventListener('contextmenu', (e) => {
 window.addEventListener('vite:preloadError', () => location.reload())
 
 const auth = createAuthClient({ plugins: [oauthProviderClient(), usernameClient(), inferAdditionalFields<Auth>()] })
-
-/** Leitura em andamento, visível nas outras telas. */
-function Relogio({ pessoa }: { pessoa: string }) {
-  const { sessao, agora } = useSessao(pessoa)
-  if (!sessao) return null
-  return (
-    <Link className="mini" to={`/estante/${sessao.livro}/ler`} aria-label={`Voltar à leitura de ${sessao.nome}`}>
-      {relogio(decorrido(sessao, agora))}
-    </Link>
-  )
-}
 
 function App() {
   const { pathname } = useLocation()
@@ -121,25 +108,24 @@ function App() {
   }
   if (pathname === '/conectar') return <Conectar usuario={usuario} />
   if (convite.mostrar && pathname === '/') return <Convite {...convite} />
-  const telaCheia = /\/(ler|treino)$/.test(pathname)
+  const telaCheia = /\/treino$/.test(pathname)
   return (
     <ComEstudos key={pessoa}>
     <div className={telaCheia ? undefined : 'casco'}>
-      {!telaCheia && <Menu foto={foto} usuario={usuario} relogio={<Relogio key={pathname} pessoa={pessoa!} />} />}
+      {!telaCheia && <Menu foto={foto} usuario={usuario} />}
       {/* remonta a tela ao trocar de endereço, para não sobrar dado do anterior; a troca é animada pelo navegador */}
       <ViewTransition key={pathname} enter="tela" exit="tela" default="none">
-      <main className={telaCheia ? undefined : pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
+      <main className={telaCheia ? undefined : 'pagina'}>
         <Suspense fallback={<Esqueleto />}><Routes>
           <Route path="/entrar" element={<Navigate to="/" replace />} />
           <Route path="/" element={<Inicio />} />
           <Route path="/estudos/:id" element={<Estudo />} />
           <Route path="/estudos/:id/duvidas" element={<Duvidas />} />
+          <Route path="/estudos/:id/trilha" element={<Trilha />} />
           <Route path="/materiais/:id/edital" element={<Montar />} />
           <Route path="/materiais/:id" element={<LerMaterial />} />
           <Route path="/materias/:id/ler/:conteudo" element={<LerConteudo />} />
-          <Route path="/estante" element={<Estante />} />
-          <Route path="/estante/:id" element={<Livro />} />
-          <Route path="/estante/:id/ler" element={<Foco pessoa={pessoa!} />} />
+          <Route path="/materiais/:id/livro" element={<Livro />} />
           <Route path="/perfil" element={<Perfil usuario={usuario} admin={sessao.user.admin === true} foto={foto} trocarFoto={setFoto} sair={sair} erroAoSair={erroAoSair} />} />
           <Route path="/senha" element={<TrocarSenha usuario={usuario} />} />
           {sessao.user.admin && <Route path="/pessoas" element={<Pessoas />} />}

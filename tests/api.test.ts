@@ -59,7 +59,7 @@ test('fluxo completo', async () => {
   expect(questao.status).toBe(201)
   const { id } = await questao.json()
   const tentativa = await post(`/api/questoes/${id}/tentativas`, { resposta: 'C' }, kaio)
-  expect([tentativa.status, await tentativa.json()]).toEqual([201, { resposta: 'C', acertou: true, gabarito: 'C', explicacao: null }])
+  expect([tentativa.status, await tentativa.json()]).toEqual([201, { resposta: 'C', acertou: true, gabarito: 'C', explicacao: null, rever: null }])
   expect(await (await get(`/api/materias/${nova.id}/resumo`, kaio)).json()).toEqual({ acertos: 1, erros: 0, emBranco: 0 })
 
   const lista = await get('/api/materias', kaio)

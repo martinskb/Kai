@@ -2,14 +2,12 @@ import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEven
 import { useNavigate } from 'react-router'
 import { Apagar, Editar } from './editar'
 import { totais, type Estudo, type ListaDeMaterias } from './estudos'
-import type { Livro } from './livro'
 import { lugar } from './lugar'
 
 const DESENHO = {
   enviar: 'M9 14V5.500L5.500 9 4 7.500l6-6 6 6L14.500 9 11 5.500V14zM2 16h16v2H2z',
   editar: 'M2 18v-4L13 3l4 4L6 18zM14 2l1.500-1.500 4 4L18 6z',
   nova: 'M9 2h2v7h7v2h-7v7H9v-7H2V9h7z',
-  ler: 'M1 3h8v14H1zM11 3h8v14h-8z',
   conferir: 'M7.500 16 1.500 10 3 8.500l4.500 4.500L17 3.500 18.500 5z',
   apagar: 'M7 1h6v2h5v2H2V3h5zM4 7h12l-1 12H5z',
 }
@@ -150,12 +148,4 @@ export const doMaterial = (m: { id: string; titulo: string; faltam: number }, ao
   nome: m.titulo, rota: `/api/materiais/${m.id}`, oQue: 'material', aoApagar,
   perde: m.faltam > 0 ? 'o que falta conferir dele' : 'o texto dele',
   ir: m.faltam > 0 ? [{ icone: 'conferir', texto: 'Conferir', para: `/importar/${m.id}` }] : [],
-})
-
-export const doLivro = (l: Livro, aoApagar: () => void, naTela = false): Opcoes => ({
-  nome: l.nome, rota: `/api/livros/${l.id}`, oQue: 'livro', perde: 'o tempo de leitura dele', aoApagar,
-  ir: naTela ? [] : [
-    ...(l.situacao === 'terminado' ? [] : [{ icone: 'ler' as const, texto: 'Ler agora', para: `/estante/${l.id}/ler` }]),
-    { icone: 'editar', texto: 'Editar', para: `/estante/${l.id}` },
-  ],
 })

@@ -1,154 +1,123 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import type { Sugestao } from '../../server/sugestoes'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import type { verLivro } from '../../server/livro'
 import { api } from '../api'
-import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
-import { Veio } from '../conexoes'
-import { reduzir } from '../imagem'
-import { Escolha } from '../escolha'
-import { Destaque, type Livro as DadosDoLivro } from '../livro'
-import { doLivro, Mais } from '../opcoes'
+import { Erro, Esqueleto, useDados } from '../comum'
+import { Espera } from '../espera'
+import { useEstudos } from '../estudos'
 
-type Achado<T> = 'procurando' | 'nada' | { erro: string } | { valor: T } | null
+type Dados = NonNullable<Awaited<ReturnType<typeof verLivro>>>
 
+/** Capa, sumário e afins aparecem desmarcados: são parte do arquivo, não do estudo. */
+const FORA = /^(capa|contracapa|folha de rosto|sum[áa]rio|[íi]ndice|table of contents|contents|cover|copyright|cr[ée]ditos|dedicat[óo]ria|agradecimentos?|pref[áa]cio|sobre [oa]s? autor|refer[êe]ncias|bibliografia|colofon|ep[íi]grafe|ficha catalogr)/i
+
+/** O livro por capítulos. Cada capítulo é um pedido separado: parar no meio não perde os prontos. */
 export function Livro() {
   const { id } = useParams()
-  const { dados, erro, recarregar } = useDados(() => api<DadosDoLivro[]>('/api/livros'), 'livros')
-  if (erro) return <div className="pagina"><Erro mensagem={erro} tentar={recarregar} /></div>
-  if (!dados) return <Esqueleto tipo="livro" />
-  const livro = dados.find((l) => l.id === id)
-  if (!livro) return <div className="pagina"><NaoEncontrado texto="Livro não encontrado." /></div>
-  return <Aberto livro={livro} recarregar={recarregar} />
-}
+  const { dados, erro, recarregar } = useDados(() => api<Dados>(`/api/materiais/${id}/livro`), `livro ${id}`)
+  const { dados: estudos, recarregar: recarregarEstudos } = useEstudos()
+  const [passo, setPasso] = useState('')
+  const [falha, setFalha] = useState('')
+  const [estados, setEstados] = useState<Record<number, 'espera' | 'indo' | 'falhou'>>({})
+  const pediu = useRef(false)
+  const vivo = useRef(true)
 
-function Aberto({ livro: l, recarregar }: { livro: DadosDoLivro; recarregar: () => void }) {
-  const rota = `/api/livros/${l.id}`
-  const irPara = useNavigate()
-  const { state } = useLocation()
-  const [texto, setTexto] = useState<Achado<Sugestao>>(null)
-  const [capa, setCapa] = useState<Achado<string>>(null)
-  const [erro, setErro] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const seletor = useRef<HTMLInputElement>(null)
-  const buscou = useRef(false)
-
-  function buscar() {
-    setTexto('procurando')
-    api<{ sugestao: Sugestao | null }>('/api/sugestoes/livro', { corpo: { nome: l.nome } })
-      .then(({ sugestao }) => setTexto(sugestao ? { valor: sugestao } : 'nada'), (e: Error) => setTexto({ erro: e.message }))
-    if (l.capa) return
-    setCapa('procurando')
-    api<{ imagem: string | null }>('/api/sugestoes/capa', { corpo: { nome: l.nome } })
-      .then(({ imagem }) => setCapa(imagem ? { valor: imagem } : 'nada'), () => setCapa('nada'))
+  async function achar() {
+    setFalha('')
+    setPasso('Procurando os capítulos')
+    await api(`/api/materiais/${id}/capitulos`, { metodo: 'POST' }).then(recarregar, (e: Error) => setFalha(e.message))
+    setPasso('')
   }
   useEffect(() => {
-    if (!state?.buscar || buscou.current) return
-    buscou.current = true
-    buscar()
-    // sem isto, recarregar a página buscaria outra vez
-    void irPara('.', { replace: true, state: null })
-  }, [])
+    vivo.current = true
+    if (dados && !dados.capitulos && !pediu.current) { pediu.current = true; void achar() }
+    return () => { vivo.current = false }
+  }, [dados])
 
-  async function gravar(pedido: () => Promise<unknown>, depois?: () => void) {
-    setErro('')
-    setEnviando(true)
-    try {
-      await pedido()
-      depois?.()
-      recarregar()
-    } catch (e) {
-      setErro((e as Error).message)
+  if (erro) return <Erro mensagem={erro} tentar={recarregar} />
+  if (!dados) return <Esqueleto />
+  if (passo) return <Espera key={passo} texto={passo} />
+  const estudo = estudos?.find((e) => e.id === dados.estudoId)
+  const alto = <><Link className="volta" to={`/estudos/${dados.estudoId}`}>{estudo?.nome ?? 'Estudo'}</Link><h1 className="nome">{dados.titulo}</h1>{falha && <p role="alert" className="erro">{falha}</p>}</>
+  if (!dados.capitulos) return <>{alto}{falha && <p className="acoes"><button type="button" onClick={() => void achar()}>Tentar de novo</button></p>}</>
+  const { capitulos } = dados
+  const paginas = (c: (typeof capitulos)[number]) => (c.ate > c.de ? `págs. ${c.de} a ${c.ate}` : `pág. ${c.de}`)
+
+  async function exercitar(quais: number[]) {
+    setFalha('')
+    setEstados(Object.fromEntries(quais.map((n) => [n, 'espera' as const])))
+    for (const n of quais) {
+      if (!vivo.current) return
+      setEstados((e) => ({ ...e, [n]: 'indo' }))
+      try {
+        await api(`/api/materiais/${id}/capitulos/${n}/questoes`, { metodo: 'POST' })
+        setEstados(({ [n]: _, ...e }) => e)
+        recarregar()
+      } catch (e) {
+        setEstados((x) => ({ ...x, [n]: 'falhou' }))
+        const { message } = e as Error
+        setFalha(message)
+        // o limite do dia não volta em segundos: insistir só gastaria pedidos
+        if (/limite|Muitas/.test(message)) { setEstados({ [n]: 'falhou' }); return }
+      }
     }
-    setEnviando(false)
   }
-  const { nome, autor, editora, resumo, situacao, unidade, atual, total } = l
-  const editar = (mudanca: object) => api(rota, { metodo: 'PUT', corpo: { nome, autor, editora, resumo, situacao, unidade, atual, total, ...mudanca } })
-  const porCapa = (imagem: string) => api(`${rota}/capa`, { metodo: 'PUT', corpo: { imagem } })
-
-  function escolher(evento: ChangeEvent<HTMLInputElement>) {
-    const arquivo = evento.target.files?.[0]
-    evento.target.value = '' // permite escolher o mesmo arquivo de novo
-    if (arquivo) void gravar(async () => porCapa(await reduzir(arquivo, 400, 600)), () => setCapa(null))
+  async function montar(quais: number[], comExercicios: boolean) {
+    setFalha('')
+    setPasso('Montando a trilha')
+    try {
+      await api(`/api/materiais/${id}/livro`, { corpo: { capitulos: quais } })
+      recarregar()
+      recarregarEstudos()
+    } catch (e) {
+      setFalha((e as Error).message)
+      setPasso('')
+      return
+    }
+    setPasso('')
+    if (comExercicios) await exercitar(quais)
   }
 
-  function salvar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
-    const campos = Object.fromEntries(new FormData(evento.currentTarget)) as Record<string, string>
-    void gravar(() => editar({ ...campos, atual: Number(campos.atual), total: campos.total ? Number(campos.total) : null }))
+  if (!capitulos.some((c) => c.naTrilha)) {
+    return (
+      <>
+        {alto}
+        <form className="programa" onSubmit={(e) => {
+          e.preventDefault()
+          const quais = new FormData(e.currentTarget).getAll('capitulo').map(Number)
+          if (quais.length > 0) void montar(quais, (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'exercicios')
+          else setFalha('Escolha ao menos um capítulo.')
+        }}>
+          <p>{capitulos.length === 1 ? 'Um capítulo.' : `${capitulos.length} capítulos.`} Desmarque o que não quiser.</p>
+          <ul className="fichas">
+            {capitulos.map((c, i) => <li key={i}><label><input type="checkbox" name="capitulo" value={i} defaultChecked={!FORA.test(c.titulo)} /><b>{c.titulo}</b><small>{paginas(c)}</small></label></li>)}
+          </ul>
+          <p className="acoes"><button className="principal" value="exercicios">Montar com exercícios</button><button value="so">Só a trilha</button></p>
+          <p className="aviso">O Gemini cria 10 exercícios por capítulo, só com o texto dele. Leva até meio minuto cada.</p>
+        </form>
+      </>
+    )
   }
-
-  const procurando = texto === 'procurando' || capa === 'procurando'
+  const andando = Object.values(estados).includes('indo')
+  const naTrilha = capitulos.map((c, i) => ({ ...c, i })).filter((c) => c.naTrilha)
+  const semNada = naTrilha.filter((c) => c.questoes === 0).map((c) => c.i)
   return (
     <>
-      <Destaque livro={l} titulo={l.nome}>
-        <div className="fim">
-          {l.situacao !== 'terminado' && <Link className="continuar" to={`/estante/${l.id}/ler`}>Ler agora</Link>}
-          <Mais {...doLivro(l, () => void irPara('/estante', { replace: true }), true)} />
-        </div>
-      </Destaque>
-      <div className="pagina">
-        {erro && <p role="alert" className="erro">{erro}</p>}
-        <div aria-live="polite">
-          {texto === 'procurando' && <p>Procurando o livro…</p>}
-          {texto === 'nada' && <p>Não achei este livro. Preencha abaixo, se quiser.</p>}
-          {texto && typeof texto === 'object' && 'erro' in texto && <p className="erro">{texto.erro}</p>}
-          {texto && typeof texto === 'object' && 'valor' in texto && (
-            <section className="achado">
-              <h2>É este?</h2>
-              <p>
-                {texto.valor.autor && <><b>{texto.valor.autor}</b><br /></>}
-                {texto.valor.editora && <>{texto.valor.editora} <small>(confira a editora)</small></>}
-              </p>
-              {texto.valor.resumo && <p>{texto.valor.resumo}</p>}
-              <p className="acoes">
-                <button type="button" className="principal" disabled={enviando} onClick={() => void gravar(() => editar(texto.valor), () => setTexto(null))}>É este</button>
-                <button type="button" onClick={() => setTexto(null)}>Não é</button>
-              </p>
-            </section>
-          )}
-          {capa === 'procurando' && texto !== 'procurando' && <p>Procurando a capa…</p>}
-          {capa && typeof capa === 'object' && 'valor' in capa && (
-            <section className="achado com-capa">
-              <img src={capa.valor} alt={`Capa encontrada para ${l.nome}`} />
-              <div>
-                <h2>Usar esta capa?</h2>
-                <p className="acoes">
-                  <button type="button" className="principal" disabled={enviando} onClick={() => void gravar(() => porCapa(capa.valor), () => setCapa(null))}>Usar</button>
-                  <button type="button" onClick={() => setCapa(null)}>Não é</button>
-                </p>
-              </div>
-            </section>
-          )}
-        </div>
-
-        <input ref={seletor} type="file" accept="image/*" hidden onChange={escolher} />
+      {alto}
+      <p className="aviso" role="status">{andando ? `${naTrilha.length - semNada.length} de ${naTrilha.length} com exercícios. Deixe o Kai aberto.` : dados.faltam > 0 ? 'Os exercícios esperam você conferir.' : ''}</p>
+      {!andando && (
         <p className="acoes">
-          <button type="button" disabled={enviando} onClick={() => seletor.current?.click()}>{l.capa ? 'Trocar capa' : 'Adicionar capa'}</button>
-          {l.capa && <button type="button" disabled={enviando} onClick={() => void gravar(() => api(`${rota}/capa`, { metodo: 'DELETE' }))}>Tirar capa</button>}
-          <button type="button" disabled={procurando} onClick={buscar}>Buscar dados</button>
+          {dados.faltam > 0 && <Link className="botao principal" to={`/importar/${id}`}>Conferir {dados.faltam}</Link>}
+          <Link className={dados.faltam > 0 ? 'botao' : 'botao principal'} to={`/estudos/${dados.estudoId}/trilha`}>Ver trilha</Link>
+          {semNada.length > 0 && <button type="button" onClick={() => void exercitar(semNada)}>{semNada.length === naTrilha.length ? 'Criar exercícios' : 'Criar os que faltam'}</button>}
         </p>
-
-        {/* a chave refaz o formulário quando os dados mudam por fora dele */}
-        <form onSubmit={salvar} key={JSON.stringify([nome, autor, editora, resumo, situacao, unidade, atual, total])}>
-          <h2>Dados do livro</h2>
-          <Veio origem={l.origem} escrito />
-          <label htmlFor="nome">Nome</label>
-          <input id="nome" name="nome" required maxLength={200} defaultValue={nome} />
-          <Escolha nome="situacao" rotulo="Situação" inicial={situacao} opcoes={{ quero: 'Quero ler', lendo: 'Lendo', terminado: 'Terminado' }} />
-          <div className="dupla">
-            <div><label htmlFor="atual">Parei em</label><input id="atual" name="atual" type="number" inputMode="numeric" min={0} max={100000} required defaultValue={atual} /></div>
-            <div><label htmlFor="total">Total</label><input id="total" name="total" type="number" inputMode="numeric" min={1} max={100000} defaultValue={total ?? ''} /></div>
-          </div>
-          <Escolha nome="unidade" rotulo="Contar em" inicial={unidade} opcoes={{ paginas: 'Páginas', capitulos: 'Capítulos' }} />
-          <label htmlFor="autor">Autor</label>
-          <input id="autor" name="autor" maxLength={200} defaultValue={autor ?? ''} />
-          <label htmlFor="editora">Editora</label>
-          <input id="editora" name="editora" maxLength={120} defaultValue={editora ?? ''} />
-          <label htmlFor="resumo">Resumo</label>
-          <textarea id="resumo" name="resumo" rows={4} maxLength={1000} defaultValue={resumo ?? ''} />
-          <button className="principal" disabled={enviando}>Salvar</button>
-        </form>
-      </div>
+      )}
+      <ul className="fichas">
+        {naTrilha.map((c) => (
+          <li key={c.i}><Link to={`/materiais/${id}?pagina=${c.de}`} target={andando ? '_blank' : undefined}><b>{c.titulo}</b>
+            <small className={estados[c.i] === 'indo' ? 'procurando' : undefined}>{estados[c.i] ? { espera: 'na fila', indo: 'escrevendo…', falhou: 'não deu' }[estados[c.i]] : c.questoes ? (c.questoes === 1 ? '1 exercício' : `${c.questoes} exercícios`) : paginas(c)}</small></Link></li>
+        ))}
+      </ul>
     </>
   )
 }

@@ -1,5 +1,3 @@
-const ABAS = ['/estante', '/perfil']
-
 /**
  * Como ir de uma tela a outra sem empilhar repetidas: o Início é sempre a base, abas e estudos ficam logo acima dele,
  * e ir para uma tela por onde a pessoa já passou é voltar até ela. Assim o voltar do Início sai do app.
@@ -9,7 +7,7 @@ export function passo(pilha: string[], alvo: string): { voltar: number; trocar: 
   const topo = pilha.length - 1
   const ja = alvo === '/' ? 0 : pilha.lastIndexOf(alvo)
   if (ja >= 0) return { voltar: topo - ja, trocar: true }
-  const primeiroNivel = ABAS.includes(alvo) || /^\/estudos\/[^/]+$/.test(alvo)
+  const primeiroNivel = alvo === '/perfil' || /^\/estudos\/[^/]+$/.test(alvo)
   if (primeiroNivel && topo > 0) return { voltar: topo - 1, trocar: true }
   // sair de uma tela para a de cima dela, sem ter vindo de lá
   if (pilha[topo].startsWith(`${alvo}/`)) return { voltar: 0, trocar: true }

@@ -37,6 +37,7 @@ export function LerConteudo() {
 export function LerMaterial() {
   const { id } = useParams()
   const [busca] = useSearchParams()
+  const irPara = useNavigate()
   const pagina = Math.max(1, Math.trunc(Number(busca.get('pagina'))) || 1)
   const { dados: estudos, recarregar: atualizar } = useEstudos()
   const [falha, setFalha] = useState('')
@@ -57,7 +58,8 @@ export function LerMaterial() {
       <h1 className="nome">{dados.titulo}</h1>
       <Veio origem={dados.origem} escrito />
       {/edital/i.test(dados.titulo) && <p className="acoes"><Link className="botao principal" to={`/materiais/${id}/edital`}>Montar o estudo</Link></p>}
-      {!!estudo?.materias.length && (
+      {dados.capitulos && <p className="acoes"><Link className="botao" to={`/materiais/${id}/livro`}>Capítulos e exercícios</Link></p>}
+      {!!estudo?.materias.length && !dados.capitulos && (
         <label className="da-materia">Matéria
           <select value={ligada} onChange={(e) => ligar(e.target.value)}>
             <option value="">O estudo todo</option>
@@ -66,6 +68,14 @@ export function LerMaterial() {
         </label>
       )}
       {falha && <p role="alert" className="erro">{falha}</p>}
+      {dados.capitulos && (
+        <label className="da-materia">Capítulo
+          <select value={dados.capitulos.findLast((c) => c.de <= pagina)?.de ?? ''} onChange={(e) => void irPara(`?pagina=${e.target.value}`, { replace: true })}>
+            {pagina < dados.capitulos[0].de && <option value="">Antes do primeiro</option>}
+            {dados.capitulos.map((c) => <option key={c.titulo} value={c.de}>{c.titulo}</option>)}
+          </select>
+        </label>
+      )}
       <p className="aviso" aria-live="polite">Página {pagina} de {dados.total}</p>
       {/^#{1,4} /m.test(dados.paginas[0]?.texto ?? '') ? <Texto>{dados.paginas[0].texto}</Texto> : <div className="leitura crua">{dados.paginas[0]?.texto.trim() || 'Esta página não tem texto.'}</div>}
       <p className="acoes">

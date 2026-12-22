@@ -85,6 +85,13 @@
       "when": 1797908268743,
       "tag": "0011_materia_do_material",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797909363819,
+      "tag": "0012_trilha_e_livro",
+      "breakpoints": true
     }
   ]
 }

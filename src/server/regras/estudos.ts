@@ -26,13 +26,14 @@ export const trocarCapaDoEstudo = async (db: Db, userId: string, id: string, cap
 /** Tudo de uma vez, com o estudado por último na frente. */
 export async function listarEstudos(db: Db, userId: string) {
   const [estudos, materias, materiais] = await Promise.all([
-    db.select({ id: estudo.id, nome: estudo.nome, desenho: estudo.desenho, cor: estudo.cor, criadoEm: estudo.criadoEm }).from(estudo).where(eq(estudo.userId, userId)),
+    db.select({ id: estudo.id, nome: estudo.nome, desenho: estudo.desenho, cor: estudo.cor, trilha: estudo.trilha, criadoEm: estudo.criadoEm }).from(estudo).where(eq(estudo.userId, userId)),
     listarMaterias(db, userId),
     listarMateriais(db, userId),
   ])
-  return estudos.map(({ criadoEm, ...e }) => {
+  return estudos.map(({ criadoEm, trilha, ...e }) => {
     const dentro = materias.filter((m) => m.estudoId === e.id)
     const mexidoEm = Math.max(criadoEm.getTime(), ...dentro.map((m) => m.respondidaEm?.getTime() ?? 0))
-    return { ...e, mexidoEm, materias: dentro, materiais: materiais.filter((m) => m.estudoId === e.id) }
+    const etapas = trilha?.etapas.filter((x) => dentro.some((m) => m.id === x.materia)) ?? []
+    return { ...e, trilha: { total: etapas.length, feitas: etapas.filter((x) => x.feitaEm).length, proxima: etapas.find((x) => !x.feitaEm)?.titulo ?? null }, mexidoEm, materias: dentro, materiais: materiais.filter((m) => m.estudoId === e.id) }
   }).sort((a, b) => b.mexidoEm - a.mexidoEm)
 }

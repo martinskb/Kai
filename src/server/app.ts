@@ -12,24 +12,23 @@ import { QUANTAS, TIPOS, type TipoPedido } from '../rascunho'
 import { criarDoPdf, criarParecidas, lerGabarito, lerProva, PAGINAS, criarDoTexto } from './leitor'
 import { chaveDaConexao, podeTentar, zerarTentativas } from './limite'
 import { textoDoErro } from './log'
-import { criarPrograma, escreverResumos, lerEdital, pedidoDoEdital, programa, textoDaMateria } from './edital'
+import { apontar } from './rever'
+import { comecoDoPdf, descobrirTipo } from './tipo'
+import { acharCapitulos, capitulosEscolhidos, exercitarCapitulo, montarLivro, verLivro } from './livro'
+import { concluirEtapa, definirTrilha, novaTrilha, verTrilha } from './regras/trilha'
+import { criarPrograma, escreverResumos, lerEdital, montarTrilha, pedidoDoEdital, programa, textoDaMateria } from './edital'
 import { apagarDuvida, listarDuvidas, novaDuvida, responderDuvida } from './duvidas'
 import { apagarConteudo, buscarConteudo, listarConteudos } from './regras/conteudos'
 import { lerEndereco } from './documento'
 import { criarMcp, type LerDocumento } from './mcp'
-import {
-  apagarCapa, apagarLivro, buscarCapa, criarLivro, dadosDoLivro, editarLivro, guardarCapa, listarLivros, nomeDeLivro, novaCapa, novaLeitura,
-  registrarLeitura,
-} from './regras/livros'
 import { apagarEstudo, criarEstudo, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
-  apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial } from './regras/materiais'
+  acrescentarPaginas, maisPaginas, MAXIMO_DO_LIVRO, apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial } from './regras/materiais'
 import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, excluirPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
 import { apagarQuestao, atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
 import { registrarTentativa, resumo } from './regras/tentativas'
-import { sugerirCapa, sugerirDados } from './sugestoes'
 
 const nomeDeMateria = z.object({ nome: z.string('Informe o nome da matéria.') }, 'Informe o nome da matéria.')
 const falha = { erro: 'Algo deu errado. Tente de novo.' }
@@ -79,7 +78,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   const doRegistro = ate(16 * 1024, 'Registro grande demais.')
   const doTexto = ate(4 * MB, 'O texto do PDF é grande demais.')
   const doPdf = ate(20 * MB, 'O PDF passa de 20 MB.')
-  app.use('/api/*', (c, next) => (c.req.path === '/api/leitor' ? doPdf : c.req.path === '/api/materiais' ? doTexto : c.req.path === '/api/auth/oauth2/register' ? doRegistro : comum)(c, next))
+  app.use('/api/*', (c, next) => (c.req.path === '/api/leitor' ? doPdf : /^\/api\/materiais(\/[^/]+\/paginas)?$/.test(c.req.path) ? doTexto : c.req.path === '/api/auth/oauth2/register' ? doRegistro : comum)(c, next))
 
   async function login(c: Context, pedido = c.req.raw) {
     const resposta = await auth.handler(pedido)
@@ -203,7 +202,7 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     const feito = await bloquear(db, c.req.param('id'), bloqueado)
     return feito ? c.json(feito) : c.notFound()
   })
-  for (const rota of ['/api/estudos/:id/*', '/api/materias/:id/*', '/api/questoes/:id/*', '/api/livros/:id/*', '/api/materiais/:id/*', '/api/conteudos/:id/*', '/api/duvidas/:id/*']) {
+  for (const rota of ['/api/estudos/:id/*', '/api/materias/:id/*', '/api/questoes/:id/*', '/api/materiais/:id/*', '/api/conteudos/:id/*', '/api/duvidas/:id/*']) {
     app.use(rota, async (c, next) => {
       if (!z.guid().safeParse(c.req.param('id')).success) return c.notFound()
       await next()
@@ -286,50 +285,12 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
 
   app.post('/api/questoes/:id/tentativas', async (c) => {
     const { resposta, id } = respostaDada.parse(await corpo(c))
-    const correcao = await registrarTentativa(db, c.get('userId'), c.req.param('id'), resposta, id)
-    return correcao ? c.json(correcao, 201) : c.notFound()
-  })
-
-  app.get('/api/livros', async (c) => c.json(await listarLivros(db, c.get('userId'))))
-  app.post('/api/livros', async (c) => {
-    const { nome } = nomeDeLivro.parse(await corpo(c))
-    return c.json(await criarLivro(db, c.get('userId'), { nome }), 201)
-  })
-  app.put('/api/livros/:id', async (c) => {
-    const dados = dadosDoLivro.parse(await corpo(c))
-    return await editarLivro(db, c.get('userId'), c.req.param('id'), dados) ? c.json({ salvo: true }) : c.notFound()
-  })
-  app.delete('/api/livros/:id', async (c) =>
-    await apagarLivro(db, c.get('userId'), c.req.param('id')) ? c.json({ apagado: true }) : c.notFound())
-  app.post('/api/livros/:id/leituras', async (c) => {
-    const dados = novaLeitura.parse(await corpo(c))
-    return await registrarLeitura(db, c.get('userId'), c.req.param('id'), dados) ? c.json({ salva: true }, 201) : c.notFound()
-  })
-  app.get('/api/livros/:id/capa', async (c) => {
-    const imagem = await buscarCapa(db, c.get('userId'), c.req.param('id'))
-    if (!imagem) return c.notFound()
-    const bytes = Uint8Array.from(atob(imagem.slice(imagem.indexOf(',') + 1)), (letra) => letra.charCodeAt(0))
-    // só no aparelho da pessoa; trocar a capa muda o endereço
-    return c.body(bytes, 200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=604800', 'x-content-type-options': 'nosniff' })
-  })
-  app.put('/api/livros/:id/capa', async (c) => {
-    const { imagem } = novaCapa.parse(await corpo(c))
-    const versao = await guardarCapa(db, c.get('userId'), c.req.param('id'), imagem)
-    return versao ? c.json({ capa: versao }) : c.notFound()
-  })
-  app.delete('/api/livros/:id/capa', async (c) =>
-    await apagarCapa(db, c.get('userId'), c.req.param('id')) ? c.json({ capa: null }) : c.notFound())
-
-  // separadas: o texto chega em segundos e o catálogo de capas às vezes demora
-  app.post('/api/sugestoes/livro', async (c) => {
-    const { nome } = nomeDeLivro.parse(await corpo(c))
-    if (!(await podeTentar(db, `livro:${c.get('userId')}`, 15))) return c.json(muitas, 429)
-    return c.json({ sugestao: await sugerirDados(chaveGemini, nome) })
-  })
-  app.post('/api/sugestoes/capa', async (c) => {
-    const { nome } = nomeDeLivro.parse(await corpo(c))
-    if (!(await podeTentar(db, `capa:${c.get('userId')}`, 15))) return c.json(muitas, 429)
-    return c.json({ imagem: await sugerirCapa(nome) })
+    const feita = await registrarTentativa(db, c.get('userId'), c.req.param('id'), resposta, id)
+    if (!feita) return c.notFound()
+    const { questao, ...correcao } = feita
+    // a resposta já está gravada: sem achar o tópico, a correção vai sem ele
+    const rever = correcao.acertou === false ? await apontar(db, c.get('userId'), questao).catch((erro) => { console.error(textoDoErro(erro)); return null }) : null
+    return c.json({ ...correcao, rever }, 201)
   })
 
   // recebe o PDF cru e só repassa; quem confere e guarda é a tela, que tem o texto do arquivo
@@ -348,6 +309,12 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
       return c.json(await criarDoPdf(chaveGemini, pdf, tamanho, paginas, materias, quantidade.parse(c.req.query('quantas')), doTipo.parse(c.req.query('tipo'))))
     }
     return c.json(await lerProva(chaveGemini, pdf, tamanho, paginas, materias, c.req.query('como') === 'questoes'))
+  })
+  app.post('/api/estudos/:id/tipo', async (c) => {
+    const comeco = comecoDoPdf.parse(await corpo(c))
+    const materias = (await listarMaterias(db, c.get('userId'))).filter((m) => m.estudoId === c.req.param('id')).map((m) => m.nome)
+    if (!(await podeTentar(db, `tipo:${c.get('userId')}`, 20))) return c.json(muitas, 429)
+    return c.json(await descobrirTipo(chaveGemini, comeco, materias))
   })
   app.post('/api/materias/:id/parecidas', async (c) => {
     const { quantas } = parecidas.parse(await corpo(c))
@@ -381,6 +348,25 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
     if (!(await listarEstudos(db, c.get('userId'))).some((e) => e.id === c.req.param('id'))) return c.notFound()
     return c.json(await criarPrograma(db, c.get('userId'), c.req.param('id'), pedido), 201)
   })
+  app.get('/api/estudos/:id/trilha', async (c) => {
+    const trilha = await verTrilha(db, c.get('userId'), c.req.param('id'))
+    return trilha ? c.json(trilha) : c.notFound()
+  })
+  app.post('/api/estudos/:id/trilha', async (c) => {
+    if (!(await verTrilha(db, c.get('userId'), c.req.param('id')))) return c.notFound()
+    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    return c.json(await montarTrilha(db, chaveGemini, c.get('userId'), c.req.param('id')), 201)
+  })
+  app.put('/api/estudos/:id/trilha', async (c) => {
+    const { etapas } = z.object({ etapas: novaTrilha }, 'Mande as etapas da trilha.').parse(await corpo(c))
+    const feita = await definirTrilha(db, c.get('userId'), c.req.param('id'), etapas)
+    return feita ? c.json(feita) : c.notFound()
+  })
+  app.delete('/api/estudos/:id/trilha', async (c) => await definirTrilha(db, c.get('userId'), c.req.param('id'), []) ? c.json({ apagada: true }) : c.notFound())
+  app.put('/api/estudos/:id/trilha/:etapa', async (c) => {
+    const { feita } = z.object({ feita: z.boolean() }, 'Diga se a etapa foi concluída.').parse(await corpo(c))
+    return await concluirEtapa(db, c.get('userId'), c.req.param('id'), c.req.param('etapa'), feita) ? c.json({ feita }) : c.notFound()
+  })
   const daPessoaAMateria = async (c: Context) => (await listarMaterias(db, c.get('userId'))).find((m) => m.id === c.req.param('id'))
   app.post('/api/materias/:id/resumos', async (c) => {
     const dona = await daPessoaAMateria(c)
@@ -404,6 +390,29 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.post('/api/materiais', async (c) => {
     const novo = await criarMaterial(db, c.get('userId'), novoMaterial.parse(await corpo(c)))
     return novo ? c.json(novo, 201) : c.notFound()
+  })
+  app.post('/api/materiais/:id/paginas', async (c) => {
+    const { paginas } = maisPaginas.parse(await corpo(c))
+    const feito = await acrescentarPaginas(db, c.get('userId'), c.req.param('id'), paginas, MAXIMO_DO_LIVRO, null)
+    return feito ? c.json(feito) : c.notFound()
+  })
+  app.get('/api/materiais/:id/livro', async (c) => {
+    const livro = await verLivro(db, c.get('userId'), c.req.param('id'))
+    return livro ? c.json(livro) : c.notFound()
+  })
+  app.post('/api/materiais/:id/capitulos', async (c) => {
+    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    return await acharCapitulos(db, chaveGemini, c.get('userId'), c.req.param('id')) ? c.json({ achados: true }, 201) : c.notFound()
+  })
+  app.post('/api/materiais/:id/livro', async (c) => {
+    const { capitulos } = capitulosEscolhidos.parse(await corpo(c))
+    const feito = await montarLivro(db, c.get('userId'), c.req.param('id'), capitulos)
+    return feito ? c.json(feito, 201) : c.notFound()
+  })
+  app.post('/api/materiais/:id/capitulos/:n/questoes', async (c) => {
+    if (!(await podeMontar(c))) return c.json(muitas, 429)
+    const feito = await exercitarCapitulo(db, chaveGemini, c.get('userId'), c.req.param('id'), Number(c.req.param('n')))
+    return feito ? c.json(feito, 201) : c.notFound()
   })
   app.get('/api/materiais/:id/paginas', async (c) => {
     const de = z.coerce.number().int().min(1).catch(1).parse(c.req.query('de'))

@@ -4,7 +4,7 @@ import { criarApp } from '../src/server/app'
 import { criarAuth, type Auth } from '../src/server/auth'
 import { criarConta } from '../src/server/contas'
 import { abrirBanco } from '../src/server/db/local'
-import { account, estudo, livro, material, pagina, session, type Db } from '../src/server/db/schema'
+import { account, estudo, material, pagina, session, type Db } from '../src/server/db/schema'
 import { chaveDaConexao } from '../src/server/limite'
 import { tornarAdmin } from '../src/server/regras/pessoas'
 
@@ -184,16 +184,14 @@ test('excluir leva a conta e tudo o que é dela, e só dela; quem administra nã
   for (const cookie of [sai, fica]) {
     const novo = await (await pedir('POST', '/api/estudos', cookie, { nome: 'Meu' })).json()
     await pedir('POST', '/api/materiais', cookie, { estudo: novo.id, titulo: 'PDF', rascunhos: [], paginas: ['texto'] })
-    await pedir('POST', '/api/livros', cookie, { nome: 'Livro' })
   }
   const { id } = await achar('saindo')
   expect((await pedir('DELETE', `/api/pessoas/${id}`, chefe)).status).toBe(200)
   expect((await pedir('GET', '/api/estudos', sai)).status).toBe(401)
   expect((await tentar('saindo', senha)).status).toBe(401)
   expect(await achar('saindo')).toBeUndefined()
-  for (const t of [estudo, material, livro, session, account]) expect(await db.select().from(t).where(eq(t.userId, id))).toEqual([])
+  for (const t of [estudo, material, session, account]) expect(await db.select().from(t).where(eq(t.userId, id))).toEqual([])
   expect(await db.select().from(pagina)).toHaveLength(1)
-  expect(await (await pedir('GET', '/api/livros', fica)).json()).toHaveLength(1)
 
   expect((await pedir('DELETE', `/api/pessoas/${id}`, chefe)).status).toBe(404)
   expect((await pedir('DELETE', `/api/pessoas/${(await achar('chefe')).id}`, chefe)).status).toBe(404)
