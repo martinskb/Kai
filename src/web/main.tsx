@@ -4,21 +4,21 @@ import { inferAdditionalFields, usernameClient } from 'better-auth/client/plugin
 import { createAuthClient } from 'better-auth/react'
 import { lazy, StrictMode, Suspense, useEffect, useLayoutEffect, useRef, useState, ViewTransition } from 'react'
 import { createRoot } from 'react-dom/client'
-import { unstable_HistoryRouter as Roteador, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router'
+import { flushSync } from 'react-dom'
+import { unstable_HistoryRouter as Roteador, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { Esqueleto, NaoEncontrado } from './comum'
 import '@fontsource-variable/golos-text'
 import './estilo.css'
 import type { Auth } from '../server/auth'
 import { useAoVivo } from './ao-vivo'
-import { api } from './api'
+import { api, guardado } from './api'
 import { ComEstudos } from './estudos'
 import { historico, porBase, recomecar } from './historico'
 import { Convite, useConvite } from './instalar'
-import { Logo } from './marca'
 import { Menu } from './menu'
 import { Despertar } from './despertar'
 import { escreverTom, lerTom } from '../tons'
-import { vestir } from './tom'
+import { abrirPorta, vestir } from './tom'
 import { EditarQuestao } from './telas/EditarQuestao'
 import { Entrar } from './telas/Entrar'
 import { Estudo } from './telas/Estudo'
@@ -64,7 +64,10 @@ function App() {
   useVersaoNova(pathname)
   const ultima = useRef<'dentro' | 'fora' | null>(null)
   const [erroAoSair, setErroAoSair] = useState('')
+  // segura a entrada na tela até o ponto chegar ao topo da escada e a sessão existir; aí ele se abre no Kai
   const [chegando, setChegando] = useState(false)
+  const [noTopo, setNoTopo] = useState(false)
+  const ir = useNavigate()
   const [foto, setFoto] = useState<string | null>(null)
   const pessoa = sessao?.user.id
   useEffect(() => {
@@ -84,23 +87,32 @@ function App() {
   const tentativas = useRef(0)
   const [demorou, setDemorou] = useState(false)
   useEffect(() => {
-    if (sessao || (!isPending && !error)) { tentativas.current = 0; setDemorou(false); lembrar(!!sessao) }
+    if (sessao || (!isPending && !error)) { tentativas.current = 0; setDemorou(false) }
     if (!semResposta || isPending) return
     if (tentativas.current > 3) setDemorou(true)
     const relogio = setTimeout(() => void refetch(), Math.min(400 * 2 ** tentativas.current++, 2500))
     return () => clearTimeout(relogio)
   }, [sessao, error, isPending])
 
+  useEffect(() => {
+    // com a lista já guardada, a porta abre com os estudos no lugar
+    if (chegando && pessoa) api('/api/estudos').then((r) => guardado.set('estudos', r), () => {})
+  }, [chegando, pessoa])
+  useEffect(() => {
+    if (!noTopo || !pessoa) return
+    if (pathname === '/entrar') return void ir('/', { replace: true })
+    void abrirPorta(document.querySelector('.ponto-gira'), () => flushSync(() => { setChegando(false); setNoTopo(false) }))
+  }, [noTopo, pessoa, pathname])
+
   useAoVivo(pessoa)
 
   useEffect(() => { if (pessoa) porBase() }, [pessoa])
 
   // só o servidor diz que não há ninguém: falha ou nova consulta no meio não leva para a tela de entrar
-  if (!sessao && ultima.current !== 'fora') return <Chegando demorou={demorou} />
+  if (!sessao && ultima.current !== 'fora') return demorou && <p role="status" className="demora">Sem conexão. Tentando de novo…</p>
 
   if (!sessao || chegando) {
     const entrar = async (usuario: string, senha: string) => {
-      // a sessão nova já trocaria a tela: segura a entrada até o ponto chegar ao topo da escada
       setChegando(true)
       try {
         const { error: erro } = await auth.signIn.username({ username: usuario, password: senha })
@@ -113,10 +125,9 @@ function App() {
     }
     return (
       <main>
-        <Routes>
-          {['/entrar', '/conectar'].map((rota) => <Route key={rota} path={rota} element={<Entrar entrar={entrar} aoChegar={() => setChegando(false)} />} />)}
-          <Route path="*" element={<Navigate to="/entrar" replace />} />
-        </Routes>
+        {chegando || pathname === '/entrar' || pathname === '/conectar'
+          ? <Entrar entrar={entrar} aoChegar={() => setNoTopo(true)} />
+          : <Navigate to="/entrar" replace />}
       </main>
     )
   }
@@ -187,35 +198,9 @@ function App() {
   )
 }
 
-/** Neste aparelho alguém já entrou: a abertura pode mostrar a página se montando, em vez de só a logo. */
-const conhecido = () => { try { return localStorage.getItem('entrou') !== null } catch { return false } }
-const lembrar = (entrou: boolean) => { try { if (entrou) localStorage.setItem('entrou', '1'); else localStorage.removeItem('entrou') } catch { /* sem armazenamento, a logo espera sozinha */ } }
-
-function Chegando({ demorou }: { demorou: boolean }) {
-  const { pathname } = useLocation()
-  return (
-    <>
-      {conhecido() && (
-        <div className="casco">
-          <header className="menu"><span className="marca"><Logo /></span></header>
-          <main className="pagina"><Esqueleto tipo={pathname === '/' ? 'inicio' : 'pagina'} /></main>
-        </div>
-      )}
-      {demorou && <p role="status" className="demora">Sem conexão. Tentando de novo…</p>}
-    </>
-  )
-}
-
 function Abertura() {
   const { data, isPending, error } = auth.useSession()
-  const [abrir, setAbrir] = useState(false)
-  // o servidor demorou: a logo sai e o resto da espera parece a página carregando
-  useEffect(() => {
-    if (!conhecido()) return
-    const relogio = setTimeout(() => setAbrir(true), 1300)
-    return () => clearTimeout(relogio)
-  }, [])
-  return <Despertar pronto={abrir || (!isPending && (!!data || !error))} />
+  return <Despertar pronto={!isPending && (!!data || !error)} dentro={!!data} />
 }
 
 createRoot(document.getElementById('raiz')!).render(
