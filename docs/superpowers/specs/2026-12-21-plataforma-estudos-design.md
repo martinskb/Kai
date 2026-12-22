@@ -93,7 +93,9 @@ Primeira entrega (aprovada e construída em 2026-12-21):
 - **Escrever:** `criar_estudo` e `salvar_questoes`, que vai para a conferência como rascunho.
 - **Fora desta entrega:** livros, `registrar_tentativa` (a resposta é da pessoa, no Kai) e gerar com o Gemini pelo MCP (o
   assistente cria as questões ele mesmo).
-- Nenhuma ferramenta apaga, aprova questões ou mexe em contas. Toda consulta filtra pela pessoa conectada.
+- O assistente cria, renomeia, apaga e envia material (PDF ou página pública pelo endereço, ou texto); decisão do Kaio depois do primeiro teste.
+  Apagar algo que não está vazio pede confirmação antes. O que ele manda leva o símbolo dele, também depois de aprovado.
+- Nenhuma ferramenta aprova questões ou mexe em contas. Toda consulta filtra pela pessoa conectada.
 - Texto de PDF pode trazer ordens escondidas para o assistente. Por isso o pior caso é um rascunho ruim ou um estudo a mais.
 - **Ordem:** guardar o texto; ferramentas testadas localmente; OAuth e tela de permissão; revisão de segurança; publicar e
   conectar o Claude; depois o ChatGPT.
@@ -120,7 +122,7 @@ O Kaio pediu o MCP primeiro: os itens 2 e 5 já estão prontos, faltando testar 
 2. **Guardar o texto dos PDFs:** hoje só ficam as questões. É a base das dúvidas e do MCP.
 3. **Tirar dúvidas** com o Gemini usando só o material da pessoa, com a página citada.
 4. **Importar por link:** só http/https, com limite de tamanho e de tempo.
-5. **MCP em `/mcp`, com OAuth:** Claude e ChatGPT primeiro, OpenCode e Muse depois. Nenhuma ferramenta de apagar; o que a IA cria é rascunho.
+5. **MCP em `/mcp`, com OAuth:** Claude e ChatGPT primeiro, OpenCode e Muse depois. As questões que a IA cria são rascunho.
 6. **Provas antigas:** banco próprio de provas de bancas e do Enem, trazidas pelo MCP.
 7. **Simulados** com as regras do edital (desconto, nota mínima, peso; no Enem, a nota por TRI precisa de estudo antes).
 8. **Fichas** de revisão espaçada: ver a resposta, dizer se foi fácil ou difícil, e isso decide quando volta. Questão errada pode virar ficha. (proposta: logo depois do edital)
