@@ -4,9 +4,11 @@ import { criarAuth } from '../src/server/auth'
 import { criarConta } from '../src/server/contas'
 import { perguntarComAcento } from '../src/server/gemini'
 import { abrirBanco } from '../src/server/db/local'
+import { conteudo } from '../src/server/db/schema'
 
 const baseURL = 'http://localhost:5173'
 let app: ReturnType<typeof criarApp>
+let db: Awaited<ReturnType<typeof abrirBanco>>
 let kaio: string
 let maria: string
 
@@ -22,7 +24,7 @@ const gemini = (...respostas: object[]) => {
 const enviado = (f: ReturnType<typeof gemini>): string => JSON.stringify(JSON.parse(f.mock.calls.at(-1)![1]!.body as string).contents)
 
 beforeAll(async () => {
-  const db = await abrirBanco()
+  db = await abrirBanco()
   const auth = criarAuth(db, { segredo: 'segredo-ficticio-so-de-teste-0123456789-abcdefghij', baseURL })
   app = criarApp(db, auth, 'chave-ficticia')
   const entrar = async (username: string) => {
@@ -205,4 +207,24 @@ test('cronograma: usa só o que é da pessoa, desconta o que fez hoje e deixa de
   await guardar({ semana, estudos: [{ id: estudo, dentro: false, prova: null }] })
   c = (await pedir('/api/cronograma', undefined, maria)).corpo
   expect(c.dias.every((d: { blocos: object[] }) => d.blocos.length === 0)).toBe(true)
+})
+
+test('continuar: a primeira leitura, depois a última aberta na página em que parou', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Leitura' }, maria)).corpo
+  const { id: materia } = (await pedir(`/api/estudos/${estudo}/materias`, { nome: 'M' }, maria)).corpo
+  const ler = async () => (await pedir('/api/estudos', undefined, maria)).corpo.find((e: { id: string }) => e.id === estudo).ler
+  expect(await ler()).toBeNull()
+
+  const [um] = await db.insert(conteudo).values({ materiaId: materia, titulo: 'Um', texto: 'a' }).returning()
+  const [dois] = await db.insert(conteudo).values({ materiaId: materia, titulo: 'Dois', texto: 'b' }).returning()
+  expect(await ler()).toBe(`/materias/${materia}/ler/${um.id}`)
+  expect((await pedir(`/api/conteudos/${dois.id}/lido`, {}, kaio, 'PUT')).status).toBe(404)
+  expect((await pedir(`/api/conteudos/${dois.id}/lido`, {}, maria, 'PUT')).status).toBe(200)
+  expect(await ler()).toBe(`/materias/${materia}/ler/${dois.id}`)
+
+  const { id: material } = (await pedir('/api/materiais', { estudo, titulo: 'Lei', rascunhos: [], paginas: ['um', 'dois'] }, maria)).corpo
+  expect((await pedir(`/api/materiais/${material}/lido`, { pagina: 0 }, maria, 'PUT')).status).toBe(400)
+  expect((await pedir(`/api/materiais/${material}/lido`, { pagina: 2 }, kaio, 'PUT')).status).toBe(404)
+  await pedir(`/api/materiais/${material}/lido`, { pagina: 2 }, maria, 'PUT')
+  expect(await ler()).toBe(`/materiais/${material}?pagina=2`)
 })

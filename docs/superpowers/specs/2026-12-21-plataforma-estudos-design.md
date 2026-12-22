@@ -125,7 +125,8 @@ perfil, leitor de provas com gabarito, questões criadas de um texto e parecidas
 - **Livro dentro do estudo:** capítulos pelo índice do PDF ou, sem ele, pelo Gemini. Vira uma matéria, uma etapa por capítulo e 10 exercícios de cada um, como rascunho. Até 1500 páginas; o arquivo não é guardado.
 - **Tipo do PDF:** o Gemini vê as primeiras páginas e sugere; a pessoa confirma.
 - **Cronograma:** minutos por dia da semana e data da prova. O plano é refeito a partir de hoje a cada visita (`src/cronograma.ts`), então o atraso se espalha sozinho.
-- **Saíram** a estante e a barra de baixo. As tabelas `livro`, `capa` e `leitura` ficam até o Kaio confirmar que podem ser apagadas.
+- **Saíram** a estante e a barra de baixo. As tabelas dela foram apagadas com o sim do Kaio.
+- **Continuar** abre a trilha ou, sem ela, a última leitura na página em que parou (`lido_em`); sem o que ler, as questões.
 - **Textos** curtos, como alguém falaria, sem narrar o que o app faz.
 
 ## O que falta

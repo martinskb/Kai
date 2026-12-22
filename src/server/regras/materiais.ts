@@ -99,6 +99,9 @@ export async function acrescentarPaginas(db: Db, userId: string, id: string, pag
 export const renomearMaterial = async (db: Db, userId: string, id: string, titulo: string): Promise<boolean> =>
   (await db.update(material).set({ titulo }).where(daPessoa(userId, id)).returning({ id: material.id })).length > 0
 
+export const marcarPagina = async (db: Db, userId: string, id: string, pagina: number): Promise<boolean> =>
+  (await db.update(material).set({ lidoEm: new Date(), paginaLida: pagina }).where(daPessoa(userId, id)).returning({ id: material.id })).length > 0
+
 /** Falso quando o material não é da pessoa ou a matéria não é do mesmo estudo. */
 export const ligarMaterial = async (db: Db, userId: string, id: string, materiaId: string | null): Promise<boolean> =>
   (await db.update(material).set({ materiaId }).where(and(daPessoa(userId, id), materiaId === null ? undefined

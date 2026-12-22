@@ -7,11 +7,12 @@ import { Veio } from '../conexoes'
 import { daVez, situacao, totais, useEstudos, type Estudo as Dados } from '../estudos'
 import { daMateria, doEstudo, doMaterial, Mais, Segurar } from '../opcoes'
 
-/** Com trilha, a etapa da vez. Sem ela, o treino rápido no celular e as questões completas no computador, ou o próximo passo. */
+/** Com trilha, a etapa da vez. Sem ela, a última leitura; sem o que ler, o treino rápido no celular e as questões completas no computador, ou o próximo passo. */
 export function Continuar({ estudo, aqui }: { estudo: Dados; aqui?: boolean }) {
   const materia = daVez(estudo)
   const pdf = estudo.materiais.find((m) => m.faltam > 0)
   if (estudo.trilha.proxima) return <Link className="botao principal" to={`/estudos/${estudo.id}/trilha`}>Continuar</Link>
+  if (estudo.ler) return <Link className="botao principal" to={estudo.ler}>Continuar</Link>
   const temLeitura = estudo.materiais.length > 0 || estudo.materias.some((m) => m.conteudos > 0)
   if (!materia) {
     // já há o que ler: o próximo passo não é enviar mais um

@@ -19,12 +19,12 @@ import { guardarCronograma, novoCronograma, verCronograma } from './regras/crono
 import { concluirEtapa, definirTrilha, novaTrilha, verTrilha } from './regras/trilha'
 import { criarPrograma, escreverResumos, lerEdital, montarTrilha, pedidoDoEdital, programa, textoDaMateria } from './edital'
 import { apagarDuvida, listarDuvidas, novaDuvida, responderDuvida } from './duvidas'
-import { apagarConteudo, buscarConteudo, listarConteudos } from './regras/conteudos'
+import { apagarConteudo, marcarLido, buscarConteudo, listarConteudos } from './regras/conteudos'
 import { lerEndereco } from './documento'
 import { criarMcp, type LerDocumento } from './mcp'
 import { apagarEstudo, criarEstudo, listarEstudos, nomeDeEstudo, renomearEstudo, trocarCapaDoEstudo } from './regras/estudos'
 import {
-  acrescentarPaginas, maisPaginas, MAXIMO_DO_LIVRO, apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial } from './regras/materiais'
+  acrescentarPaginas, maisPaginas, MAXIMO_DO_LIVRO, apagarMaterial, aprovadas, aprovar, buscarMaterial, criarMaterial, guardarRascunhos, novoMaterial, rascunhosEditados, lerPaginas, ligarMaterial, marcarPagina } from './regras/materiais'
 import { apagarMateria, capaEscolhida, criarMateria, listarMaterias, renomearMateria, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, excluirPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
@@ -432,6 +432,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   app.get('/api/conteudos/:id', async (c) => {
     const lido = await buscarConteudo(db, c.get('userId'), c.req.param('id'))
     return lido ? c.json(lido) : c.notFound()
+  })
+  app.put('/api/conteudos/:id/lido', async (c) => (await marcarLido(db, c.get('userId'), c.req.param('id'))) ? c.json({ lido: true }) : c.notFound())
+  app.put('/api/materiais/:id/lido', async (c) => {
+    const { pagina } = z.object({ pagina: z.int().min(1).max(10_000) }, 'Página inválida.').parse(await corpo(c))
+    return await marcarPagina(db, c.get('userId'), c.req.param('id'), pagina) ? c.json({ lido: true }) : c.notFound()
   })
   app.delete('/api/conteudos/:id', async (c) => (await apagarConteudo(db, c.get('userId'), c.req.param('id'))) ? c.json({ apagado: true }) : c.notFound())
 

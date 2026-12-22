@@ -49,5 +49,8 @@ export async function editarConteudo(db: Db, userId: string, id: string, mudanca
   return (await db.update(conteudo).set(dados.data).where(daPessoa(db, userId, id)).returning({ id: conteudo.id })).length > 0
 }
 
+export const marcarLido = async (db: Db, userId: string, id: string): Promise<boolean> =>
+  (await db.update(conteudo).set({ lidoEm: new Date() }).where(daPessoa(db, userId, id)).returning({ id: conteudo.id })).length > 0
+
 export const apagarConteudo = async (db: Db, userId: string, id: string): Promise<boolean> =>
   (await db.delete(conteudo).where(daPessoa(db, userId, id)).returning({ id: conteudo.id })).length > 0

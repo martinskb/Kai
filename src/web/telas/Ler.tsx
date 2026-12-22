@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { buscarConteudo } from '../../server/regras/conteudos'
 import type { lerPaginas } from '../../server/regras/materiais'
@@ -11,12 +11,20 @@ import { Texto } from '../texto'
 
 export const site = (endereco: string) => new URL(endereco).hostname.replace(/^www\./, '')
 
+/** Guarda onde a leitura parou, para o Continuar voltar aqui. Se falhar, a leitura segue igual. */
+const useLido = (rota: string | null | undefined, pagina?: number) => useEffect(() => {
+  if (rota) void api(rota, { metodo: 'PUT', corpo: { pagina } }).catch(() => {})
+}, [rota, pagina])
+
 export function LerConteudo() {
   const { conteudo } = useParams()
   const irPara = useNavigate()
   const { dados, erro, recarregar } = useDados(() => api<NonNullable<Awaited<ReturnType<typeof buscarConteudo>>>>(`/api/conteudos/${conteudo}`), `conteudo ${conteudo}`)
+  const { dados: estudos } = useEstudos()
+  useLido(dados && `/api/conteudos/${conteudo}/lido`)
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
+  const temQuestoes = estudos?.some((e) => e.materias.some((m) => m.id === dados.materiaId && m.totalQuestoes > 0))
   return (
     <article>
       <Link className="volta" to={`/materias/${dados.materiaId}`}>{dados.materia}</Link>
@@ -28,6 +36,7 @@ export function LerConteudo() {
       <Texto>{dados.texto}</Texto>
       <p className="acoes">
         {dados.endereco && <a className="botao principal" href={dados.endereco} target="_blank" rel="noopener noreferrer">Abrir {site(dados.endereco)}</a>}
+        {temQuestoes && <Link className="botao" to={`/materias/${dados.materiaId}/responder`}>Questões</Link>}
         <Link className="botao" to={`/estudos/${dados.estudoId}/duvidas?materia=${dados.materiaId}`}>Tirar dúvida</Link>
       </p>
     </article>
@@ -42,6 +51,7 @@ export function LerMaterial() {
   const { dados: estudos, recarregar: atualizar } = useEstudos()
   const [falha, setFalha] = useState('')
   const { dados, erro, recarregar } = useDados(() => api<NonNullable<Awaited<ReturnType<typeof lerPaginas>>>>(`/api/materiais/${id}/paginas?de=${pagina}`), `material ${id} ${pagina}`, String(pagina))
+  useLido(dados && `/api/materiais/${id}/lido`, pagina)
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
   const estudo = estudos?.find((e) => e.id === dados.estudoId)
@@ -62,7 +72,7 @@ export function LerMaterial() {
       {!!estudo?.materias.length && !dados.capitulos && (
         <label className="da-materia">Matéria
           <select value={ligada} onChange={(e) => ligar(e.target.value)}>
-            <option value="">O estudo todo</option>
+            <option value="">Tudo</option>
             {estudo.materias.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
           </select>
         </label>

@@ -129,7 +129,7 @@ function App() {
           <Route path="/materias/:id/ler/:conteudo" element={<LerConteudo />} />
           <Route path="/materiais/:id/livro" element={<Livro />} />
           <Route path="/perfil" element={<Perfil usuario={usuario} admin={sessao.user.admin === true} foto={foto} trocarFoto={setFoto} sair={sair} erroAoSair={erroAoSair} />} />
-          <Route path="/perfil/assistentes" element={<Assistentes />} />
+          <Route path="/perfil/assistentes/:qual?" element={<Assistentes />} />
           <Route path="/perfil/cronograma" element={<Cronograma />} />
           <Route path="/senha" element={<TrocarSenha usuario={usuario} />} />
           {sessao.user.admin && <Route path="/pessoas" element={<Pessoas />} />}

@@ -14,9 +14,10 @@ const DESENHOS: Record<App, string> = {
   computador: 'M2 3h20v14H2zM4 5v10h16V5zM8 19h8v2H8z',
 }
 
-export const Simbolo = ({ app }: { app: App }) => (
-  <svg className={`simbolo ${app}`} aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fillRule="evenodd" d={DESENHOS[app]} /></svg>
+export const Desenho = ({ d, app = '' }: { d: string; app?: string }) => (
+  <svg className={`simbolo ${app}`} aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fillRule="evenodd" d={d} /></svg>
 )
+export const Simbolo = ({ app }: { app: App }) => <Desenho d={DESENHOS[app]} app={app} />
 
 /** A marca do que um assistente mandou, para não confundir com o que o Kai leu do PDF. */
 export const Veio = ({ origem, escrito }: { origem: App | null; escrito?: boolean }) => origem && (

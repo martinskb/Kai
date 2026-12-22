@@ -592,7 +592,17 @@ small .veio { vertical-align: -.25em; }
 .fichas li > button { background: var(--superficie); font: inherit; }
 .fichas .simbolo { width: 1.35rem; height: 1.35rem; flex: none; }
 .conectados-aqui button { margin: .4rem 0; }
-.abas .escolha > div { flex-wrap: wrap; }
+/* o símbolo sobre branco, como o ícone de cada app */
+.placa { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; background: #fff; color: #16181c; box-shadow: 0 0 0 1px #1b203014; }
+.placa .simbolo { width: 1.6rem; height: 1.6rem; }
+.fichas li > :has(> .placa) { padding-left: .5rem; }
+.quais { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; max-width: 44rem; animation: surgir .22s ease-out; }
+.quais a { display: grid; justify-items: center; align-content: center; gap: .75rem; height: 100%; min-height: 8.25rem; padding: 1rem; background: var(--superficie); text-align: center; text-decoration: none; transition: background-color .15s ease-out, transform .15s ease-out; }
+.quais a:active { transform: scale(.97); }
+@media (hover: hover) { .quais a:hover { background: var(--campo); } }
+.quais li:last-child { grid-column: 1 / -1; }
+.quais li:last-child a { min-height: 5.5rem; grid-auto-flow: column; justify-content: center; align-items: center; }
+@media (min-width: 56rem) { .quais { grid-template-columns: repeat(4, 1fr); } }
 .tutorial { margin-top: 1.5rem; animation: surgir .22s ease-out; }
 .tutorial ol { margin: 1.25rem 0; padding-left: 1.35rem; display: grid; gap: .6rem; max-width: 40rem; }
 .tutorial li::marker { font-weight: 700; color: var(--marca); }
@@ -613,3 +623,23 @@ small .veio { vertical-align: -.25em; }
 .ajuste .entra label:first-child { flex: 1 1 12rem; }
 .ajuste .prova input { width: auto; margin: .35rem 0; }
 @media (min-width: 56rem) { .ajuste .duas > .fichas { margin-top: 0; } .ajuste h2 { margin-top: 0; } }
+
+/* a lista de opções com a cara do Kai; navegador antigo mostra a do aparelho */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: flex; align-items: center; justify-content: space-between; gap: .75rem; text-align: left; cursor: pointer; }
+  select::picker-icon { content: ''; flex: none; width: .55rem; height: .55rem; margin: -.25rem .2rem 0 0; border: solid var(--fraco); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s ease-out; }
+  select:open::picker-icon { transform: translateY(.25rem) rotate(225deg); }
+  ::picker(select) {
+    width: anchor-size(width); max-height: min(22rem, 60dvh); margin-block: 4px; padding: 4px; border: 0; background: var(--barra); color: var(--texto); box-shadow: var(--sombra);
+    overflow-y: auto; overscroll-behavior: contain; opacity: 0; transform: translateY(-6px); transition: opacity .15s ease-out, transform .15s ease-out, display .15s allow-discrete, overlay .15s allow-discrete;
+  }
+  ::picker(select):popover-open { opacity: 1; transform: none; }
+  @starting-style { ::picker(select):popover-open { opacity: 0; transform: translateY(-6px); } }
+  option { display: flex; align-items: center; min-height: 48px; padding: .5rem .75rem; line-height: 1.3; white-space: normal; cursor: pointer; }
+  option::checkmark { display: none; }
+  option:checked { background: var(--vinho); color: #fff; font-weight: 600; }
+  option:not(:checked):is(:hover, :focus-visible) { background: var(--campo); }
+  option:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
+}
+@media (prefers-reduced-motion: reduce) { ::picker(select), select::picker-icon, .quais a { transition: none; } }
