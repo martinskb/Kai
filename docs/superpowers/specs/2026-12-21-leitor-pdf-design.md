@@ -65,3 +65,13 @@ Não testado: prova real, duas colunas, figuras, textos de apoio longos, mais de
 ## Fora desta etapa
 
 Links, figuras dentro das questões (a questão fica marcada), correção de redação, simulado com desconto por erro e guardar o PDF.
+
+## Como ficou a entrega 1
+
+- Partes de 5 páginas. O Kai cobra do Gemini os números que faltarem na sequência e avisa os que não vierem.
+- As respostas são lidas duas vezes; a que não bater fica em branco para a pessoa.
+- Gabarito com vários cargos: a pessoa escolhe a prova dela.
+- Limite de 6 arquivos a cada 5 minutos e 60 páginas por arquivo.
+- `material` guarda só título e rascunhos; tipo e regras entram com o edital.
+- A política de segurança do site libera WebAssembly, usado para abrir imagens de PDF escaneado.
+- Medido só com PDFs fictícios: prova normal com 59 de 59 textos e gabaritos iguais; escaneada com 34 de 59 textos iguais (por isso todas pedem conferência) e nenhuma resposta errada.
