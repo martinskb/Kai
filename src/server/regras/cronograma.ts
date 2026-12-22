@@ -14,6 +14,13 @@ const MOSTRAR = 14
 const LETRAS_POR_MINUTO = 800
 export const dataDe = (quando: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(quando)
 
+/** Matéria que vale mais que a média do estudo ganha tempo; a que vale menos cede um pouco, sem deixar de caber a leitura. */
+export function maisTempo(m: { peso: number | null }, doEstudo: { peso: number | null }[]): number {
+  const pesos = doEstudo.flatMap((x) => x.peso ?? [])
+  if (!m.peso || pesos.length < 2) return 1
+  return Math.min(1.5, Math.max(0.75, m.peso / (pesos.reduce((n, p) => n + p, 0) / pesos.length)))
+}
+
 export async function guardarCronograma(db: Db, userId: string, { semana, estudos }: z.output<typeof novoCronograma>) {
   await db.insert(rotina).values({ userId, semana }).onConflictDoUpdate({ target: rotina.userId, set: { semana } })
   await Promise.all(estudos.map((e) => db.update(estudo).set({ prova: e.prova, foraDoCronograma: !e.dentro }).where(and(eq(estudo.id, e.id), eq(estudo.userId, userId)))))
@@ -38,7 +45,8 @@ export async function verCronograma(db: Db, userId: string, agora = new Date()) 
     const estudar = medir(e) + Math.min(e.questoes.total, 20) * 1.5
     // quem já acerta quase tudo passa mais rápido
     const domina = m && m.respondidas >= 10 && m.certas / m.respondidas >= 0.8 ? 0.6 : 1
-    return Math.round(Math.min(240, Math.max(15, (estudar || 30) * domina)) / 5) * 5
+    const vale = m ? maisTempo(m, materias.filter((x) => x.estudoId === m.estudoId)) : 1
+    return Math.round(Math.min(240, Math.max(15, (estudar || 30) * domina * vale)) / 5) * 5
   }
   const filas: Fila[] = vistas.map((v) => ({
     id: v.id, prova: v.prova,

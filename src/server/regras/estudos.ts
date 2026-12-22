@@ -1,4 +1,5 @@
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
+import { ehEdital } from '../../rascunho'
 import { z } from 'zod'
 import type { Estilo } from '../leitor'
 import { conteudo, estudo, materia, material, questao, type Db } from '../db/schema'
@@ -68,7 +69,7 @@ export async function listarEstudos(db: Db, userId: string) {
   const leituras: Leitura[] = [
     ...textos.map((t) => ({ ...t, rota: `/materias/${t.materiaId}/ler/${t.id}` })),
     // o edital se consulta, não se estuda
-    ...materiais.filter((m) => m.paginas > 0 && !/edital/i.test(m.titulo)).map((m) => {
+    ...materiais.filter((m) => m.paginas > 0 && !ehEdital(m.titulo)).map((m) => {
       const lido = paginas.find((p) => p.id === m.id)
       return { estudoId: m.estudoId, materiaId: m.materiaId, lidoEm: lido?.lidoEm ?? null, rota: `/materiais/${m.id}?pagina=${lido?.paginaLida ?? 1}` }
     }),

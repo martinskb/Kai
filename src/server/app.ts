@@ -33,6 +33,7 @@ import { apagarQuestao, atualizarQuestao, criarQuestao, listarQuestoes, novaQues
 import { registrarTentativa, resumo } from './regras/tentativas'
 
 const nomeDeMateria = z.object({ nome: z.string('Informe o nome da matéria.') }, 'Informe o nome da matéria.')
+const materiaEditada = nomeDeMateria.extend({ peso: z.number('O peso vai de 1 a 100.').int('Use um número inteiro no peso.').min(1, 'O peso vai de 1 a 100.').max(100, 'O peso vai de 1 a 100.').nullable().optional() })
 const falha = { erro: 'Não deu certo. Tente de novo.' }
 const semResposta = 'Informe a resposta, ou null para deixar em branco.'
 const respostaDada = z.object({
@@ -263,8 +264,8 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string, lerDocumento:
   })
 
   app.put('/api/materias/:id', async (c) => {
-    const { nome } = nomeDeMateria.parse(await corpo(c))
-    return await renomearMateria(db, c.get('userId'), c.req.param('id'), nome) ? c.json({ nome }) : c.notFound()
+    const { nome, peso } = materiaEditada.parse(await corpo(c))
+    return await renomearMateria(db, c.get('userId'), c.req.param('id'), nome, peso) ? c.json({ nome }) : c.notFound()
   })
   app.delete('/api/materias/:id', async (c) => (await apagarMateria(db, c.get('userId'), c.req.param('id')) ? c.json({}) : c.notFound()))
   app.put('/api/materias/:id/capa', async (c) => {

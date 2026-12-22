@@ -91,7 +91,7 @@ function criarServidor(db: Db, userId: string, app: App, lerDocumento: LerDocume
     description: 'Tudo o que a pessoa estuda: cada estudo com suas matérias e materiais. "paginas" é quantas páginas de texto dá para ler (0: só as questões ficaram guardadas); "faltam" é quantas questões esperam conferência; "materia" é a matéria a que o material está ligado, ou null; "origem" é o assistente que mandou, ou null.',
   }, () => responder(async () => (await listarEstudos(db, userId)).map((e) => ({
     id: e.id, nome: e.nome, banca: e.banca, trilha: e.trilha,
-    materias: e.materias.map((m) => ({ id: m.id, nome: m.nome, conteudos: m.conteudos, questoes: m.totalQuestoes, respondidas: m.respondidas, certas: m.certas })),
+    materias: e.materias.map((m) => ({ id: m.id, nome: m.nome, peso: m.peso, conteudos: m.conteudos, questoes: m.totalQuestoes, respondidas: m.respondidas, certas: m.certas })),
     materiais: e.materiais.map(({ id, titulo, paginas, aprovadas, faltam, origem, materiaId }) => ({ id, titulo, paginas, aprovadas, faltam, origem, materia: materiaId })),
   }))))
 
@@ -241,9 +241,9 @@ function criarServidor(db: Db, userId: string, app: App, lerDocumento: LerDocume
   servidor.registerTool('criar_materia', {
     title: 'Criar matéria', annotations: escrevendo,
     description: 'Cria uma matéria vazia dentro de um estudo. Veja antes se ela já não existe.',
-    inputSchema: z.object({ estudo: id('do estudo'), nome: z.string().trim().min(1).max(80) }),
-  }, ({ estudo, nome }) => mudar(async () => {
-    const feita = await criarMateria(db, userId, estudo, nome)
+    inputSchema: z.object({ estudo: id('do estudo'), nome: z.string().trim().min(1).max(80), peso: z.number().int().min(1).max(100).optional().describe('Quanto ela vale na prova, em %, só se o edital ou o guia oficial disser') }),
+  }, ({ estudo, nome, peso }) => mudar(async () => {
+    const feita = await criarMateria(db, userId, estudo, nome, peso)
     if (!feita) throw naoAchei()
     return { id: feita.id, nome: feita.nome }
   }))

@@ -9,12 +9,13 @@ import { definirTrilha, leiturasDoEstudo } from './regras/trilha'
 import { RegraInvalida } from './regras/questoes'
 
 const PACIENCIA = { limiteMs: 90_000, esperas: [3000, 12_000, 30_000], insistir: true }
+const N = { type: 'NUMBER' }
 const acentos = 'Escreva em português do Brasil, com acentos e cedilha.'
 
 export const pedidoDoEdital = z.object({ cargo: z.string().trim().max(300).optional() })
 const nome = z.string().trim().min(1).max(80)
 export const programa = z.object({
-  materias: z.array(z.object({ nome, topicos: z.array(z.string().trim().min(1).max(600)).max(40) })).min(1, 'Escolha ao menos uma matéria.').max(40),
+  materias: z.array(z.object({ nome, topicos: z.array(z.string().trim().min(1).max(600)).max(40), peso: z.number().int().min(1).max(100).optional() })).min(1, 'Escolha ao menos uma matéria.').max(40),
 }, 'Escolha as matérias.')
 
 /** Nulo quando o material não é da pessoa. shortcut: manda o texto inteiro (uns 80 mil tokens em 70 páginas); recortar o anexo se o limite por minuto apertar. */
@@ -22,6 +23,17 @@ async function textoDe(db: Db, userId: string, id: string) {
   const paginas = await db.select({ texto: pagina.texto }).from(pagina).innerJoin(material, eq(material.id, pagina.materialId))
     .where(and(eq(material.id, id), eq(material.userId, userId))).orderBy(asc(pagina.numero))
   return paginas.map((p) => p.texto).join('\n').slice(0, 700_000)
+}
+
+const numero = z.number().nonnegative().catch(0).default(0)
+/** Em % da prova. A do arquivo vale; sem ela, questões vezes pontos, só quando todas as matérias têm: com metade, a conta mentiria. */
+export function pesos(materias: { porcento: number; questoes: number; pontos: number }[]): (number | undefined)[] {
+  const limpo = (n: number) => (n > 0 ? Math.min(100, Math.max(1, Math.round(n))) : undefined)
+  if (materias.some((m) => m.porcento > 0)) return materias.map((m) => limpo(m.porcento))
+  if (!materias.every((m) => m.questoes > 0)) return materias.map(() => undefined)
+  const valor = materias.map((m) => m.questoes * (m.pontos || 1))
+  const total = valor.reduce((n, v) => n + v, 0)
+  return valor.map((v) => limpo((v / total) * 100))
 }
 
 /** Sem cargo escolhido, só os cargos: com vários, as matérias mudam de um para outro. */
@@ -37,16 +49,19 @@ export async function lerEdital(db: Db, chaveGemini: string | undefined, userId:
       }))
       if (cargos.length > 1) return { cargos: [...new Set(cargos.map((c) => c.trim()).filter(Boolean))].slice(0, 100) }
     }
-    const lido = z.object({ tipo: z.enum(['certo_errado', 'multipla']), banca: z.string().default(''), materias: z.array(z.object({ nome: z.string(), topicos: z.array(z.string()) })) }).parse(await perguntar(chave, {
+    const lido = z.object({ tipo: z.enum(['certo_errado', 'multipla']), banca: z.string().default(''), materias: z.array(z.object({ nome: z.string(), topicos: z.array(z.string()), porcento: numero, questoes: numero, pontos: numero })) }).parse(await perguntar(chave, {
       partes: partes(`Copie o conteúdo programático${cargo ? ` do cargo ${JSON.stringify(cargo)}: as matérias comuns a todos e as específicas dele, sem as dos outros` : ''}.
 materias: uma por disciplina, na ordem do edital. nome: curto, até 80 letras.
-topicos: o que o edital lista nela, com as palavras dele. Junte os subitens no tópico a que pertencem; no máximo 25 por matéria. Não acrescente nada.
+topicos: o que o edital lista nela, com as palavras dele, sem o número da tarefa. Junte os subitens no tópico a que pertencem; no máximo 25 por matéria. Não acrescente nada.
+porcento: quanto da prova é dela, só se o arquivo disser em %; numa faixa, o meio. questoes: quantas questões ela tem. pontos: quanto vale cada questão dela. O que o arquivo não disser é 0: não calcule nem divida um total entre as matérias.
+No guia de uma certificação, cada domínio é uma matéria.
 tipo: como são as questões objetivas da prova: certo_errado ou multipla.
 banca: nome curto de quem organiza a prova, como Cebraspe ou FGV; vazio se o edital não disser.
 Se o arquivo não trouxer conteúdo programático, materias vazia.`),
-      schema: objeto({ tipo: { type: 'STRING', enum: ['certo_errado', 'multipla'] }, banca: S, materias: lista(objeto({ nome: S, topicos: lista(S) })) }), ...PACIENCIA, maximo: 30_000,
+      schema: objeto({ tipo: { type: 'STRING', enum: ['certo_errado', 'multipla'] }, banca: S, materias: lista(objeto({ nome: S, topicos: lista(S), porcento: N, questoes: N, pontos: N })) }), ...PACIENCIA, maximo: 30_000,
     }))
-    const materias = lido.materias.map((m) => ({ nome: m.nome.trim().slice(0, 80), topicos: m.topicos.map((t) => t.trim().slice(0, 600)).filter(Boolean).slice(0, 40) })).filter((m) => m.nome).slice(0, 40)
+    const valem = pesos(lido.materias)
+    const materias = lido.materias.map((m, i) => ({ nome: m.nome.trim().slice(0, 80), topicos: m.topicos.map((t) => t.trim().slice(0, 600)).filter(Boolean).slice(0, 40), peso: valem[i] })).filter((m) => m.nome).slice(0, 40)
     if (materias.length === 0) throw new RegraInvalida('Não achei o conteúdo programático neste arquivo. Veja se ele está em um anexo separado.')
     // a que a pessoa escreveu vale mais
     const banca = lido.banca.trim().slice(0, 60)
@@ -61,13 +76,14 @@ Se o arquivo não trouxer conteúdo programático, materias vazia.`),
 /** Cria as que faltam e guarda os tópicos nas que já existem com o mesmo nome. Quem chama confere que o estudo é da pessoa. */
 export async function criarPrograma(db: Db, userId: string, estudoId: string, { materias }: z.output<typeof programa>) {
   const igual = (n: string) => n.trim().toLowerCase()
-  const antes = new Map((await listarMaterias(db, userId)).filter((m) => m.estudoId === estudoId).map((m) => [igual(m.nome), m.id]))
+  const antes = new Map((await listarMaterias(db, userId)).filter((m) => m.estudoId === estudoId).map((m) => [igual(m.nome), m]))
   const unicas = [...new Map(materias.map((m) => [igual(m.nome), m])).values()]
   const novas = unicas.filter((m) => !antes.has(igual(m.nome)))
   if (novas.length > 0) await db.insert(materia).values(novas.map((m) => ({ ...m, userId, estudoId })))
   for (const m of unicas) {
-    const id = antes.get(igual(m.nome))
-    if (id) await db.update(materia).set({ topicos: m.topicos }).where(and(eq(materia.id, id), eq(materia.userId, userId)))
+    const ja = antes.get(igual(m.nome))
+    // o peso que já está lá pode ser o que a pessoa escreveu
+    if (ja) await db.update(materia).set({ topicos: m.topicos, peso: ja.peso ?? m.peso }).where(and(eq(materia.id, ja.id), eq(materia.userId, userId)))
   }
   return (await listarMaterias(db, userId)).filter((m) => m.estudoId === estudoId && unicas.some((u) => igual(u.nome) === igual(m.nome)))
     .map((m) => ({ id: m.id, nome: m.nome, conteudos: m.conteudos, questoes: m.totalQuestoes }))

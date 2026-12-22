@@ -5,7 +5,9 @@ import { criarConta } from '../src/server/contas'
 import { readFileSync } from 'node:fs'
 import { sql } from 'drizzle-orm'
 import { somarDias } from '../src/cronograma'
-import { dataDe } from '../src/server/regras/cronograma'
+import { dataDe, maisTempo } from '../src/server/regras/cronograma'
+import { ehEdital } from '../src/rascunho'
+import { pesos } from '../src/server/edital'
 import { perguntarComAcento } from '../src/server/gemini'
 import { abrirBanco } from '../src/server/db/local'
 import { conteudo } from '../src/server/db/schema'
@@ -315,4 +317,44 @@ test('questão errada vira ficha, volta conforme a resposta e é só da pessoa',
   await db.execute(sql.raw(readFileSync('drizzle/0018_revisao.sql', 'utf8').split('--> statement-breakpoint').at(-1)!))
   expect(await fichas()).toEqual([[errada, 1, dia(0)]])
   expect(await erros()).toEqual({ total: 1, hoje: 1 })
+})
+
+test('peso: vem em % ou das questões de cada matéria, e metade dos números não vale', () => {
+  const m = (porcento: number, questoes = 0, pontos = 0) => ({ porcento, questoes, pontos })
+  expect(pesos([m(30), m(27.5), m(0)])).toEqual([30, 28, undefined])
+  // 20 questões de 1 ponto e 30 de 2
+  expect(pesos([m(0, 20, 1), m(0, 30, 2)])).toEqual([25, 75])
+  expect(pesos([m(0, 20), m(0)])).toEqual([undefined, undefined])
+  expect(['Edital 1', 'AWS_Exam-Guide.pdf', 'Guia da prova CLF-C02'].every(ehEdital)).toBe(true)
+  expect(ehEdital('Guia de estudo')).toBe(false)
+  const dela = (peso: number | null) => ({ peso })
+  expect(maisTempo(dela(40), [dela(40), dela(20), dela(null)])).toBeCloseTo(4 / 3)
+  expect([maisTempo(dela(90), [dela(90), dela(10)]), maisTempo(dela(10), [dela(90), dela(10)])]).toEqual([1.5, 0.75])
+  expect([maisTempo(dela(null), [dela(90), dela(10)]), maisTempo(dela(90), [dela(90)])]).toEqual([1, 1])
+})
+
+test('peso do guia chega ao cronograma, e o que a pessoa escreveu fica', async () => {
+  const { id: estudo } = (await pedir('/api/estudos', { nome: 'Certificação' }, maria)).corpo
+  const { id: guia } = (await pedir('/api/materiais', { estudo, titulo: 'Guia da prova', rascunhos: [], paginas: ['Domínio 1: 60%'] }, maria)).corpo
+  const materias = [{ nome: 'Redes', topicos: [], porcento: 60 }, { nome: 'Custos', topicos: [], porcento: 20 }]
+  gemini({ cargos: [] }, { tipo: 'multipla', materias })
+  const lido = (await pedir(`/api/materiais/${guia}/edital`, {}, maria)).corpo
+  expect(lido.materias.map((m: { peso: number }) => m.peso)).toEqual([60, 20])
+  const criar = () => pedir(`/api/estudos/${estudo}/programa`, { materias: lido.materias }, maria)
+  const [custos, redes] = (await criar()).corpo as { id: string }[]
+  await pedir(`/api/estudos/${estudo}/trilha`, { etapas: [{ titulo: 'Um', materia: redes.id }, { titulo: 'Dois', materia: custos.id }] }, maria, 'PUT')
+  await pedir('/api/cronograma', { semana: [240, 240, 240, 240, 240, 240, 240], estudos: [{ id: estudo, dentro: true, prova: null }] }, maria, 'PUT')
+  const minutos = async () => (await pedir('/api/cronograma', undefined, maria)).corpo.dias[0].blocos.filter((b: { estudo: string }) => b.estudo === estudo).map((b: { minutos: number }) => b.minutos)
+  expect(await minutos()).toEqual([45, 25])
+
+  const mudar = (corpo: object, cookie = maria) => pedir(`/api/materias/${redes.id}`, { nome: 'Redes', ...corpo }, cookie, 'PUT')
+  const peso = async () => (await pedir('/api/materias', undefined, maria)).corpo.find((m: { id: string }) => m.id === redes.id).peso
+  expect((await mudar({ peso: 10 })).status).toBe(200)
+  await criar()
+  await mudar({})
+  expect(await peso()).toBe(10)
+  expect((await mudar({ peso: 101 })).status).toBe(400)
+  expect((await mudar({ peso: 50 }, kaio)).status).toBe(404)
+  await mudar({ peso: null })
+  expect(await peso()).toBeNull()
 })

@@ -124,7 +124,7 @@ export function Montar() {
           <p>Achei {programa.materias.length === 1 ? 'uma matéria' : `${programa.materias.length} matérias`}. Desmarque o que não quiser.</p>
           <ul className="fichas">
             {programa.materias.map((m, i) => (
-              <li key={i}><label><input type="checkbox" name="materia" value={i} defaultChecked /><b>{m.nome}</b><small>{m.topicos.length} {m.topicos.length === 1 ? 'tópico' : 'tópicos'}</small></label></li>
+              <li key={i}><label><input type="checkbox" name="materia" value={i} defaultChecked /><b>{m.nome}</b><small>{m.topicos.length} {m.topicos.length === 1 ? 'tópico' : 'tópicos'}{m.peso && `, ${m.peso}%`}</small></label></li>
             ))}
           </ul>
           <p className="acoes">

@@ -1,0 +1,1 @@
+ALTER TABLE "materia" ADD COLUMN "peso" integer;

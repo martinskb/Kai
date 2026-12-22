@@ -14,8 +14,8 @@ export const descobrirTipo = (chaveGemini: string | undefined, { nome, total, in
     const lido = z.object({ tipo: z.enum(TIPOS_DE_PDF), titulo: z.string().trim(), materia: z.string().trim() }).parse(await perguntar(chave, {
       partes: [{ text: `${DADO}
 Diga o que é este arquivo, pelas primeiras páginas dele.
-tipo: edital (de concurso ou seleção); prova (prova ou lista com questões para responder); gabarito (só as respostas); lei (lei, decreto, resolução, súmula); livro (livro ou apostila com capítulos); texto (artigo, resumo, aula ou outro texto para estudar).
-titulo: como a pessoa chamaria o arquivo, até 80 letras. Lei com número e ano; livro sem o autor.
+tipo: edital (de concurso ou seleção, ou o guia oficial de uma certificação); prova (prova ou lista com questões para responder); gabarito (só as respostas); lei (lei, decreto, resolução, súmula); livro (livro ou apostila com capítulos); texto (artigo, resumo, aula ou outro texto para estudar).
+titulo: como a pessoa chamaria o arquivo, até 80 letras. Lei com número e ano; livro sem o autor; edital começa com "Edital", ou "Guia da prova" se for de certificação.
 materia: a matéria a que ele pertence, só se for uma desta lista, igual ao que está nela; senão, vazio: ${JSON.stringify(materias.slice(0, 60))}
 
 Arquivo ${JSON.stringify(nome)}, ${total} páginas.${indice.length ? `\nÍndice: ${JSON.stringify(indice)}` : ''}

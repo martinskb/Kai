@@ -8,6 +8,9 @@ export type QuestaoLida = {
 /** `trecho`: a frase do PDF que sustenta a questão. `confere`: respondida de novo, às cegas, deu a mesma resposta. */
 export type QuestaoCriada = Omit<QuestaoLida, 'numero' | 'figura'> & { explicacao: string; trecho: string; confere: boolean }
 export const TIPOS_DE_PDF = ['edital', 'prova', 'gabarito', 'lei', 'livro', 'texto'] as const
+/** O título diz que é o edital de um concurso ou o guia oficial de uma certificação. O banco usa a mesma expressão. */
+export const EDITAL = 'edital|exam.?guide|guia.{1,8}(prova|exame|certifica)'
+export const ehEdital = (titulo: string) => new RegExp(EDITAL, 'i').test(titulo)
 export type TipoDePdf = (typeof TIPOS_DE_PDF)[number]
 
 /** O assunto da questão e onde ele está explicado. No livro, é o capítulo. */

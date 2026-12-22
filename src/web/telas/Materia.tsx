@@ -53,6 +53,7 @@ export function Materia() {
         <div>
           <h1 className="nome">{materia.nome}</h1>
           <p className="aviso">{materia.totalQuestoes === 0 ? (materia.conteudos ? '' : 'sem questões') : `${materia.certas} de ${materia.totalQuestoes} certas`}</p>
+          {materia.peso && <p className="aviso">Vale {materia.peso}% da prova</p>}
         </div>
         <Mais {...daMateria(materia, { aoTrocar: recarregar, aoApagar: () => void irPara(`/estudos/${materia.estudoId}`, { replace: true }) })} />
       </section>

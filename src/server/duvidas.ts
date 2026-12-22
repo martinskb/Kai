@@ -1,4 +1,5 @@
-import { and, desc, eq, notIlike, sql } from 'drizzle-orm'
+import { and, desc, eq, not, sql } from 'drizzle-orm'
+import { EDITAL } from '../rascunho'
 import { z } from 'zod'
 import { conteudo, duvida, estudo, material, materia, pagina, paraBuscar, type Db, type Fonte } from './db/schema'
 import { perguntar } from './gemini'
@@ -20,7 +21,7 @@ export async function procurar(db: Db, userId: string, estudoId: string, pergunt
   const [paginas, conteudos] = await Promise.all([
     db.select({ material: material.id, titulo: material.titulo, materia: material.materiaId, pagina: pagina.numero, texto: sql<string>`left(${pagina.texto}, 20000)` })
       .from(pagina).innerJoin(material, eq(material.id, pagina.materialId))
-      .where(and(eq(material.userId, userId), eq(material.estudoId, estudoId), semEdital ? notIlike(material.titulo, '%edital%') : undefined, achou(pagina.texto))).orderBy(nota(pagina.texto)).limit(8),
+      .where(and(eq(material.userId, userId), eq(material.estudoId, estudoId), semEdital ? not(sql`${material.titulo} ~* ${EDITAL}`) : undefined, achou(pagina.texto))).orderBy(nota(pagina.texto)).limit(8),
     db.select({ conteudo: conteudo.id, titulo: conteudo.titulo, materia: materia.id, texto: conteudo.texto })
       .from(conteudo).innerJoin(materia, eq(materia.id, conteudo.materiaId))
       .where(and(eq(materia.userId, userId), eq(materia.estudoId, estudoId), achou(conteudo.texto))).orderBy(nota(conteudo.texto)).limit(8),

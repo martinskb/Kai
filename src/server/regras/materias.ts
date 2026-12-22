@@ -21,16 +21,17 @@ function nomeLimpo(nome: string): string {
 }
 
 /** Nulo quando o estudo não é da pessoa. */
-export async function criarMateria(db: Db, userId: string, estudoId: string, nome: string): Promise<Materia | null> {
+export async function criarMateria(db: Db, userId: string, estudoId: string, nome: string, peso?: number): Promise<Materia | null> {
   const limpo = nomeLimpo(nome)
   const [dono] = await db.select({ id: estudo.id }).from(estudo).where(and(eq(estudo.id, estudoId), eq(estudo.userId, userId)))
   if (!dono) return null
-  const [nova] = await db.insert(materia).values({ userId, estudoId, nome: limpo }).returning()
+  const [nova] = await db.insert(materia).values({ userId, estudoId, nome: limpo, peso }).returning()
   return nova
 }
 
-export const renomearMateria = async (db: Db, userId: string, id: string, nome: string): Promise<boolean> =>
-  (await db.update(materia).set({ nome: nomeLimpo(nome) }).where(daPessoa(userId, id)).returning({ id: materia.id })).length > 0
+/** Sem peso no pedido, o que está fica; nulo, sai. */
+export const renomearMateria = async (db: Db, userId: string, id: string, nome: string, peso?: number | null): Promise<boolean> =>
+  (await db.update(materia).set({ nome: nomeLimpo(nome), peso }).where(daPessoa(userId, id)).returning({ id: materia.id })).length > 0
 
 /** Leva junto as questões e as respostas. */
 export const apagarMateria = async (db: Db, userId: string, id: string): Promise<boolean> =>
@@ -47,7 +48,7 @@ export async function trocarCapa(db: Db, userId: string, id: string, capa: z.out
 /** `respondidas` e `certas` olham só a última resposta de cada questão, sem contar as em branco. */
 export async function listarMaterias(
   db: Db, userId: string,
-): Promise<{ id: string; estudoId: string; nome: string; desenho: Desenho | null; cor: Cor | null; totalQuestoes: number; respondidas: number; certas: number; respondidaEm: Date | null; topicos: string[] | null; conteudos: number }[]> {
+): Promise<{ id: string; estudoId: string; nome: string; desenho: Desenho | null; cor: Cor | null; totalQuestoes: number; respondidas: number; certas: number; respondidaEm: Date | null; topicos: string[] | null; peso: number | null; conteudos: number }[]> {
   const ultima = db
     .selectDistinctOn([tentativa.questaoId], { questaoId: tentativa.questaoId, resposta: tentativa.resposta, em: tentativa.respondidaEm })
     .from(tentativa)
@@ -56,7 +57,7 @@ export async function listarMaterias(
     .as('ultima')
   const linhas = await db
     .select({
-      id: materia.id, estudoId: materia.estudoId, nome: materia.nome, desenho: materia.desenho, cor: materia.cor, topicos: materia.topicos, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
+      id: materia.id, estudoId: materia.estudoId, nome: materia.nome, desenho: materia.desenho, cor: materia.cor, topicos: materia.topicos, peso: materia.peso, totalQuestoes: count(questao.id), respondidas: count(ultima.questaoId),
       certas: sql`count(*) filter (where ${ultima.resposta} = ${questao.gabarito})`.mapWith(Number),
       respondidaEm: max(ultima.em),
       // o que há para ler nela: textos, links e materiais ligados

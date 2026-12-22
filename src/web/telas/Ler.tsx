@@ -1,3 +1,4 @@
+import { ehEdital } from '../../rascunho'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { buscarConteudo } from '../../server/regras/conteudos'
@@ -67,7 +68,7 @@ export function LerMaterial() {
       {materia ? <Link className="volta" to={`/materias/${materia.id}`}>{materia.nome}</Link> : <Link className="volta" to={`/estudos/${dados.estudoId}`}>{estudo?.nome ?? 'Estudo'}</Link>}
       <h1 className="nome">{dados.titulo}</h1>
       <Veio origem={dados.origem} escrito />
-      {/edital/i.test(dados.titulo) && <p className="acoes"><Link className="botao principal" to={`/materiais/${id}/edital`}>Montar o estudo</Link></p>}
+      {ehEdital(dados.titulo) && <p className="acoes"><Link className="botao principal" to={`/materiais/${id}/edital`}>Montar o estudo</Link></p>}
       {dados.capitulos && <p className="acoes"><Link className="botao" to={`/materiais/${id}/livro`}>Capítulos</Link></p>}
       {!!estudo?.materias.length && !dados.capitulos && (
         <label className="da-materia">Matéria

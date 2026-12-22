@@ -46,6 +46,8 @@ export const materia = pgTable('materia', {
   cor: text({ enum: CORES }),
   // o que o edital cobra desta matéria
   topicos: jsonb().$type<string[]>(),
+  // quanto vale na prova, em %
+  peso: integer(),
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.userId), index().on(t.estudoId)])
 
