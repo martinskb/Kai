@@ -1,14 +1,25 @@
-import type { ReactNode } from 'react'
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Adicionar, Comeco, espera, EXEMPLO, novoEstudo } from '../adicionar'
 import { CapaQueAnda } from '../capa'
 import { Erro, Esqueleto } from '../comum'
 import { Conectados } from '../conexoes'
 import { doEstudo, Segurar } from '../opcoes'
-import { cumprimento, fraseDoDia } from '../frases'
+import { cumprimento, sortearFrase } from '../frases'
 import { situacao, totais, useEstudos, type Estudo } from '../estudos'
 
 const Capa = ({ estudo }: { estudo: Estudo }) => <CapaQueAnda materia={{ ...estudo, ...totais(estudo) }} />
+
+/** As palavras chegam uma a uma; o espaço delas já está guardado, então nada pula. */
+function Frase() {
+  const [{ texto, de }] = useState(sortearFrase)
+  return (
+    <p className="frase">
+      {texto.split(' ').map((palavra, i) => <Fragment key={i}><span style={{ '--i': i } as CSSProperties}>{palavra}</span> </Fragment>)}
+      {de && <small style={{ '--i': texto.split(' ').length + 3 } as CSSProperties}>{de}</small>}
+    </p>
+  )
+}
 
 export function Inicio({ usuario }: { usuario: string }) {
   const { dados, erro, recarregar } = useEstudos()
@@ -26,7 +37,7 @@ export function Inicio({ usuario }: { usuario: string }) {
   const novo = <Adicionar className="estudo" pergunta="O que você quer estudar?" exemplo={EXEMPLO} maximo={120} criar={criar} comPdf={comPdf}><b>Novo estudo</b></Adicionar>
   return (
     <div className="estudos">
-      <div className="titulo-e-selo"><div><h1>{cumprimento(new Date().getHours())}, <span className="nome">{usuario}</span></h1><p>{fraseDoDia(new Date())}</p></div><Conectados /></div>
+      <div className="titulo-e-selo"><div><h1>{cumprimento(new Date().getHours())}, <span className="nome">{usuario}</span></h1><Frase /></div><Conectados /></div>
       <div className={outros.length ? 'grade' : 'grade so-um'}>
         <Segurar como="article" className="estudo" opcoes={doEstudo(ultimo, { aoTrocar: recarregar })}>
           <Capa estudo={ultimo} />

@@ -453,16 +453,16 @@ legend { font-weight: 600; margin-bottom: .5rem; }
 
 /* entrada e início vazio */
 .porta { margin: 0; gap: 0; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto auto 1fr; }
-form.porta { display: grid; }
-.porta h1 { margin: 1.5rem 1.25rem 0; font-size: min(1.45rem, 5.6vw); white-space: nowrap; text-align: center; }
-.porta .painel { align-self: start; width: min(100% - 2.5rem, 24rem); margin: 1.25rem auto; padding: 1.25rem; border-radius: var(--canto); background: var(--superficie); box-shadow: var(--fio); }
+form.porta { display: grid; overflow: clip; background: linear-gradient(160deg, var(--tom), var(--tom-fundo)); }
+.porta h1 { position: relative; color: #fff; margin: 1.5rem 1.25rem 0; font-size: min(1.45rem, 5.6vw); white-space: nowrap; text-align: center; }
+.porta .painel { position: relative; align-self: start; width: min(100% - 2.5rem, 24rem); margin: 1.25rem auto; padding: 1.25rem; border-radius: var(--canto); background: oklch(from var(--barra) l c h / .96); box-shadow: var(--fio), 0 24px 60px #0000004d; }
 .porta .painel label:not(:first-child) { margin-top: 1rem; }
 .porta .painel input { width: 100%; margin-top: .35rem; min-height: 3rem; }
 .porta .painel .erro { margin: 1rem 0 0; }
 .porta .painel .continuar { width: 100%; min-height: 3rem; margin: 1.25rem 0 0; justify-content: center; text-align: center; }
-.vitrine { position: relative; overflow: hidden; height: 38dvh; background: linear-gradient(160deg, var(--tom), var(--tom-fundo)); color: #fff; --ponto: #fff; }
+.vitrine { position: relative; height: 38dvh; color: #fff; --ponto: #fff; }
 .vitrine .logo { position: absolute; top: calc(1.5rem + env(safe-area-inset-top)); left: 1.5rem; height: 3.25rem; }
-.subida { position: absolute; inset: auto 0 0; width: 100%; height: auto; display: block; }
+.subida { position: absolute; inset: auto 0 0; width: 100%; height: auto; display: block; overflow: visible; }
 .subida rect { fill: #0000002e; transition: fill .5s ease-out; }
 .subida .aceso { fill: #ffffff2b; }
 .subida g rect { fill: #fff; transform-box: fill-box; transform-origin: center; }
@@ -471,7 +471,6 @@ form.porta { display: grid; }
 .ponto-pula { transition: translate .12s ease-out; }
 .subida > rect { animation: erguer .6s calc(var(--i) * 60ms) cubic-bezier(.2, 0, 0, 1) backwards; }
 .subida > g { animation: surgir .3s .6s ease-out backwards; }
-.festa { overflow: visible; }
 .festa > rect { animation: brilhar .5s calc(var(--i) * 45ms + .15s) ease-out; }
 .festa .ponto-gira { animation: saltar .7s .15s cubic-bezier(.3, 0, .3, 1) both; }
 .festa .onda { fill: none; stroke: #fff; stroke-width: 5; animation: espalhar .65s calc(var(--i) * 130ms + .3s) ease-out both; }
@@ -484,7 +483,7 @@ button.continuar { border: 0; cursor: pointer; }
 @media (min-width: 56rem) {
   .porta { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
   /* a frase fica com a logo, no vazio acima da escada */
-  .porta h1 { grid-area: 1 / 1; z-index: 1; align-self: start; margin: 10.5rem 0 0 3rem; color: #fff; font-size: clamp(2.25rem, 3.6vw, 4rem); line-height: 1.05; letter-spacing: -.02em; text-align: left; animation: surgir .5s .25s ease-out backwards; }
+  .porta h1 { grid-area: 1 / 1; z-index: 1; align-self: start; margin: 10.5rem 0 0 3rem; font-size: clamp(2.25rem, 3.6vw, 4rem); line-height: 1.05; letter-spacing: -.02em; text-align: left; animation: surgir .5s .25s ease-out backwards; }
   .porta h1 span { display: block; }
   .vitrine { grid-area: 1 / 1; }
   .porta .painel { grid-area: 1 / 2; align-self: center; padding: 2rem; }
@@ -828,3 +827,6 @@ option { border-radius: calc(var(--canto) - 4px); }
 @media (hover: hover) { .ajustes section:not(.em-andamento) .fichas :is(a, button):hover { background: var(--campo); } }
 @media (min-width: 56rem) { .ajustes h2 { margin-top: 0; } }
 .titulo-e-selo p { margin: .2rem 0 0; color: var(--fraco); }
+.frase :is(span, small) { display: inline-block; animation: revelar .5s calc(.35s + var(--i) * 70ms) ease-out backwards; }
+.frase small { margin-left: .35rem; font-size: .85em; opacity: .8; }
+@keyframes revelar { from { opacity: 0; filter: blur(4px); translate: 0 6px; } }

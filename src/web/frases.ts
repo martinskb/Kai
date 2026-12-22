@@ -1,4 +1,6 @@
-const FRASES = [
+type Frase = { texto: string; de?: string }
+
+const PROPRIAS = [
   'Um pouco por dia vira muito.',
   'Hoje conta, mesmo que seja pouco.',
   'Você já sabe mais do que ontem.',
@@ -29,8 +31,93 @@ const FRASES = [
   'O que parece muito cabe em vários dias.',
   'Leia, feche e tente explicar.',
   'Sua próxima versão começa no próximo passo.',
+  'Um capítulo hoje, outro amanhã.',
+  'O cansaço passa, o que você aprendeu fica.',
+  'Você só precisa ganhar de ontem.',
+  'Abra o material. O resto vem.',
+  'Vinte minutos agora valem mais que duas horas amanhã.',
+  'Todo mundo que sabe já não soube.',
+  'Hoje é um bom dia para acertar uma que você errava.',
+  'Comece torto, mas comece.',
+  'O plano funciona se você aparecer.',
+  'Quem revisa dorme tranquilo.',
+  'Caia sete vezes, levante oito.',
+  'Até macaco cai da árvore.',
+  'Até uma pedra fria esquenta com três anos sentado nela.',
+  'O sapo no fundo do poço não conhece o mar.',
+  'Pouco a pouco, o pássaro faz o ninho.',
+  'Grandes carvalhos nascem de pequenas bolotas.',
+  'Mar calmo nunca fez bom marinheiro.',
+  'Água mole em pedra dura tanto bate até que fura.',
+  'De grão em grão, a galinha enche o papo.',
+  'Devagar se vai ao longe.',
+  'Quem não arrisca não petisca.',
+  'Roma não foi feita em um dia.',
+  'O saber não ocupa lugar.',
+  'Errando é que se aprende.',
+  'Conhece-te a ti mesmo.',
 ]
 
+// falas de filme e anime em português aproximado: a dublagem muda de uma versão para outra
+const CITACOES: [texto: string, de: string][] = [
+  ['Uma jornada de mil léguas começa com um passo.', 'Lao Tsé'],
+  ['Só sei que nada sei.', 'Sócrates'],
+  ['Dê-me um ponto de apoio e moverei o mundo.', 'Arquimedes'],
+  ['A vida é curta, a arte é longa.', 'Hipócrates'],
+  ['Nada grande se faz de repente, nem um cacho de uvas.', 'Epicteto'],
+  ['O obstáculo no caminho vira o caminho.', 'Marco Aurélio'],
+  ['Enquanto a gente adia, a vida passa.', 'Sêneca'],
+  ['Não temos pouco tempo. Nós é que perdemos muito.', 'Sêneca'],
+  ['É porque não ousamos que as coisas são difíceis.', 'Sêneca'],
+  ['A sorte ajuda quem ousa.', 'Virgílio'],
+  ['O trabalho persistente vence tudo.', 'Virgílio'],
+  ['Quem começou já fez metade.', 'Horácio'],
+  ['Ouse saber.', 'Horácio'],
+  ['A gota cava a pedra.', 'Ovídio'],
+  ['Aprender e praticar sempre: não é uma alegria?', 'Confúcio'],
+  ['Aprender sem pensar é perder tempo.', 'Confúcio'],
+  ['Se vi mais longe, foi por estar sobre ombros de gigantes.', 'Isaac Newton'],
+  ['Não basta ter boa cabeça, o principal é usá-la bem.', 'Descartes'],
+  ['O acaso só favorece a mente preparada.', 'Louis Pasteur'],
+  ['Gênio é 1% inspiração e 99% transpiração.', 'Thomas Edison'],
+  ['O que não me mata me fortalece.', 'Nietzsche'],
+  ['Nossas dúvidas nos fazem perder o que poderíamos ganhar.', 'Shakespeare'],
+  ['Tudo vale a pena se a alma não é pequena.', 'Fernando Pessoa'],
+  ['Para ser grande, sê inteiro.', 'Ricardo Reis'],
+  ['Caminhante, não há caminho: o caminho se faz ao andar.', 'Antonio Machado'],
+  ['Não chores, meu filho; viver é lutar.', 'Gonçalves Dias'],
+  ['O que a vida quer da gente é coragem.', 'Guimarães Rosa'],
+  ['Faça ou não faça. Tentativa não há.', 'Yoda'],
+  ['O maior professor, o fracasso é.', 'Yoda'],
+  ['Continue a nadar.', 'Dory'],
+  ['Ao infinito e além!', 'Buzz'],
+  ['Qualquer um pode cozinhar.', 'Gusteau'],
+  ['Por que caímos? Para aprender a levantar.', 'Thomas Wayne'],
+  ['Eu posso fazer isso o dia todo.', 'Capitão América'],
+  ['Eu nunca vou desistir. Esse é o meu jeito ninja!', 'Naruto'],
+  ['Eu vou ser o Rei dos Piratas!', 'Luffy'],
+  ['Vá além! Plus Ultra!', 'All Might'],
+  ['Não desistir é a minha magia!', 'Asta'],
+  ['Se não lutar, não dá para vencer.', 'Eren'],
+  ['Levante e ande. Você tem duas pernas para isso.', 'Edward'],
+  ['Acredite no eu que acredita em você.', 'Kamina'],
+  ['Sou só uma engrenagem. Vou matar maldições até enferrujar.', 'Itadori'],
+  ['Incendeie o seu coração.', 'Rengoku'],
+  ['Se você desistir, o jogo acaba aí.', 'Anzai'],
+  ['Vai dar tudo certo!', 'Sakura'],
+  ['O talento floresce, o instinto se lapida.', 'Oikawa'],
+  ['É mais de oito mil!', 'Vegeta'],
+]
+
+export const FRASES: Frase[] = [...PROPRIAS.map((texto) => ({ texto })), ...CITACOES.map(([texto, de]) => ({ texto, de }))]
+
 export const cumprimento = (hora: number) => (hora >= 5 && hora < 12 ? 'Bom dia' : hora >= 12 && hora < 18 ? 'Boa tarde' : 'Boa noite')
-/** Uma por dia, na ordem: a mesma o dia inteiro, e só repete depois de passar por todas. */
-export const fraseDoDia = (agora: Date) => FRASES[Math.floor((agora.getTime() - agora.getTimezoneOffset() * 60_000) / 86_400_000) % FRASES.length]
+
+let ultima = -1
+/** Uma ao acaso, nunca a mesma duas vezes seguidas. */
+export function sortearFrase(): Frase {
+  let i = Math.floor(Math.random() * FRASES.length)
+  if (i === ultima) i = (i + 1) % FRASES.length
+  ultima = i
+  return FRASES[i]
+}
