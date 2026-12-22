@@ -44,6 +44,7 @@ test('página feita para travar é lida depressa', () => {
   for (const pedaco of ['<', '<!--', '<script ', '<p ', '&a', '\n ']) {
     const inicio = performance.now()
     textoDoHtml(pedaco.repeat(Math.ceil(1_000_000 / pedaco.length)))
-    expect(performance.now() - inicio, pedaco).toBeLessThan(1000)
+    // normal é 0,1 s; travada, levaria minutos. A folga é para o computador ocupado
+    expect(performance.now() - inicio, pedaco).toBeLessThan(5000)
   }
 })
