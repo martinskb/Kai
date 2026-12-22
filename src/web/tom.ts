@@ -34,6 +34,7 @@ export async function pingar(de: Element, tom: Tom) {
   tinta.style.background = `radial-gradient(closest-side, ${alto} 90%, transparent)`
   gota.append(tinta)
   document.body.append(gota)
+  const logos = document.querySelectorAll<SVGElement>('.logo')
   // o botão afunda, incha e solta a gota
   de.animate({ scale: [1, 0.86, 1.12, 1] }, { duration: 600, easing: 'ease-in-out' })
   // o último zero segura a tinta apagada: sem ele, ela volta no fim e pinta a tela toda
@@ -42,15 +43,21 @@ export async function pingar(de: Element, tom: Tom) {
     // o miolo liso ocupa 62% do raio, e é ele que precisa alcançar o canto mais longe
     const cheia = raio / (LADO / 2 * 0.6), botao = width / LADO
     // um movimento só, do botão ao canto: em etapas, ela freia entre uma e outra e parece travar
-    await gota.animate({ transform: [`scale(${botao * 0.7})`, `scale(${cheia})`] }, { duration: DURACAO, easing: 'cubic-bezier(.5, 0, .7, .8)', fill: 'forwards' }).finished
-    // o conteúdo fica à vista o tempo todo: apagá-lo para trocar a cor parecia a tela piscando
+    gota.animate({ transform: [`scale(${botao * 0.7})`, `scale(${cheia})`] }, { duration: DURACAO, easing: 'cubic-bezier(.5, 0, .7, .8)', fill: 'forwards' })
+    // cada coisa muda quando a borda encosta nela: a logo no caminho, o fundo assim que a tela está toda coberta
+    for (let borda = 0; borda < raio; await quadros(1)) {
+      borda = gota.getBoundingClientRect().width / 2 * 0.9
+      for (const logo of logos) {
+        const l = logo.getBoundingClientRect()
+        if (Math.hypot(l.left + l.width / 2 - x, l.top + l.height / 2 - y) < borda) logo.dataset.tom = tom
+      }
+    }
     vestir(tom)
-    await quadros(2)
+    await gota.animate({ opacity: [1, 0] }, { duration: 600, easing: 'ease-out', fill: 'forwards' }).finished
     await refazerAnterior()
-    await quadros(4)
-    await gota.animate({ opacity: [1, 0] }, { duration: 600, easing: 'ease-in-out', fill: 'forwards' }).finished
   } finally {
     vestir(tom)
+    for (const logo of logos) delete logo.dataset.tom
     gota.remove()
   }
 }

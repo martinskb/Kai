@@ -26,11 +26,13 @@
   --canto: 1.15rem;
   --canto-p: .8rem;
 }
-:root[data-tom=azul] { --c: .125; --h: 258; --ponto: #2f7bff; }
-:root[data-tom=verde] { --c: .085; --h: 160; --ponto: #14a566; }
-:root[data-tom=amarelo] { --l: .48; --c: .1; --h: 84; --ponto: #e3a900; }
-:root[data-tom=laranja] { --l: .47; --c: .13; --h: 46; --ponto: #f0701a; }
-:root[data-tom=roxo] { --c: .15; --h: 295; --ponto: #8a5cff; }
+/* também na logo sozinha, que muda antes do resto quando a gota passa por ela */
+[data-tom=vinho] { --ponto: #d91e2a; }
+[data-tom=azul] { --c: .125; --h: 258; --ponto: #2f7bff; }
+[data-tom=verde] { --c: .085; --h: 160; --ponto: #14a566; }
+[data-tom=amarelo] { --l: .48; --c: .1; --h: 84; --ponto: #e3a900; }
+[data-tom=laranja] { --l: .47; --c: .13; --h: 46; --ponto: #f0701a; }
+[data-tom=roxo] { --c: .15; --h: 295; --ponto: #8a5cff; }
 @media (prefers-color-scheme: dark) {
   :root {
     --fundo: oklch(.145 .018 var(--h));
@@ -73,7 +75,7 @@ input, textarea { caret-color: var(--marca); }
 }
 
 .logo { display: block; height: 2.25rem; }
-.logo .ponto { fill: var(--ponto); transition: fill .6s ease-in-out; }
+.logo .ponto { fill: var(--ponto); transition: fill .3s ease-out; }
 .avatar { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; overflow: hidden; background: var(--texto); color: var(--fundo); font: 700 1.5rem/1 'Golos Text Variable', sans-serif; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
