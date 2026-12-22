@@ -35,9 +35,9 @@ export function Esqueleto({ tipo = 'pagina' }: { tipo?: 'pagina' | 'inicio' | 'e
   return (
     <div role="status" className="esqueleto">
       <span className="so-leitor">Carregando…</span>
-      {tipo === 'inicio' && <><div className="hoje"><i className="vermelha" /><div className="painel"><i className="titulo" /><i className="linha" /><i className="linha" /><i className="linha" /></div></div><div className="materias">{quadro}</div></>}
+      {tipo === 'inicio' && <><div className="vitrine"><i className="figura" /><div className="painel"><i className="titulo" /><i className="linha" /><i className="linha" /></div></div><div className="materias">{quadro}</div></>}
       {tipo === 'estante' && <div className="materias"><i className="titulo" />{quadro}</div>}
-      {tipo === 'livro' && <div className="destaque"><i className="vermelha" /><div className="painel"><i className="titulo" /><i className="linha" /><i className="linha" /></div></div>}
+      {tipo === 'livro' && <div className="vitrine"><i className="figura" /><div className="painel"><i className="titulo" /><i className="linha" /><i className="linha" /></div></div>}
       {tipo === 'foco' && <div className="tela-foco" />}
       {tipo === 'pagina' && <><i className="titulo" /><i className="bloco" /><i className="linha" /><i className="linha" /><i className="linha" /></>}
     </div>

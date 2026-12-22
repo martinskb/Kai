@@ -22,7 +22,7 @@ export function Entrar({ entrar }: { entrar: (usuario: string, senha: string) =>
   }
 
   return (
-    <form onSubmit={enviar} className="hoje porta">
+    <form onSubmit={enviar} className="porta">
       {/* cada campo preenchido fecha um anel; o último fecha enquanto entra */}
       <Aneis partes={[usuario ? 100 : 0, Math.min(100, (senha.length / 8) * 100), enviando ? 100 : 0]}><Logo /></Aneis>
       <div className="painel">

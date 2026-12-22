@@ -24,8 +24,8 @@ export function Estante() {
             <li key={l.id}>
               <Link to={`/estante/${l.id}`}>
                 <Capa livro={l} />
-                <span className="nome">{l.nome}</span>
-                <span>{progresso(l)}</span>
+                <b>{l.nome}</b>
+                <small>{progresso(l)}</small>
               </Link>
             </li>
           ))}

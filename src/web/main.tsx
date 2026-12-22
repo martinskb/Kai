@@ -91,20 +91,20 @@ function App() {
     )
   }
   if (convite.mostrar && pathname === '/') return <Convite {...convite} />
-  const lendo = pathname.endsWith('/ler')
+  const telaCheia = /\/(ler|treino)$/.test(pathname)
   return (
     <>
-      <header className="topo" hidden={lendo}>
+      <header className="topo" hidden={telaCheia}>
         <Link to="/" aria-label="Kai, ir para as matérias"><Logo /></Link>
         <nav className="menu" aria-label="Principal">
           <NavLink to="/" end>Hoje</NavLink>
           <NavLink to="/estante">Estante</NavLink>
         </nav>
         {/* a chave relê o relógio a cada troca de tela */}
-        {!lendo && <Relogio key={`${pessoa} ${pathname}`} pessoa={pessoa!} />}
+        {!telaCheia && <Relogio key={`${pessoa} ${pathname}`} pessoa={pessoa!} />}
         <Link to="/perfil" aria-label="Seu perfil"><Avatar foto={foto} usuario={usuario} /></Link>
       </header>
-      <main className={pathname === '/' || pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
+      <main className={pathname === '/' || telaCheia || pathname.startsWith('/estante') ? 'inicio' : 'pagina'}>
         {/* remonta a tela ao trocar de endereço ou de conta, para não sobrar dado do anterior */}
         <Routes key={`${pessoa} ${pathname}`}>
           <Route path="/entrar" element={<Navigate to="/" replace />} />

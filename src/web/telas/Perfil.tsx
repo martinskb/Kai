@@ -6,7 +6,8 @@ import { Erro, Esqueleto, useDados } from '../comum'
 import { reduzir } from '../imagem'
 import { ComoInstalar, useInstalar } from '../instalar'
 import { Capa, progresso, tempo, type Livro } from '../livro'
-import { Avatar, Quadrado } from '../marca'
+import { CapaMateria } from '../capa'
+import { Avatar } from '../marca'
 import type { ListaDeMaterias } from './Materias'
 
 export function Perfil({ usuario, admin, foto, trocarFoto, sair, erroAoSair }: {
@@ -91,7 +92,7 @@ function Progresso({ resumo, materias }: { resumo: Awaited<ReturnType<typeof res
           <ul className="lista">
             {lista.map((m) => (
               <li key={m.id}>
-                <Quadrado certas={m.certas} total={m.totalQuestoes} />
+                <CapaMateria materia={m} />
                 <span>{m.nome}<br /><small>{m.respondidas} de {m.totalQuestoes} respondidas</small></span>
               </li>
             ))}

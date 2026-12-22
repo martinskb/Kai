@@ -11,7 +11,7 @@ import {
   apagarCapa, apagarLivro, buscarCapa, criarLivro, dadosDoLivro, editarLivro, guardarCapa, listarLivros, nomeDeLivro, novaCapa, novaLeitura,
   registrarLeitura,
 } from './regras/livros'
-import { criarMateria, listarMaterias } from './regras/materias'
+import { capaEscolhida, criarMateria, listarMaterias, trocarCapa } from './regras/materias'
 import { bloquear, criarPessoa, gerarSenha, listarPessoas } from './regras/pessoas'
 import { apagarFoto, buscarFoto, guardarFoto, novaFoto, resumoDaPessoa } from './regras/perfil'
 import { atualizarQuestao, criarQuestao, listarQuestoes, novaQuestao, RegraInvalida } from './regras/questoes'
@@ -141,6 +141,11 @@ export function criarApp(db: Db, auth: Auth, chaveGemini?: string) {
   app.post('/api/materias', async (c) => {
     const { nome } = nomeDeMateria.parse(await corpo(c))
     return c.json(await criarMateria(db, c.get('userId'), nome), 201)
+  })
+
+  app.put('/api/materias/:id/capa', async (c) => {
+    const capa = capaEscolhida.parse(await corpo(c))
+    return await trocarCapa(db, c.get('userId'), c.req.param('id'), capa) ? c.json(capa) : c.notFound()
   })
 
   app.get('/api/materias/:id/questoes', async (c) => {

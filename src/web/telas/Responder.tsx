@@ -3,8 +3,10 @@ import { Link, useParams } from 'react-router'
 import type { Questao } from '../../server/regras/questoes'
 import type { registrarTentativa } from '../../server/regras/tentativas'
 import { api } from '../api'
+import { CapaMateria, Sinal, tomDaMateria } from '../capa'
 import { Erro, Esqueleto, useDados } from '../comum'
 import { Totais, type Placar } from './Materia'
+import type { ListaDeMaterias } from './Materias'
 
 type Correcao = NonNullable<Awaited<ReturnType<typeof registrarTentativa>>>
 
@@ -25,13 +27,18 @@ function sortear(questoes: Questao[]): Questao[] {
 /** `rapido`: só certo ou errado, até dez sorteadas, e o toque já responde. */
 export function Responder({ rapido = false }) {
   const { id } = useParams()
-  const { dados, erro, recarregar } = useDados(() => api<Questao[]>(`/api/materias/${id}/questoes`).then((q) => rapido ? sortear(q) : q))
+  const { dados, erro, recarregar } = useDados(async () => {
+    const [questoes, materias] = await Promise.all([api<Questao[]>(`/api/materias/${id}/questoes`), api<ListaDeMaterias>('/api/materias')])
+    return { questoes: rapido ? sortear(questoes) : questoes, materia: materias.find((m) => m.id === id)! }
+  })
 
-  if (erro) return <Erro mensagem={erro} tentar={recarregar} />
-  if (!dados) return <Esqueleto />
-  if (dados.length === 0) {
+  // o treino ocupa a tela toda, sem o topo; as outras situações dele precisam da margem da página
+  const moldura = rapido ? 'pagina' : undefined
+  if (erro) return <div className={moldura}><Erro mensagem={erro} tentar={recarregar} /></div>
+  if (!dados) return <div className={moldura}><Esqueleto /></div>
+  if (dados.questoes.length === 0) {
     return (
-      <>
+      <div className={moldura}>
         <h1>Nada para responder ainda</h1>
         <p>{rapido
           ? 'O treino rápido usa questões de certo ou errado, e esta matéria ainda não tem nenhuma.'
@@ -40,13 +47,15 @@ export function Responder({ rapido = false }) {
           <Link className="botao principal" to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
           <Link className="botao" to={`/materias/${id}`}>Voltar</Link>
         </p>
-      </>
+      </div>
     )
   }
-  return <Rodada questoes={dados} materiaId={id!} rapido={rapido} />
+  const rodada = <Rodada {...dados} rapido={rapido} />
+  return rapido ? <div className="tela-treino" style={tomDaMateria(dados.materia)}>{rodada}</div> : rodada
 }
 
-function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaId: string; rapido: boolean }) {
+function Rodada({ questoes, materia, rapido }: { questoes: Questao[]; materia: ListaDeMaterias[number]; rapido: boolean }) {
+  const materiaId = materia.id
   const [indice, setIndice] = useState(0)
   const [escolha, setEscolha] = useState<string | null>(null)
   const [correcao, setCorrecao] = useState<Correcao>()
@@ -105,11 +114,11 @@ function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaI
 
   if (!questao) {
     return (
-      <>
+      <div className="rodada fim">
         <h1 ref={foco} tabIndex={-1}>{rapido ? 'Fim do treino' : 'Fim da rodada'}</h1>
         <Totais {...placar} />
         <Link className="botao principal" to={`/materias/${materiaId}`}>Voltar à matéria</Link>
-      </>
+      </div>
     )
   }
 
@@ -117,8 +126,8 @@ function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaI
   const nomeDe = (letra: string) => questao.tipo === 'certo_errado' ? opcoes.find(([l]) => l === letra)![1] : letra
 
   return (
-    <div className={rapido ? 'rodada rapida' : 'rodada'} onClickCapture={ignorarRepetido}>
-      <nav><Link to={`/materias/${materiaId}`}>{rapido ? 'Sair do treino' : 'Sair da rodada'}</Link></nav>
+    <div className={rapido ? 'rodada rapida' : 'rodada'} style={tomDaMateria(materia)} onClickCapture={ignorarRepetido}>
+      <nav className="alto"><span>{materia.nome}</span><Link to={`/materias/${materiaId}`}>Sair</Link></nav>
       <div className="trilha" aria-hidden="true">
         {questoes.map((q, i) => <span key={q.id} className={i < indice || (i === indice && correcao) ? 'feita' : i === indice ? 'atual' : ''} />)}
       </div>
@@ -126,10 +135,11 @@ function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaI
       <p className="enunciado" id="enunciado">{questao.enunciado}</p>
       {questao.fonte && <p><small>Fonte: {questao.fonte}</small></p>}
 
+      {rapido && <div className="fundo-da-materia" aria-hidden="true"><CapaMateria materia={{ ...materia, certas: 0 }} /></div>}
       {rapido && !correcao && (
         <div className="duelo">
           {opcoes.map(([letra, texto]) => (
-            <button key={letra} type="button" disabled={enviando} onClick={() => void gravar(letra)}>{texto}</button>
+            <button key={letra} type="button" className={letra === 'C' ? 'azul' : 'vermelho'} disabled={enviando} onClick={() => void gravar(letra)}><Sinal certo={letra === 'C'} />{texto}</button>
           ))}
           <button type="button" className="nao-sei" disabled={enviando} onClick={() => void gravar(null)}>Não sei</button>
         </div>
@@ -141,6 +151,7 @@ function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaI
             <label key={letra} className={`opcao cartao${correcao?.gabarito === letra ? ' certa' : correcao?.resposta === letra ? ' errada' : ''}`}>
               <input type="radio" name="resposta" required checked={escolha === letra} onChange={() => setEscolha(letra)} />
               <span>
+                {questao.tipo === 'certo_errado' && <Sinal certo={letra === 'C'} />}
                 {questao.tipo === 'multipla' && <strong>{letra}) </strong>}
                 {texto}
                 {correcao?.resposta === letra && <em> (sua resposta)</em>}
@@ -163,7 +174,7 @@ function Rodada({ questoes, materiaId, rapido }: { questoes: Questao[]; materiaI
         {correcao && (
           <>
             <h2 ref={foco} tabIndex={-1} className={correcao.acertou ? 'certa' : correcao.acertou === false ? 'errada' : ''}>
-              <strong>{correcao.acertou === null ? 'Em branco' : correcao.acertou ? 'Acertou' : 'Errou'}</strong> Gabarito: {nomeDe(correcao.gabarito)}.
+              <strong>{correcao.acertou === null ? 'Em branco' : correcao.acertou ? 'Acertou' : 'Errou'}</strong> Gabarito: {questao.tipo === 'certo_errado' && <Sinal certo={correcao.gabarito === 'C'} />} {nomeDe(correcao.gabarito)}.
             </h2>
             {correcao.explicacao && <p className="enunciado">{correcao.explicacao}</p>}
           </>

@@ -8,19 +8,6 @@ export const Logo = () => (
   </svg>
 )
 
-/** Três molduras e o centro: cada quarto do caminho fecha mais uma. */
-export function Quadrado({ certas, total }: { certas: number; total: number }) {
-  const voltas = total ? Math.floor((certas / total) * 4) : 0
-  return (
-    <svg className="quadrado" aria-hidden="true" viewBox="0 0 100 100">
-      {[6, 21, 36].map((em, i) => (
-        <rect key={em} className={i < voltas ? 'cheia' : ''} x={em} y={em} width={100 - 2 * em} height={100 - 2 * em} />
-      ))}
-      <path className={voltas === 4 ? 'aceso' : ''} d="M46 46h8v8h-8z" />
-    </svg>
-  )
-}
-
 /** Três anéis preenchidos de 0 a 100, com o conteúdo no centro. */
 export function Aneis({ partes, children }: { partes: number[]; children: ReactNode }) {
   return (

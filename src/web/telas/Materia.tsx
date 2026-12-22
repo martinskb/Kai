@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { capaDaMateria, CORES, DESENHOS } from '../../capas'
 import type { Questao } from '../../server/regras/questoes'
 import type { resumo } from '../../server/regras/tentativas'
 import { api } from '../api'
-import { Erro, Esqueleto, useDados } from '../comum'
+import { CapaMateria, Figura, tomDaCor } from '../capa'
+import { Erro, Esqueleto, NaoEncontrado, useDados } from '../comum'
 import type { ListaDeMaterias } from './Materias'
 
 export type Placar = NonNullable<Awaited<ReturnType<typeof resumo>>>
@@ -28,17 +31,24 @@ export function Materia() {
   if (erro) return <Erro mensagem={erro} tentar={recarregar} />
   if (!dados) return <Esqueleto />
   const [placar, questoes, materias] = dados
+  const materia = materias.find((m) => m.id === id)
+  if (!materia) return <NaoEncontrado texto="Matéria não encontrada." />
 
   return (
     <>
-      <nav><Link to="/">Matérias</Link></nav>
-      <h1 className="nome">{materias.find((m) => m.id === id)?.nome}</h1>
-      <Totais {...placar} />
+      <section className="cabeca">
+        <CapaMateria materia={materia} />
+        <div>
+          <h1 className="nome">{materia.nome}</h1>
+          <p className="aviso">{materia.totalQuestoes === 0 ? 'sem questões' : `${materia.certas} de ${materia.totalQuestoes} certas`}</p>
+        </div>
+      </section>
       <p className="acoes">
         {questoes.some((q) => q.tipo === 'certo_errado') && <Link className="botao treino" to={`/materias/${id}/treino`}>Treino rápido</Link>}
         {questoes.length > 0 && <Link className="botao completas" to={`/materias/${id}/responder`}>Questões completas</Link>}
-        <Link className="botao" to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
+        <Link className={questoes.length === 0 ? 'botao principal' : 'botao'} to={`/materias/${id}/questoes/nova`}>Nova questão</Link>
       </p>
+      <Totais {...placar} />
       <h2>Questões</h2>
       {questoes.length === 0 ? <p>Ainda não há questões nesta matéria.</p> : (
         <ol className="lista">
@@ -50,6 +60,42 @@ export function Materia() {
           ))}
         </ol>
       )}
+      <TrocarCapa materia={materia} aoTrocar={recarregar} />
     </>
+  )
+}
+
+function TrocarCapa({ materia, aoTrocar }: { materia: ListaDeMaterias[number]; aoTrocar: () => void }) {
+  const atual = capaDaMateria(materia)
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  async function trocar(mudanca: Partial<typeof atual>) {
+    setErro('')
+    setEnviando(true)
+    try {
+      await api(`/api/materias/${materia.id}/capa`, { metodo: 'PUT', corpo: { ...atual, ...mudanca } })
+      aoTrocar()
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+    setEnviando(false)
+  }
+
+  return (
+    <details className="trocar-capa">
+      <summary>Trocar capa</summary>
+      <div className="amostras cores" role="group" aria-label="Cor">
+        {CORES.map((cor) => <button key={cor} type="button" disabled={enviando} aria-pressed={cor === atual.cor} aria-label={cor} style={tomDaCor(cor)} onClick={() => void trocar({ cor })} />)}
+      </div>
+      <div className="amostras" role="group" aria-label="Desenho">
+        {DESENHOS.map((desenho) => (
+          <button key={desenho} type="button" disabled={enviando} aria-pressed={desenho === atual.desenho} aria-label={desenho} onClick={() => void trocar({ desenho })}>
+            <Figura desenho={desenho} cor={atual.cor} />
+          </button>
+        ))}
+      </div>
+      {erro && <p role="alert" className="erro">{erro}</p>}
+    </details>
   )
 }

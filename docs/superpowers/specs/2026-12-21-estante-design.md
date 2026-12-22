@@ -55,3 +55,10 @@ Serve para livro de estudo e para novel ou ficção. O arquivo do livro nunca é
 - Cache só na memória da página; gravar qualquer coisa o limpa. Formulários não usam cache.
 - App instalável sem service worker, de propósito: cópia guardada no aparelho é o que atrasa atualizações. Ao voltar ao app ou trocar
   de tela, ele confere a versão publicada e recarrega quando não há nada digitado. Em troca, o app não abre sem internet.
+
+## Visual "Capas" (2026-12-21, escolhido pelo Kaio)
+
+- Cada matéria tem capa em blocos que acende de baixo para cima com os acertos, a mesma regra dos livros. O nome sugere desenho e cor
+  (`src/capas.ts`); a pessoa troca na tela da matéria.
+- Botão principal em vinho (`--vinho`); o vermelho vivo ficou só no logo e no X de "errado". Fonte do Kai só em títulos e números.
+- Certo é círculo azul, errado é X vermelho, com a palavra pequena embaixo. O treino ocupa a tela toda na cor da matéria.

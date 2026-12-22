@@ -1,5 +1,6 @@
 import { index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
+import { CORES, DESENHOS } from '../../capas'
 import { user } from './auth-schema'
 
 export * from './auth-schema'
@@ -13,6 +14,9 @@ export const materia = pgTable('materia', {
   id: uuid().primaryKey().defaultRandom(),
   userId: userId(),
   nome: text().notNull(),
+  // nulos: a tela escolhe pelo nome
+  desenho: text({ enum: DESENHOS }),
+  cor: text({ enum: CORES }),
   criadaEm: quando('criada_em'),
 }, (t) => [index().on(t.userId)])
 
