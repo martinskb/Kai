@@ -42,27 +42,32 @@ export class Avisos extends DurableObject {
 
 let app: ReturnType<typeof criarApp> | undefined
 
+async function ligar() {
+  const db = abrirNuvem(env.DATABASE_URL)
+  const auth = criarAuth(db, {
+    segredo: env.BETTER_AUTH_SECRET,
+    baseURL: env.BASE_URL,
+    senha: {
+      hash: (senha) => env.SENHAS.getByName('unico').hash(senha),
+      verify: (dados) => env.SENHAS.getByName('unico').verify(dados),
+    },
+  })
+  // a biblioteca de login consulta o banco ao ligar
+  await auth.$context
+  return criarApp(db, auth, env.GEMINI_API_KEY, async (endereco) => {
+    // um leitor por arquivo: um PDF pesado não prende os outros
+    const lido = await env.LEITOR.getByName(crypto.randomUUID()).ler(endereco)
+    if ('erro' in lido) throw new RegraInvalida(lido.erro)
+    return lido.paginas
+  }, {
+    ouvir: (pessoa, pedido) => env.AVISOS.getByName(pessoa).fetch(pedido),
+    avisar: (pessoa) => env.AVISOS.getByName(pessoa).avisar(),
+  })
+}
+
 export default {
-  fetch(pedido: Request) {
-    if (!app) {
-      const db = abrirNuvem(env.DATABASE_URL)
-      app = criarApp(db, criarAuth(db, {
-        segredo: env.BETTER_AUTH_SECRET,
-        baseURL: env.BASE_URL,
-        senha: {
-          hash: (senha) => env.SENHAS.getByName('unico').hash(senha),
-          verify: (dados) => env.SENHAS.getByName('unico').verify(dados),
-        },
-      }), env.GEMINI_API_KEY, async (endereco) => {
-        // um leitor por arquivo: um PDF pesado não prende os outros
-        const lido = await env.LEITOR.getByName(crypto.randomUUID()).ler(endereco)
-        if ('erro' in lido) throw new RegraInvalida(lido.erro)
-        return lido.paginas
-      }, {
-        ouvir: (pessoa, pedido) => env.AVISOS.getByName(pessoa).fetch(pedido),
-        avisar: (pessoa) => env.AVISOS.getByName(pessoa).avisar(),
-      })
-    }
-    return app.fetch(pedido)
+  async fetch(pedido: Request) {
+    // só guarda depois de ligado: se quem abriu fechar a página no meio, a espera morre com o pedido e os seguintes ficariam presos nela
+    return (app ??= await ligar()).fetch(pedido)
   },
 }
