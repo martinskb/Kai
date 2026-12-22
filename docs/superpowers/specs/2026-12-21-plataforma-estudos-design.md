@@ -77,12 +77,25 @@ e avisa quando a informação não está no material.
 - **Dentro do Claude ou do ChatGPT**, o assistente lê o material e faz o trabalho ele mesmo, salvando o
   resultado na plataforma. Também pode pedir ao Gemini, e ele decide.
 
-Ferramentas: `listar_materias`, `criar_materia`, `listar_materiais`, `ler_material` (por páginas),
-`buscar_no_material`, `listar_questoes`, `salvar_questoes`, `registrar_tentativa`, `ver_desempenho`,
-`gerar_questoes_com_gemini`. A descrição desta última orienta: use para lotes grandes ou quando a pessoa
-pedir; no resto, faça você mesmo e chame `salvar_questoes`. Não há ferramenta de apagar. (proposta)
+Desenho da primeira entrega (proposta, espera aprovação):
 
-Questões criadas por qualquer IA entram como rascunho até a pessoa aprovar. (proposta)
+- **Conectar:** a pessoa cola `https://kai.jeitinho.workers.dev/mcp` no Claude ou no ChatGPT, entra com usuário e senha na tela
+  do Kai e confirma numa tela de permissão. No Perfil aparece o que está conectado, com um botão para desconectar.
+- **OAuth:** `@better-auth/oauth-provider`, mesma versão do Better Auth. O registro automático de aplicativos fica aberto porque
+  os assistentes precisam dele, mas só aceita retorno para endereços do Claude, do ChatGPT e do próprio computador, com limite
+  de tentativas. Registrar um aplicativo não cria conta nem dá acesso a nada.
+- **Servidor:** `@modelcontextprotocol/server`, sem sessão, um pedido por vez, no mesmo Worker.
+- **Texto dos PDFs:** nova tabela `pagina` (material, número, texto). Passa a guardar também o PDF que não virou questões. PDFs
+  já enviados não têm texto guardado: é preciso enviar de novo.
+- **Ler:** `listar_estudos` (com matérias e materiais), `ler_material` (até 10 páginas por vez), `buscar_no_material`,
+  `listar_questoes`, `ver_desempenho`.
+- **Escrever:** `criar_estudo` e `salvar_questoes`, que vai para a conferência como rascunho.
+- **Fora desta entrega:** livros, `registrar_tentativa` (a resposta é da pessoa, no Kai) e gerar com o Gemini pelo MCP (o
+  assistente cria as questões ele mesmo).
+- Nenhuma ferramenta apaga, aprova questões ou mexe em contas. Toda consulta filtra pela pessoa conectada.
+- Texto de PDF pode trazer ordens escondidas para o assistente. Por isso o pior caso é um rascunho ruim ou um estudo a mais.
+- **Ordem:** guardar o texto; ferramentas testadas localmente; OAuth e tela de permissão; revisão de segurança; publicar e
+  conectar o Claude; depois o ChatGPT.
 
 ## Importação
 
@@ -96,7 +109,9 @@ Questões criadas por qualquer IA entram como rascunho até a pessoa aprovar. (p
 No ar e na `main`: login e pessoas (só o administrador cria contas), estudos com matérias e PDFs dentro, questões, treino rápido,
 perfil, estante com leitura em foco, leitor de provas com gabarito, questões criadas de um texto e parecidas.
 
-## O que falta, na ordem sugerida
+## O que falta
+
+O Kaio pediu o MCP primeiro: os itens 2 e 5 passam na frente. O resto segue a ordem abaixo.
 
 1. **Edital:** ler regras, pontuação, desconto por erro, nota mínima, data da prova e conteúdos por área; criar as matérias escolhidas.
    Vem primeiro porque o simulado e o cronograma dependem dele.
