@@ -731,6 +731,7 @@ option { border-radius: calc(var(--canto) - 4px); }
 
 /* a gota passa entre o fundo e o conteúdo, que não aceita toques até ela acabar */
 body:has(.gota) #raiz { pointer-events: none; }
+.gota i { position: absolute; inset: 0; border-radius: 50%; }
 .gota { position: fixed; z-index: -1; pointer-events: none; border-radius: 50%; will-change: transform, opacity; }
 
 /* o Kai acordando */

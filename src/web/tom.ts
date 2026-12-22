@@ -12,8 +12,9 @@ export function vestir(tom: Tom) {
 
 const quadros = (n: number): Promise<void> => new Promise((ok) => { const um = () => (n-- > 0 ? requestAnimationFrame(um) : ok()); um() })
 const LADO = 320
+const DURACAO = 1900
 
-/** A cor nova sai do lugar tocado, corre por trás do conteúdo como uma gota e some deixando o Kai já pintado. */
+/** A cor nova brota de dentro do botão tocado, corre por trás do conteúdo como uma gota e some deixando o Kai já pintado. */
 export async function pingar(de: Element, tom: Tom) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return vestir(tom)
   const { left, top, width, height } = de.getBoundingClientRect()
@@ -28,13 +29,26 @@ export async function pingar(de: Element, tom: Tom) {
     width: `${LADO}px`, height: `${LADO}px`, left: `${x - LADO / 2}px`, top: `${y - LADO / 2}px`,
     background: `radial-gradient(closest-side, ${fundo} 62%, ${alto} 90%, transparent)`,
   })
+  // a cor cheia, igual à do botão, que se abre no miolo do fundo novo enquanto cresce
+  const tinta = document.createElement('i')
+  tinta.style.background = `radial-gradient(closest-side, ${alto} 90%, transparent)`
+  gota.append(tinta)
   document.body.append(gota)
   const conteudo = document.getElementById('raiz')!
-  const apagar = conteudo.animate({ opacity: [1, 1, 0], offset: [0, 0.65, 1] }, { duration: 1500, fill: 'forwards' })
+  const apagar = conteudo.animate({ opacity: [1, 1, 0], offset: [0, 0.72, 1] }, { duration: DURACAO, fill: 'forwards' })
+  // o botão afunda, incha e solta a gota
+  de.animate({ scale: [1, 0.76, 1.24, 1], offset: [0, 0.22, 0.55, 1] }, { duration: 750, easing: 'ease-in-out' })
+  tinta.animate({ opacity: [1, 1, 0], offset: [0, 0.32, 0.7], easing: 'ease-in-out' }, { duration: DURACAO, fill: 'forwards' })
   try {
     // o miolo liso ocupa 62% do raio, e é ele que precisa alcançar o canto mais longe
-    const cheia = `scale(${raio / (LADO / 2 * 0.6)})`
-    await gota.animate({ transform: ['scale(0)', cheia] }, { duration: 1500, easing: 'cubic-bezier(.4, 0, .65, .85)', fill: 'forwards' }).finished
+    const cheia = raio / (LADO / 2 * 0.6), botao = width / LADO
+    await gota.animate([
+      { transform: `scale(${botao * 0.7})`, easing: 'ease-in' },
+      { transform: `scale(${botao})`, offset: 0.12, easing: 'cubic-bezier(.3, 0, .5, 1)' },
+      // segura um instante presa ao botão antes de se soltar
+      { transform: `scale(${botao * 2.3})`, offset: 0.34, easing: 'cubic-bezier(.45, 0, .65, .85)' },
+      { transform: `scale(${cheia})` },
+    ], { duration: DURACAO, fill: 'forwards' }).finished
     // só com o conteúdo apagado: a logo e os botões trocam de cor sem ninguém ver, e a foto do gesto de voltar sai limpa
     vestir(tom)
     await quadros(2)
