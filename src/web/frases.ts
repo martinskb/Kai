@@ -101,7 +101,7 @@ const CITACOES: [texto: string, de: string][] = [
   ['Se não lutar, não dá para vencer.', 'Eren'],
   ['Levante e ande. Você tem duas pernas para isso.', 'Edward'],
   ['Acredite no eu que acredita em você.', 'Kamina'],
-  ['Sou só uma engrenagem. Vou matar maldições até enferrujar.', 'Itadori'],
+  ['Devo ser só uma engrenagem. Mas vou matar maldições enquanto eu puder.', 'Itadori'],
   ['Incendeie o seu coração.', 'Rengoku'],
   ['Se você desistir, o jogo acaba aí.', 'Anzai'],
   ['Vai dar tudo certo!', 'Sakura'],
