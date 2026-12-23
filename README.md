@@ -1,19 +1,22 @@
-<p align="center"><img src="docs/imagens/capa.webp" alt="Kai: o início no computador e uma questão no celular"></p>
+**English** | [Português](README.pt-BR.md)
+
+<p align="center"><img src="docs/imagens/capa.webp" alt="Kai: the home screen on a computer and a question on a phone"></p>
 
 <p align="center">
-  Concurso, faculdade, idioma, certificação. Você diz o que quer estudar,<br>
-  e o Kai junta o material, as questões, a revisão e o calendário num lugar só.
+  Public-service exams, college, a language, a certification. You say what you want to study,<br>
+  and Kai brings the material, questions, review and calendar into one place.<br>
+  <sub>The app's interface is in Portuguese.</sub>
 </p>
 
 <p align="center">
-  <a href="#estudar">Estudar</a> &nbsp;&nbsp;
-  <a href="#planejar">Planejar</a> &nbsp;&nbsp;
-  <a href="#enviar-material">Enviar material</a> &nbsp;&nbsp;
-  <a href="#assistentes">Assistentes</a> &nbsp;&nbsp;
-  <a href="#do-seu-jeito">Do seu jeito</a> &nbsp;&nbsp;
-  <a href="#contas-e-privacidade">Contas</a> &nbsp;&nbsp;
-  <a href="#por-dentro">Por dentro</a> &nbsp;&nbsp;
-  <a href="#rodar">Rodar</a>
+  <a href="#study">Study</a> &nbsp;&nbsp;
+  <a href="#plan">Plan</a> &nbsp;&nbsp;
+  <a href="#send-material">Send material</a> &nbsp;&nbsp;
+  <a href="#assistants">Assistants</a> &nbsp;&nbsp;
+  <a href="#your-way">Your way</a> &nbsp;&nbsp;
+  <a href="#accounts-and-privacy">Accounts</a> &nbsp;&nbsp;
+  <a href="#under-the-hood">Under the hood</a> &nbsp;&nbsp;
+  <a href="#running-it">Running it</a>
 </p>
 
 <p align="center">
@@ -28,179 +31,179 @@
   <img src="https://img.shields.io/badge/MCP-4a1220?style=flat&logo=modelcontextprotocol&logoColor=white" alt="MCP">
 </p>
 
-## Estudar
+## Study
 
-<img src="docs/imagens/celular.webp" alt="No celular: um estudo, uma leitura, o treino rápido, uma ficha e o resultado de um simulado">
+<img src="docs/imagens/celular.webp" alt="On the phone: a study, a reading, the quick drill, a flashcard and a mock exam result">
 
-| Função | Para quê |
+| Feature | What it is for |
 |---|---|
-| **Questões** | Certo ou errado e múltipla escolha, com explicação depois da resposta. No computador, a questão completa; no celular, o treino rápido. |
-| **Mais parecidas** | Pede questões novas no estilo da banca, a partir das que você já tem. |
-| **Leituras** | Resumos por assunto dentro de cada matéria, textos de lei, links e vídeos do YouTube com resumo da aula. |
-| **Simulados** | Com tempo e com a regra da prova, inclusive a errada que anula uma certa. Dá a nota e mostra como você foi em cada matéria. |
-| **Diagnóstico** | Uma prova curta para saber de onde você está partindo. |
-| **Fichas** | Toda questão errada vira ficha e volta depois. Dá para escrever as suas também. |
-| **Caderno de erros** | O que você errou, junto, para refazer. |
-| **O que mais cai** | Separa as questões de provas antigas por assunto e mostra os que mais aparecem. |
-| **Dúvidas** | Você pergunta e a resposta sai do seu próprio material, com o trecho de onde veio. |
+| **Questions** | True/false and multiple choice, with an explanation after the answer. On the computer, the full question; on the phone, a quick drill. |
+| **More like these** | Asks for new questions in the examining board's style, based on the ones you already have. |
+| **Readings** | Summaries by topic inside each subject, legal texts, links and YouTube videos with a lesson summary. |
+| **Mock exams** | Timed and with the exam's rules, including negative marking where a wrong answer cancels a right one. Gives the score and shows how you did in each subject. |
+| **Diagnostic** | A short test to know where you are starting from. |
+| **Flashcards** | Every missed question becomes a card and comes back later. You can write your own too. |
+| **Error notebook** | What you got wrong, together, to redo. |
+| **What shows up most** | Splits questions from past exams by topic and shows the most frequent ones. |
+| **Doubts** | You ask and the answer comes from your own material, with the passage it came from. |
 
-As fichas voltam em intervalos cada vez maiores, até 180 dias. Errou, ela volta no dia seguinte. Achou difícil, o intervalo dobra; lembrou bem, triplica.
+Cards come back at increasingly longer intervals, up to 180 days. Miss it and it returns the next day. Found it hard, the interval doubles; remembered well, it triples.
 
-## Planejar
+## Plan
 
-<img src="docs/imagens/planejar.webp" alt="A trilha de um estudo e o cronograma da semana">
+<img src="docs/imagens/planejar.webp" alt="A study path and the week's schedule">
 
-| Função | Para quê |
+| Feature | What it is for |
 |---|---|
-| **Trilha** | A ordem para estudar, do que é base ao que depende dele. Você pode mudar a ordem, e o que você errou entra no caminho para rever. |
-| **Cronograma** | Você diz quanto tempo tem em cada dia da semana. O Kai distribui o estudo e avisa quando termina, antes ou depois da prova. |
-| **Peso por matéria** | O que vale mais na prova ganha mais tempo e mais questões no simulado. |
-| **Desempenho** | Certas, erradas e o que falta, no total e em cada matéria. |
-| **Objetivos** | Com prazo e meta em número, se quiser. Servem também para coisas fora do estudo. |
-| **Data da prova** | Fica no início, com os dias que faltam. |
+| **Path** | The order to study in, from the basics to what depends on them. You can change the order, and what you got wrong enters the path for review. |
+| **Schedule** | You say how much time you have on each weekday. Kai distributes the study and tells you when you will finish, before or after the exam. |
+| **Weight per subject** | What counts more on the exam gets more time and more questions in the mock exam. |
+| **Performance** | Right, wrong and what is left, in total and per subject. |
+| **Goals** | With a deadline and a numeric target, if you want. They also work for things outside studying. |
+| **Exam date** | Shown on the home screen, with the days remaining. |
 
-## Enviar material
+## Send material
 
-Envie um PDF e o Kai descobre o que ele é:
+Upload a PDF and Kai figures out what it is:
 
-| Se for | O Kai |
+| If it is | Kai |
 |---|---|
-| **Prova** | Separa as questões e junta com o gabarito, mesmo em outro arquivo. |
-| **Edital** | Mostra as matérias e os pesos do cargo e monta o estudo: matérias, resumos e trilha. |
-| **Livro** | Divide em capítulos, para ler e criar questões de cada um. |
-| **Apostila, lei ou resumo** | Guarda para ler, tirar dúvida e criar questões a partir do texto. |
+| **An exam** | Splits the questions and matches them with the answer key, even from another file. |
+| **An exam notice** | Shows the subjects and weights for the position and builds the study: subjects, summaries and path. |
+| **A book** | Splits it into chapters, to read and create questions from each. |
+| **A handout, law or summary** | Keeps it for reading, asking doubts and creating questions from the text. |
 
-As questões que saem do PDF passam por você antes de entrar no estudo.
+Questions extracted from the PDF go through your review before entering the study.
 
-## Assistentes
+## Assistants
 
-O Claude e o ChatGPT se conectam ao Kai por MCP e trabalham direto na sua conta. Você conversa lá, e o estudo aparece aqui na hora. Tudo o que eles mandam leva o símbolo de quem mandou, e as questões ficam esperando a sua conferência.
+Claude and ChatGPT connect to Kai through MCP and work directly in your account. You chat there, and the study shows up here right away. Everything they send carries the sender's mark, and questions wait for your review.
 
-> Lê este edital e monta meu estudo, com um resumo de cada matéria e a ordem para estudar.
+> Read this exam notice and set up my study, with a summary of each subject and the order to study.
 
 <details>
-<summary>O que um assistente consegue fazer</summary>
+<summary>What an assistant can do</summary>
 <br>
 
-| Parte | O que dá para pedir |
+| Area | What you can ask |
 |---|---|
-| **Estudos e matérias** | Criar, mudar nome, capa, banca, peso e data da prova |
-| **Material** | Enviar, ler, buscar um trecho e ligar a uma matéria |
-| **Questões** | Criar, ver e corrigir as que esperam conferência |
-| **Leituras** | Escrever, ler e editar resumos |
-| **Vídeos** | Guardar um vídeo do YouTube e resumir a aula |
-| **Trilha e cronograma** | Montar, ver e refazer |
-| **Provas** | Montar simulado e diagnóstico, ver o resultado e entregar as respostas que você der |
-| **Fichas** | Criar, ver e editar |
-| **Objetivos** | Criar e atualizar |
-| **Desempenho** | Ver como você está em cada matéria |
-| **Apagar** | Só o que você pedir, com confirmação quando há algo dentro |
+| **Studies and subjects** | Create, change name, cover, examining board, weight and exam date |
+| **Material** | Upload, read, search for a passage and link to a subject |
+| **Questions** | Create, view and fix those waiting for review |
+| **Readings** | Write, read and edit summaries |
+| **Videos** | Save a YouTube video and summarize the lesson |
+| **Path and schedule** | Build, view and redo |
+| **Exams** | Build mock exams and diagnostics, see the result and submit the answers you give |
+| **Flashcards** | Create, view and edit |
+| **Goals** | Create and update |
+| **Performance** | See how you are doing in each subject |
+| **Delete** | Only what you ask for, with confirmation when there is something inside |
 
-As certas e as erradas vêm das suas respostas e ninguém edita.
+Right and wrong counts come from your answers and nobody edits them.
 
 </details>
 
-Sem assistente, o Gemini cuida da leitura dos PDFs, dos resumos, das questões e das dúvidas.
+Without an assistant, Gemini handles PDF reading, summaries, questions and doubts.
 
-## Do seu jeito
+## Your way
 
-<img src="docs/imagens/aparencia.webp" alt="O início no tema claro e a roda de cores no perfil">
+<img src="docs/imagens/aparencia.webp" alt="The home screen in light theme and the color wheel in the profile">
 
-Cada pessoa escolhe a cor do Kai numa roda, e ela toma o app inteiro, saindo do botão. O claro e o escuro seguem o aparelho. No celular e no computador dá para instalar como aplicativo.
+Each person picks Kai's color on a wheel, and it takes over the whole app, spreading from the button. Light and dark follow the device. On phone and computer it can be installed as an app.
 
-A frase do início muda a cada abertura: tem provérbio, escritor, filme e anime.
+The home screen phrase changes on every open: proverbs, writers, films and anime.
 
-## Contas e privacidade
+## Accounts and privacy
 
-- Não há cadastro aberto. Quem administra cria as contas, e a pessoa define a própria senha no primeiro acesso.
-- Cada conta só enxerga o que é dela, e um assistente conectado só alcança a conta de quem o conectou.
-- Pela tela, quem administra vê nome, foto e totais. Também pode bloquear, trocar a senha e excluir.
-- O assistente de quem administra é a exceção: ele pode ler e mudar as contas das outras pessoas.
-- As senhas são guardadas embaralhadas, nunca em texto.
+- There is no open sign-up. The administrator creates the accounts, and each person sets their own password on first access.
+- Each account only sees what is its own, and a connected assistant only reaches the account of whoever connected it.
+- On screen, the administrator sees name, photo and totals, and can block, change the password and delete.
+- The administrator's assistant is the exception: it can read and change other people's accounts.
+- Passwords are stored hashed, never as text.
 
-## Por dentro
+## Under the hood
 
 <details>
-<summary>Como as partes se ligam e onde fica cada coisa</summary>
+<summary>How the parts connect and where everything is</summary>
 <br>
 
 ```mermaid
 flowchart LR
-  P["Celular e computador"] --> K
-  A["Claude e ChatGPT"] -- "MCP com OAuth" --> K
-  K["Kai na Cloudflare"] --> N[("Neon<br>Postgres")]
+  P["Phone and computer"] --> K
+  A["Claude and ChatGPT"] -- "MCP with OAuth" --> K
+  K["Kai on Cloudflare"] --> N[("Neon<br>Postgres")]
   K --> G["Gemini"]
 ```
 
 ```
-src/web       telas
-src/server    servidor, regras e ferramentas dos assistentes
-drizzle       mudanças do banco, em ordem
-design        ícone e fonte
-scripts       contas, segredos e publicação
-tests         testes
-video         o que gera o vídeo de apresentação
+src/web       screens
+src/server    server, rules and assistant tools
+drizzle       database changes, in order
+design        icon and font
+scripts       accounts, secrets and publishing
+tests         tests
+video         what generates the presentation video
 ```
 
-No computador, o banco é uma pasta (PGlite). A fonte Kai Display foi desenhada para o app.
+On your computer, the database is a folder (PGlite). The Kai Display font was drawn for the app.
 
 </details>
 
-## Rodar
+## Running it
 
-### Instalar
+### Install
 
-Precisa do Node 22.12 ou mais novo.
+Requires Node 22.12 or newer.
 
 ```sh
 npm install
 cp .env.example .env
 ```
 
-No `.env`, preencha `BETTER_AUTH_SECRET` com um valor longo e aleatório (por exemplo, a saída de `openssl rand -base64 32`).
+In `.env`, set `BETTER_AUTH_SECRET` to a long random value (for example, the output of `openssl rand -base64 32`).
 
-### Criar conta
+### Create an account
 
-Não há cadastro pela tela. Com o app fechado:
+There is no sign-up screen. With the app closed (`conta` = account, `criar` = create):
 
 ```sh
-npm run conta -- criar <usuario>
+npm run conta -- criar <username>
 ```
 
-A senha precisa ter pelo menos 8 caracteres. Para trocar: `npm run conta -- senha <usuario>`. Para escolher quem administra: `npm run conta -- admin <usuario>`.
+The password needs at least 8 characters. To change it: `npm run conta -- senha <username>`. To choose the administrator: `npm run conta -- admin <username>`.
 
-### Abrir
+### Open
 
 ```sh
 npm run dev
 ```
 
-Depois abra http://localhost:5173. Para encerrar, `Ctrl+C`.
+Then open http://localhost:5173. To stop, `Ctrl+C`.
 
-### Publicar
+### Publish
 
-O Kai publicado usa a Cloudflare e um banco no Neon, separado do banco deste computador. Coloque o endereço do banco no `.env`, em `DATABASE_URL`.
+The published Kai uses Cloudflare and a Neon database, separate from the one on your computer. Put the database address in `.env`, in `DATABASE_URL`.
 
 ```sh
-npm run segredos                        # uma vez: envia os segredos (rodar de novo desconecta todo mundo)
-npm run publicar                        # testa, atualiza o banco e publica
-npm run conta -- nuvem criar <usuario>  # cria conta no app publicado
-npm run conta -- nuvem admin <usuario>  # escolhe quem administra
+npm run segredos                        # once: sends the secrets (running again signs everyone out)
+npm run publicar                        # tests, updates the database and publishes
+npm run conta -- nuvem criar <username>  # creates an account in the published app
+npm run conta -- nuvem admin <username>  # chooses the administrator
 ```
 
-Para ligar o Gemini no app publicado, coloque `GEMINI_API_KEY=` no `.env` e rode `npm run segredos -- gemini`. Isso não desconecta ninguém.
+To enable Gemini in the published app, put `GEMINI_API_KEY=` in `.env` and run `npm run segredos -- gemini`. This signs nobody out.
 
-### Testar
+### Test
 
 ```sh
 npm test
-npm run tipos
+npm run tipos   # type check
 ```
 
-### Onde ficam os dados
+### Where the data lives
 
-Na pasta `.dados/` (ou na pasta indicada em `PASTA_DADOS`).
+In the `.dados/` folder (or the folder set in `PASTA_DADOS`).
 
-- **Copiar:** com o app fechado, copie a pasta para fora do projeto, por exemplo `mkdir -p ~/copias && cp -r .dados ~/copias/estudos-$(date +%F)`.
-- **Restaurar:** com o app fechado, tire a `.dados/` atual do caminho (renomeie ou mova para fora) e ponha a cópia de volta com o nome `.dados`.
-- **Antes de atualizar o projeto,** faça uma cópia: a versão nova pode mudar o banco.
+- **Back up:** with the app closed, copy the folder outside the project, for example `mkdir -p ~/copias && cp -r .dados ~/copias/estudos-$(date +%F)`.
+- **Restore:** with the app closed, move the current `.dados/` out of the way (rename or move it out) and put the copy back under the name `.dados`.
+- **Before updating the project,** make a copy: the new version may change the database.
